@@ -10,7 +10,7 @@
 </head>
 <body class="xmas t-lights">
 <a class="skip" href="#main">Skip to content</a>
-<button type="button" class="music" id="musicBtn" aria-pressed="false"><span class="note" aria-hidden="true">&#9835;</span><span class="mlabel">Christmas music</span></button>
+<button type="button" class="music" id="musicBtn" aria-pressed="false"><span class="note" aria-hidden="true">&#9835;</span><span class="mlabel">Music</span></button>
 
 
 <main id="main">
@@ -24,7 +24,14 @@
         <h1 id="eventName">The Pharmacy Christmas Competition 2026</h1>
         <p class="sites">Competing against all 4 hospital sites</p>
         <p class="sponsor"><svg class="holly" viewBox="0 0 40 24" aria-hidden="true"><path d="M20 12 C14 2 6 4 2 6 C6 8 6 12 3 15 C8 15 12 17 14 21 C16 17 18 15 20 12z" fill="#2e9b5b"/><path d="M20 12 C26 2 34 4 38 6 C34 8 34 12 37 15 C32 15 28 17 26 21 C24 17 22 15 20 12z" fill="#237a47"/><circle cx="17" cy="13" r="3.2" fill="#e5334b"/><circle cx="23" cy="13" r="3.2" fill="#e5334b"/><circle cx="20" cy="9" r="3.2" fill="#ff4d63"/></svg>Prizes sponsored by Pharmacy Board</p>
-        <p class="lead">A festive challenge for everyone in pharmacy, played on your own. What you'll be doing stays under wraps until you start. <span id="leadTime">Start to finish in 15 minutes.</span></p>
+        <p class="lead">A festive challenge for everyone in pharmacy! What’s in store stays under wraps until you start. The whole challenge takes less than 15 minutes.</p>
+        <ul class="rules">
+          <li>Use a laptop or desktop for the best experience.</li>
+          <li>You only get one entry, so start when you have time to finish in one sitting.</li>
+          <li>Keep the challenge tab open until you see confirmation that your entry has been submitted. Avoid refreshing the page or using the back button.</li>
+          <li>Complete the challenge on your own, without looking up answers or asking colleagues for help.</li>
+          <li>Keep the questions and answers under wraps so everyone gets the same surprise.</li>
+        </ul>
 
         <!-- Loading / not connected -->
         <div class="gate" id="gLoading" aria-live="polite"><p id="loadMsg">Loading the event…</p></div>
@@ -160,9 +167,6 @@
   }
 
   function applyRounds() {
-    const n = ev.rounds.length, mins = Math.max(1, Math.round(ev.roundSeconds * n / 60));
-    const m = x => x + (x === 1 ? " minute" : " minutes");
-    $("leadTime").textContent = "Start to finish in " + m(mins) + ".";
     // The leaderboard (totals only, so the competitions stay secret) appears once an admin reveals the results.
     if (ev.resultsPublic) { $("leaderboard").hidden = false; $("doneText").textContent = "Thank you for playing. The final leaderboard is below."; XQ.loadBoard($("board"), $("boardMsg"), []); }
   }
@@ -208,7 +212,7 @@
     if (!v) { $("codeMsg").textContent = "Enter the access code."; $("code").focus(); return; }
     $("codeBtn").disabled = true; $("codeMsg").textContent = "";
     try {
-      if (await XQ.rpc("check_code", { p_code: v })) { code = v; show("gEnter"); $("player").focus(); }
+      if (await XQ.rpc("check_code", { p_code: v })) { code = v; if (window.XmasMusic) XmasMusic.stop(); show("gEnter"); $("player").focus(); }
       else { $("codeMsg").textContent = "That code is not right. Check it and try again."; $("code").select(); }
     } catch (err) { $("codeMsg").textContent = err.message; }
     $("codeBtn").disabled = false;
