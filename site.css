@@ -376,8 +376,13 @@ dialog h2 { margin: 0; font-size: 22px; color: var(--white); }
 /* Homepage: things to know before starting */
 .rules { list-style: none; margin: 4px auto 6px; padding: 18px 22px; max-width: 560px; width: 100%; text-align: left; display: grid; gap: 10px;
   border-radius: 14px; background: rgba(13, 20, 40, .55); border: 1px solid rgba(242, 193, 78, .3); }
-.rules li { position: relative; padding-left: 28px; font-size: 16px; line-height: 1.5; color: #dfe6f3; }
-.rules li::before { content: ""; position: absolute; left: 4px; top: .42em; width: 11px; height: 11px; border-radius: 50%;
-  background: radial-gradient(circle at 32% 30%, #fff 0 12%, transparent 40%), var(--b, #e5334b); box-shadow: 0 0 8px var(--b, #e5334b); }
-.rules li:nth-child(5n+2)::before { --b: #f2c14e; } .rules li:nth-child(5n+3)::before { --b: #4fe08a; }
-.rules li:nth-child(5n+4)::before { --b: #7fd8ff; } .rules li:nth-child(5n+5)::before { --b: #f2c14e; }
+.rules li { position: relative; padding-left: 32px; font-size: 16px; line-height: 1.5; color: #dfe6f3; --b: #ff4d63; }
+/* each bullet is a glowing fairy light: a bulb with a little cap, twinkling like the garland */
+.rules li::before { content: ""; position: absolute; left: 8px; top: .5em; width: 10px; height: 15px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.85) 0 14%, transparent 45%), var(--b); color: var(--b);
+  animation: xglow 2.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.rules li::after { content: ""; position: absolute; left: 10px; top: calc(.5em - 5px); width: 6px; height: 6px; border-radius: 2px; background: #3a4658; }
+.rules li:nth-child(5n+2) { --b: #ffd25a; --d: -.5s; } .rules li:nth-child(5n+3) { --b: #4fe08a; --d: -1s; }
+.rules li:nth-child(5n+4) { --b: #7fd8ff; --d: -1.5s; } .rules li:nth-child(5n+5) { --b: #ffd25a; --d: -2s; }
+.xmas .hero .lead { max-width: 560px; width: 100%; margin-left: auto; margin-right: auto; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .rules li::before { animation: none; box-shadow: 0 0 6px 2px var(--b); } }

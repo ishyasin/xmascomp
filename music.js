@@ -1,7 +1,7 @@
 /* Lo-fi Christmas music for the homepage, played by the browser (Web Audio): no audio files.
    Traditional carols, long out of copyright: Jingle Bells (1857), Silent Night (1818), Deck the Halls and
    We Wish You a Merry Christmas. Lo-fi style: slow swung tempo, electric piano with jazzy seventh chords, soft bass,
-   mellow drums, vinyl crackle, a muffled filter and a little tape wobble. Each carol has an intro, the tune twice
+   mellow drums, a muffled filter and a little tape wobble. Each carol has an intro, the tune twice
    and an ending, with a short improvised chord interlude between carols (about 8 minutes before it repeats).
    Starts on the visitor's first click, tap or key press anywhere on the page (browsers don't allow sound before
    that). The Music button turns it off and on; once turned off it stays off. Pauses while the tab is hidden, and
@@ -75,7 +75,7 @@
   const nextPiece = () => { const p = order % 2 ? interlude() : carol(SONGS[(order / 2) % SONGS.length]); order++; return p; };
 
   // ---------- Sound ----------
-  let ctx = null, bus = null, wobble = null, noise = null, crackle = null;
+  let ctx = null, bus = null, wobble = null, noise = null;
   function setup() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3400; lp.Q.value = .4;   // muffled, warm
@@ -87,12 +87,6 @@
     const n = ctx.sampleRate * .5, nb = ctx.createBuffer(1, n, ctx.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < n; i++) nd[i] = Math.random() * 2 - 1;
     noise = nb;
-    // vinyl crackle: faint hiss with the odd pop, looped
-    const c = ctx.sampleRate * 4, cb = ctx.createBuffer(1, c, ctx.sampleRate), cd = cb.getChannelData(0);
-    for (let i = 0; i < c; i++) { cd[i] = (Math.random() * 2 - 1) * .012; if (Math.random() < .0006) { const a = (Math.random() * .2 + .08) * (Math.random() < .5 ? -1 : 1); for (let k = 0; k < 40 && i + k < c; k++) cd[i + k] += a * Math.exp(-k / 6); } }
-    crackle = ctx.createBufferSource(); crackle.buffer = cb; crackle.loop = true;
-    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 900; const cg = ctx.createGain(); cg.gain.value = .35;
-    crackle.connect(hp); hp.connect(cg); cg.connect(ctx.destination); crackle.start();
   }
   const osc = (type, f, t, end, g) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; wobble.connect(o.detune); o.connect(g); o.start(t); o.stop(end); return o; };
   // electric piano: two slightly detuned sines and a quick bell-like "tine"
