@@ -358,3 +358,17 @@ dialog h2 { margin: 0; font-size: 22px; color: var(--white); }
 .podium strong { font-size: 19px; color: var(--white); }
 .podium .what { font-size: 15px; color: var(--soft); overflow-wrap: anywhere; }
 @media (max-width: 600px) { .podium { grid-template-columns: minmax(0, 1fr); gap: 38px; } .podium .p1 { order: -1; } .podium li { min-height: 0 !important; } }
+
+/* Christmas music button */
+.music { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px;
+  border-radius: 999px; border: 1px solid rgba(242, 193, 78, .55); background: rgba(13, 20, 40, .9); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .4); }
+.music .note { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; background: var(--xred, #e5334b); font-size: 15px; }
+.music[aria-pressed="true"] { border-color: #4fe08a; }
+.music[aria-pressed="true"] .note { background: #1f8a4c; animation: mbob 1s ease-in-out infinite alternate; }
+.music:hover { background: rgba(26, 39, 68, .95); }
+.music:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.music[hidden] { display: none; }
+@keyframes mbob { from { transform: translateY(1px) rotate(-6deg); } to { transform: translateY(-2px) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .music[aria-pressed="true"] .note { animation: none; } }
+@media (max-width: 600px) { .music .mlabel { display: none; } .music { padding: 0 9px; } }
