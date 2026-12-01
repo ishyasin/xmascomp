@@ -1,7 +1,7 @@
 /* Sleigh Flight (The Pharmacy Christmas Competition 2026). Self-contained 3D game: Santa, already in the air over
    St Richard's Hospital, Chichester, flies out to the coast, past Worthing Pier, the West Pier and the i360, then turns
    left inland over the Royal Pavilion and on over the Downs to the Princess Royal Hospital, Haywards Heath.
-   Keyboard only: up arrow / W climbs, down arrow / S dives, left/right or A/D steer, Space boosts.
+   Keyboard only, like a plane joystick: down arrow / S climbs, up arrow / W dives, left/right or A/D steer, Space boosts.
    The tutorial is compulsory; open({ canSkip: true }) lets it be skipped (admin testing, or a player who has done it).
    three.js r128 is in vendor/. */
 (function () {
@@ -28,9 +28,9 @@ const CSS = `#cfRoot body{padding-left:max(16px,env(safe-area-inset-left,0px));p
 #cfRoot .route u.up{top:-22px}
 #cfRoot .route .dot{position:absolute;top:-5px;left:0;width:12px;height:12px;border-radius:50%;background:#00b8e6;border:2px solid #fff;transform:translateX(-50%)}
 #cfRoot .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:rgba(10,18,44,.7);padding:16px;color:#fff}
-#cfRoot .ov[hidden]{display:none}
+#cfRoot .ov[hidden]{display:none}#cfRoot .puff{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse at 50% 45%,#ffffff 0,#eef3ff 38%,rgba(214,226,255,.92) 70%,rgba(170,190,235,.75) 100%)}
 #cfRoot .ov h2{margin:0;font-size:32px;letter-spacing:-.5px}
-#cfRoot .ov .sub{color:#c9d6f5;max-width:46ch}
+#cfRoot .ov .sub{color:#c9d6f5;max-width:46ch}#cfRoot .ov .sub .fun{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:999px;background:rgba(242,193,78,.16);border:1px solid rgba(242,193,78,.55);color:#ffd25a;font-weight:700}
 #cfRoot button{font:inherit;font-weight:800;padding:10px 24px;border-radius:10px;border:0;background:#00b8e6;color:#fff;cursor:pointer}
 #cfRoot .rule{display:flex;height:3px;width:90px;border-radius:2px;overflow:hidden}
 #cfRoot .rule span{flex:1}
@@ -71,24 +71,50 @@ const CSS = `#cfRoot body{padding-left:max(16px,env(safe-area-inset-left,0px));p
 #cfRoot .land{position:absolute;left:50%;top:12%;transform:translateX(-50%);background:rgba(0,48,30,.85);border:2px solid #7dff8a;border-radius:10px;padding:6px 16px;color:#d9ffe0;font-weight:800;font-size:clamp(13px,2.2vw,17px);pointer-events:none;white-space:nowrap;display:none;z-index:4}
 #cfRoot .land em{font-style:normal;color:#fff;font-size:1.35em;margin-left:10px;letter-spacing:.1em}
 `;
-const HTML = `<button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only: nothing is scored. The real flight starts as soon as you finish.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg><div class="ahr"><span id="cfahs">0 mph</span><span id="cfaha">0 ft</span></div></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><div class="brand">ED&amp;G&trade;</div><div class="rule"><span></span><span></span><span></span></div><h2>Sleigh Flight</h2><div class="sub">From St Richard's in Chichester out to the coast, past Worthing Pier, the West Pier and the i360, then left inland over the Royal Pavilion and on to the Princess Royal in Haywards Heath. Wreaths for points, presents for boost, a golden wreath for an aileron roll. A short tutorial comes first.</div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&uarr;/W climb &middot; &darr;/S dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
+const HTML = `<button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Flight is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg><div class="ahr"><span id="cfahs">0 mph</span><span id="cfaha">0 ft</span></div></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><div class="brand">ED&amp;G&trade;</div><div class="rule"><span></span><span></span><span></span></div><h2>Sleigh Flight</h2><div class="sub">From St Richard's in Chichester out to the coast, past Worthing Pier, the West Pier and the i360, then left inland over the Royal Pavilion and on to the Princess Royal in Haywards Heath. Wreaths for points, presents for boost, a golden wreath for an aileron roll. A short tutorial comes first.<br><b class="fun">Just for fun: the Sleigh Flight is not part of your competition score.</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
 function build() {
   const $ = id => root.querySelector("#cf" + id);
   const stage = root.querySelector(".cfg"), ov = $("ov");
   const scEl = $("sc"), hpEl = $("hp"), boEl = $("bo"), alEl = $("al"), bestEl = $("best"), locEl = $("loc"), bnEl = $("bn"), rdot = $("rdot");
   // GPWS-style low-altitude warning: "Terrain, terrain. Pull up."
+  // ---------- Cockpit warnings ----------
+  // ALTITUDE (amber panel by the artificial horizon) is about height against reference levels:
+  //   caution below the 400 ft minimum safe altitude (chime and one "Altitude" callout);
+  //   warning when too low, below 275 ft (flashing, repeating "Too low. Climb.").
+  // TERRAIN (red, centre screen, repeating "Terrain ahead. Pull up.") is forward-looking: something solid on the flight path.
   const gpEl = document.createElement("div"); gpEl.setAttribute("role", "alert");
   gpEl.style.cssText = "position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:10px 22px;border:3px solid #ff2a2a;border-radius:8px;background:rgba(40,0,0,.88);color:#ff4040;font:800 30px/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.08em;text-align:center;pointer-events:none;display:none;text-shadow:0 0 12px rgba(255,40,40,.8);z-index:5";
-  gpEl.innerHTML = "TERRAIN&nbsp; TERRAIN<br><span style='font-size:38px'>PULL UP</span>";
-  bnEl.parentNode.appendChild(gpEl);
-  let gpT = 0, gpSay = 0, gpOn = false;
-  function gpVoice() { try { if (localStorage.getItem("pdSound") === "off" || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance("Terrain, terrain. Pull up. Pull up."); u.rate = 1.05; u.pitch = .7; u.volume = 1; const v = speechSynthesis.getVoices().find(x => /en-GB|en_GB/i.test(x.lang) && /male|daniel|george|arthur/i.test(x.name)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
-  function gpws(dt, low, run) {
-    gpT = low && run ? gpT + dt : 0; gpSay = Math.max(0, gpSay - dt);
-    const on = gpT > .35;
-    if (on) { gpEl.style.display = "block"; gpEl.style.opacity = (Math.floor(performance.now() / 260) % 2) ? "1" : ".7"; if (gpSay <= 0) { gpVoice(); gpSay = 3.2; } }
+  gpEl.innerHTML = "TERRAIN AHEAD<br><span style='font-size:38px'>PULL UP</span>";
+  const altEl = document.createElement("div"); altEl.setAttribute("role", "alert");
+  altEl.style.cssText = "position:absolute;right:22px;bottom:178px;padding:6px 14px;border:2px solid #ffb020;border-radius:6px;background:rgba(40,24,0,.88);color:#ffc040;font:800 20px/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.1em;text-align:center;pointer-events:none;display:none;z-index:5;text-shadow:0 0 10px rgba(255,170,30,.6)";
+  bnEl.parentNode.appendChild(gpEl); bnEl.parentNode.appendChild(altEl);
+  const ALT = ["", "ALTITUDE<br><span style='font-size:13px;letter-spacing:.04em'>BELOW 400 FT MINIMUM</span>", "ALTITUDE &middot; TOO LOW<br><span style='font-size:26px'>CLIMB</span>"];
+  let gpT = 0, gpSay = 0, gpOn = false, altT = 0, altLv = 0, altSay = 0, altOff = 9, altSaid = false;
+  function say(text, pitch) { try { if (localStorage.getItem("pdSound") === "off" || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = pitch || .7; u.volume = 1; const v = speechSynthesis.getVoices().find(x => /en-GB|en_GB/i.test(x.lang) && /male|daniel|george|arthur/i.test(x.name)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  // ahead: terrain on the flight path; lv: altitude level (0 fine, 1 below the minimum, 2 too low)
+  function gpws(dt, ahead, lv, run) {
+    gpT = ahead && run ? gpT + dt : 0; gpSay = Math.max(0, gpSay - dt); altSay = Math.max(0, altSay - dt);
+    const on = gpT > .1;
+    if (on) { gpEl.style.display = "block"; gpEl.style.opacity = (Math.floor(performance.now() / 260) % 2) ? "1" : ".7"; if (gpSay <= 0) { say("Terrain ahead. Pull up."); gpSay = 3.2; } }
     else if (gpOn) { gpEl.style.display = "none"; gpSay = 0; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
-    gpOn = on; }
+    gpOn = on;
+    altT = lv && run ? altT + dt : 0; altOff = lv && run ? 0 : altOff + dt; if (altOff > 1.5) altSaid = false;
+    const a = altT > (lv === 2 ? .3 : .25) ? lv : 0;
+    if (a !== altLv) { altEl.innerHTML = ALT[a]; altEl.style.display = a ? "block" : "none"; altEl.style.borderWidth = a === 2 ? "3px" : "2px"; altEl.style.fontSize = a === 2 ? "24px" : "20px";
+      if (a === 1 && altLv === 0 && !altSaid) { altSaid = true; try { AU.alert(); } catch (e) {} setTimeout(() => { if (!dead && altLv === 1 && !gpOn) say("Altitude", .85); }, 450); }
+      if (a === 2) altSay = 0; altLv = a; }
+    if (a === 2) { altEl.style.opacity = (Math.floor(performance.now() / 300) % 2) ? "1" : ".65"; if (altSay <= 0 && !on) { say("Too low. Climb."); altSay = 3; } }
+    else altEl.style.opacity = "1"; }
+  // Forward-looking terrain check: anything solid on the current flight path within about 1.6 seconds.
+  function terrainAhead() {
+    const look = Math.max(18, speed * 1.6);
+    for (const o of things) { const u = o.userData, lz = -o.position.z;
+      if (u.kind === "lm") {
+        if (u.boxes) for (const b of u.boxes) if (lz > b.z1 + .8 && lz < b.z1 + look && px > b.x0 - .5 && px < b.x1 + .5 && py > b.y0 - .4 && py < b.y1 + .4) return true;
+        if (u.circs) for (const c of u.circs) if (lz > c.zh + .8 && lz < c.zh + look && Math.hypot(px - c.x, py - c.y) < c.r + .5) return true;
+      } else if (u.kind === "turb" && lz > 1.7 && lz < look) { const dx = o.position.x - px; if ((Math.abs(dx) < 1.6 && py < u.h + .6) || Math.hypot(dx, py - u.h) < 3.6) return true; }
+    }
+    return false; }
   let dead = false, raf = 0, bonus = 0; const offs = [];
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); offs.push(() => t.removeEventListener(ev, fn, o)); };
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -97,24 +123,26 @@ function build() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; renderer.outputEncoding = THREE.sRGBEncoding;
   stage.insertBefore(renderer.domElement, stage.firstChild);
   const scene = new THREE.Scene();
+  // world = everything on the ground; it swings round during a turn. skyG = sky, moon and stars; they keep the new heading after a turn.
+  const world = new THREE.Group(), skyG = new THREE.Group(); scene.add(world, skyG);
   const FOG = 0x26305e;
   const skyC = document.createElement("canvas"); skyC.width = 4; skyC.height = 256; const sx = skyC.getContext("2d");
   const gr = sx.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#050a1f"); gr.addColorStop(.3, "#101a42"); gr.addColorStop(.45, "#2b3570"); gr.addColorStop(.5, "#26305e"); gr.addColorStop(1, "#26305e");
   for (let i = 0; i < 0; i++) {}
   sx.fillStyle = gr; sx.fillRect(0, 0, 4, 256);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 16, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false })); sky.renderOrder = -10; scene.add(sky);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 16, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false })); sky.renderOrder = -10; skyG.add(sky);
   scene.fog = new THREE.Fog(FOG, 90, 240);
   const cam = new THREE.PerspectiveCamera(65, 16 / 10, .1, 260);
   scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x3a3f5e, .75));
   const sun = new THREE.DirectionalLight(0xcfdcff, .95); sun.position.set(12, 22, -30); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, far: 120 }); scene.add(sun); scene.add(sun.target);
   const SUNP = [34, 17, -225];
-  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: 0xf4f6ff, fog: false })); sunDisc.position.set(...SUNP); scene.add(sunDisc);
-  const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(38, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb8c8ff, transparent: true, opacity: .18, fog: false, depthWrite: false })); sunGlow.position.set(...SUNP); scene.add(sunGlow);
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: 0xf4f6ff, fog: false })); sunDisc.position.set(...SUNP); skyG.add(sunDisc);
+  const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(38, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb8c8ff, transparent: true, opacity: .18, fog: false, depthWrite: false })); sunGlow.position.set(...SUNP); skyG.add(sunGlow);
 
 
   { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * .42; p[i * 3] = 170 * Math.sin(ph) * Math.cos(th); p[i * 3 + 1] = 170 * Math.cos(ph); p[i * 3 + 2] = 170 * Math.sin(ph) * Math.sin(th); }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .9, sizeAttenuation: true, fog: false, depthWrite: false })); st.renderOrder = -9; scene.add(st); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .9, sizeAttenuation: true, fog: false, depthWrite: false })); st.renderOrder = -9; skyG.add(st); }
   // ---------- GRAEMe ----------
   const M = {
     white: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .2, clearcoat: 1, clearcoatRoughness: .12 }),
@@ -219,7 +247,7 @@ function build() {
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(36, 64); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t; }
   const seaT = seaTex();
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(520, 720), new THREE.MeshPhongMaterial({ color: 0x5577a0, map: seaT, specular: 0x000000, shininess: 1 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(60, 0, -210); sea.receiveShadow = true; scene.add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(60, 0, -210); sea.receiveShadow = true; world.add(sea);
   // ---------- Shore ----------
   function facade(base, floors) { const c = document.createElement("canvas"); c.width = 128; c.height = floors * 42; const x = c.getContext("2d"); x.fillStyle = base; x.fillRect(0, 0, 128, c.height);
     for (let f = 0; f < floors; f++) { x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(0, f * 42, 128, 3);
@@ -290,10 +318,10 @@ function build() {
     for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(14, 26); g.add(SM(hillG, mHill, sideX(95, 170), top - r * .55, rnd(-SEG / 2, SEG / 2), r * 1.4, r * .55, r * 1.1)); }
     return g;
   }
-  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(); s.add(c, n); s.userData = { coast: c, inland: n, cars: c.userData.cars, terr: c.userData.terr }; s.position.z = 40 - i * SEG; scene.add(s); segs.push(s); }
+  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(); s.add(c, n); s.userData = { coast: c, inland: n, cars: c.userData.cars, terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
   // drifting clouds
   const clouds = [], mCloud = new THREE.MeshBasicMaterial({ color: 0x4a557f, transparent: true, opacity: .7, fog: true });
-  for (let i = 0; i < 18; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), mCloud); s.position.set(k * 3.2 - 6, Math.random() * 1.2, Math.random() * 2); s.scale.y = .5; c.add(s); } c.position.set((Math.random() - .5) * 220, 30 + Math.random() * 18, -Math.random() * 300 + 20); scene.add(c); clouds.push(c); }
+  for (let i = 0; i < 18; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), mCloud); s.position.set(k * 3.2 - 6, Math.random() * 1.2, Math.random() * 2); s.scale.y = .5; c.add(s); } c.position.set((Math.random() - .5) * 220, 30 + Math.random() * 18, -Math.random() * 300 + 20); world.add(c); clouds.push(c); }
   // speed streaks
   const NS = 100, stP = new Float32Array(NS * 6), stG = new THREE.BufferGeometry(); stG.setAttribute("position", new THREE.BufferAttribute(stP, 3));
   const streaks = new THREE.LineSegments(stG, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4 }));
@@ -505,7 +533,7 @@ function build() {
   const LAP = 6600, SPZ = 190, COAST_IN = 700, COAST_OUT = 3680, TURN = 3680, PAV = 3950, VIA = 5900, TURN2 = 6000;
   const modeAt = d => { d = ((d % LAP) + LAP) % LAP; return d < COAST_IN || d >= COAST_OUT ? "in" : "coast"; };
   const D2 = u => (u.D || 0) / 2;
-  const add = (o, x, y, z) => { o.position.set(x, y, z); scene.add(o); things.push(o); return o; };
+  const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); return o; };
   const TL = [
     { at: 0, fn: z => add(stRichards(), 0, 0, z) },
     { at: 330, quiet: [250, 420], fn: z => add(cathedral(), -72, 0, z) },
@@ -524,7 +552,7 @@ function build() {
   TL.push({ at: 6380, fn: z => add(goldRing(), 0, 7.5, z) });
   TL.forEach(e => { e.ahead = e.ahead || SPZ; }); TL.sort((a, b) => (a.at - a.ahead) - (b.at - b.ahead));
   const PASS = [
-    { at: 0, text: "St Richard's Hospital, Chichester" }, { at: 330, text: "Chichester Cathedral" }, { at: 700, text: "Out to the coast at Middleton-on-Sea" },
+    { at: 0, text: "St Richard's Hospital, Chichester" }, { at: 330, text: "Chichester Cathedral" }, { at: 700, text: "Middleton-on-Sea · turning left along the coast", turn: true },
     { at: 1150, text: "Littlehampton · Arundel Castle to the north" }, { at: 1500, text: "Rustington and East Preston" }, { at: 1850, text: "Worthing" }, { at: 2000, text: "Worthing Pier" },
     { at: 2500, text: "Lancing College Chapel" }, { at: 2850, text: "Shoreham-by-Sea" }, { at: 3150, text: "Hove seafront" }, { at: 3400, text: "West Pier (ruins)" }, { at: 3520, text: "The i360" },
     { at: TURN, text: "Brighton · turning left, inland", turn: true }, { at: PAV - 200, text: "Climb over the Royal Pavilion!" }, { at: 4350, text: "Falmer" },
@@ -541,23 +569,28 @@ function build() {
     el.innerHTML = d.length ? '<div class="cfh">This week</div>' + d.slice(0, 5).map(x => '<div class="cfr' + (x.is_me ? " me" : "") + '"><span>' + x.rank + ". " + esc(x.display_name) + "</span><span>" + Number(x.score).toLocaleString("en-GB") + "</span></div>").join("") : ""; }).catch(() => {}); } catch (e) {} }
 
   // ---------- Spawning ----------
-  const BX = 16, BYMIN = 1.6, BYMAX = 13;
-  const ceil = () => (!tut && lapD > PAV - 260 && lapD < PAV + 60 ? 17 : BYMAX);
+  const BX = 16, BYMIN = 1.6, BYMAX = 24;   // ceiling about 2,900 ft
+  const ceil = () => BYMAX;
   let lapOff = 0, li = 0, lapS = 0, pi = 0, lapNo = 1;
   const zoneAt = P => { P = ((P % LAP) + LAP) % LAP; return TL.find(e => e.quiet && P >= e.quiet[0] && P <= e.quiet[1]); };
   // landmarks come in on an absolute schedule so the next lap's St Richard's is already in place when a lap ends
   function spawnTL() { while (lapS * LAP + TL[li].at - TL[li].ahead <= dist) { const e = TL[li]; e.fn(-(lapS * LAP + e.at - dist)); if (++li >= TL.length) { li = 0; lapS++; } } }
+  // High-level wreaths (about 1,800 to 2,600 ft), worth more, sometimes finished with a golden wreath.
+  function highSet(z) { const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(15, 21), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5);
+    for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(14.5, Math.min(22, y0 + dy * i)), z - i * 16); r.userData.high = true; }
+    if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(21.5, y0 + dy * n)), z - n * 16 - 10); }
   function spawn(lapD) {
     const z = -SPZ, r = Math.random(), zone = zoneAt(lapD + SPZ), inl = modeAt(lapD + SPZ) === "in";
     if (zone && TL.some(e => e.calm && e.quiet && e.quiet === zone.quiet)) return;
+    if (Math.random() < .3) highSet(-SPZ - 30);
     if (zone) {
       const q = Math.random();
-      if (q < .06) add(goldRing(), rnd(-9, 9), rnd(5, 10.5), z);
+      if (q < .06) add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 21) : rnd(5, 10.5), z);
       else if (q < .7) { const n = 1 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(4, 11), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5); for (let i = 0; i < n; i++) add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(3.5, Math.min(12, y0 + dy * i)), z - i * 16); }
       else if (q < .92) add(capsule(), rnd(-11, 11), rnd(4, 11), z); else add(heart(), rnd(-11, 11), rnd(4, 11), z);
       return;
     }
-    if (r < .1) { add(goldRing(), rnd(-9, 9), rnd(5, 10.5), z); }
+    if (r < .1) { add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 21) : rnd(5, 10.5), z); }
     else if (r < .45) { const n = 1 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(4, 11), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5); for (let i = 0; i < n; i++) add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(3.5, Math.min(12, y0 + dy * i)), z - i * 16); }
     else if (r < .68) { const gap = Math.floor(Math.random() * 6); for (let i = 0; i < 6; i++) { if (i === gap) continue; if (Math.random() < .3) continue; add(inl ? pylon(rnd(10, 12.5)) : turbine(rnd(10, 12.5)), -12.5 + i * 5, 0, z); } if (Math.random() < .7) add(capsule(), -12.5 + gap * 5, rnd(4, 9), z); }
     else if (r < .9) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) add(gull(), rnd(-BX + 1, BX - 1), rnd(3, 12), z - i * 9); if (Math.random() < .6) add(capsule(), rnd(-11, 11), rnd(4, 10), z - 18); }
@@ -565,15 +598,19 @@ function build() {
   }
 
   // ---------- State and controls ----------
-  let turnT = 0, pavDone = false, trick = 0, rollDir = 1, surge = 0, sparks = null, bt = 0, ldg = null, appr = null, tut = null;
+  const TD = 3.4; let turnT = 0, tu = 0, turnSnap = false, skyYaw = 0, pavDone = false, trick = 0, rollDir = 1, surge = 0, sparks = null, bt = 0, ldg = null, appr = null, tut = null;
   const ahG = $("ahg"), ahS = $("ahs"), ahA = $("aha"); let ahN = 0;
-  const REST = 1.45, landEl = $("land"), tutEl = $("tut"), tutGo = $("tutgo"), keyEls = Array.from(root.querySelectorAll("[data-k]"));
+  const REST = 1.45, puffEl = $("puff"), landEl = $("land"), tutEl = $("tut"), tutGo = $("tutgo"), keyEls = Array.from(root.querySelectorAll("[data-k]"));
   let speed, dist, score, hearts, boost, alive, running = false, t = 0, best = 0, nextAt, invul, shake, boosting = false, combo, tx = 0, ty = 6, px = 0, py = 6;
   try { best = +localStorage.getItem("cfbest") || 0; } catch (e) {}
   bestEl.textContent = "Best " + best;
   const heartsTxt = () => { hpEl.textContent = "\u2665".repeat(Math.max(0, hearts)) + "\u2661".repeat(Math.max(0, 3 - hearts)); };
   function showBanner(txt) { bnEl.textContent = txt; bnEl.classList.add("on"); clearTimeout(bt); bt = setTimeout(() => bnEl.classList.remove("on"), 3000); }
-  function reset() { things.forEach(o => scene.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
+  // A proper turn: the whole landscape swings 90° round as Santa banks hard and the camera leans into it, then a snow cloud
+  // carries him onto the new heading. Things close by are cleared first so nothing can be hit while the view swings.
+  function startTurn() { turnT = TD; tu = 0; turnSnap = false;
+    for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
+  function reset() { turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
   const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900]];
@@ -602,10 +639,14 @@ function build() {
     const osc = (type, f) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
     const set = (p, v, k) => { if (ac) p.setTargetAtTime(v, ac.currentTime, k || .08); };
     const T = () => ac.currentTime;
-        const setup = () => {
-      ho = osc("sawtooth", 1100); const ho2 = osc("sine", 1650); const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1400; f.Q.value = 4; hg = ac.createGain(); hg.gain.value = 0; ho.connect(f); ho2.connect(f); f.connect(hg); hg.connect(master); ho.w2 = ho2;
-      [rg, rf] = loopNoise("lowpass", 240, .5); [ag, af] = loopNoise("lowpass", 520, .8);
-      const lf = osc("sine", 31), lg = ac.createGain(); lg.gain.value = .5; lf.connect(lg); lg.connect(ag.gain); };
+    // Magical sleigh sound: a soft shimmering chord (drifting through Christmassy chords) and jingling sleigh bells that quicken with speed.
+    let pg = null, po = [], nb = 0, ci = -1, ct = 0;
+    const PAD = [[523.25, 659.25, 783.99, 987.77], [440, 523.25, 659.25, 783.99], [349.23, 440, 523.25, 659.25], [392, 493.88, 587.33, 698.46]];
+    const setup = () => {
+      pg = ac.createGain(); pg.gain.value = 0; const pf = ac.createBiquadFilter(); pf.type = "lowpass"; pf.frequency.value = 2600; pf.connect(pg); pg.connect(master);
+      const trem = osc("sine", .23), tg = ac.createGain(); tg.gain.value = .25; trem.connect(tg);
+      PAD[0].forEach(f => [1, 1.0035].forEach(d => { const o = osc("sine", f * d), g = ac.createGain(); g.gain.value = .25; tg.connect(g.gain); o.connect(g); g.connect(pf); o.d = d; po.push(o); })); };
+    const bell = (f, t, v) => { tone(f, t, .32, "sine", v); tone(f * 2.76, t, .14, "sine", v * .45); tone(f * 5.4, t, .06, "sine", v * .25); noise(.035, "highpass", 7500, v * .5, t); };
     const api = {
       init() { if (ac) { try { ac.resume(); } catch (e) {} return; }
         try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = on ? .55 : 0; master.connect(ac.destination);
@@ -617,19 +658,24 @@ function build() {
       nodes: () => ({ ac, master, wg, wf }), osc, loopNoise
     };
         Object.assign(api, {
-      fly(sp, bo, run) { if (!ac) return; const k = run ? 1 : 0;
-        set(wg.gain, k * (.07 + sp * .003 + (bo ? .06 : 0)), .2); set(wf.frequency, 900 + sp * 25 + (bo ? 500 : 0), .25);
-        set(rg.gain, k * (.2 + sp * .008 + (bo ? .12 : 0)), .2); set(rf.frequency, 220 + sp * 6 + (bo ? 120 : 0), .25);
-        set(ho.frequency, 1000 + sp * 22 + (bo ? 450 : 0), .3); ho.w2.frequency.setTargetAtTime(1500 + sp * 33 + (bo ? 650 : 0), ac.currentTime, .3); set(hg.gain, k * (.012 + (bo ? .01 : 0)), .2);
-        set(ag.gain, k && bo ? .34 : 0, bo ? .08 : .25); set(af.frequency, bo ? 700 : 400, .15); },
+      fly(sp, bo, run) { if (!ac) return; const k = run ? 1 : 0, t = T();
+        set(wg.gain, k * (.035 + sp * .0012 + (bo ? .03 : 0)), .2); set(wf.frequency, 1300 + sp * 18 + (bo ? 700 : 0), .25);
+        set(pg.gain, k * (bo ? .075 : .045), .5);
+        if (t > ct) { ci = (ci + 1) % PAD.length; ct = t + 5; po.forEach((o, i) => o.frequency.setTargetAtTime(PAD[ci][i >> 1] * o.d, t, .6)); }
+        if (k && t >= nb) { const n = bo ? 3 : 2; for (let i = 0; i < n; i++) bell(2400 + Math.random() * 1900, t + .02 + i * .04 + Math.random() * .02, bo ? .05 : .035);
+          nb = t + Math.max(.09, (bo ? .11 : .28) - sp * .003) + Math.random() * .06; } },
       ring(c) { if (!ac) return; const t = T(), f = 523 * Math.pow(2, Math.min(c, 12) / 12 * .9); tone(f, t, .18, "triangle", .16); tone(f * 1.5, t + .07, .22, "triangle", .14); noise(.12, "highpass", 5000, .04, t); },
       miss() { if (ac) tone(260, T(), .2, "triangle", .07, 150); },
-      gold() { if (!ac) return; const t = T(); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .07, .2, "square", .08)); noise(.5, "highpass", 3000, .05, t); },
-      cap() { if (!ac) return; const t = T(); tone(880, t, .08, "square", .08); tone(1320, t + .06, .12, "square", .08); },
+      gold() { if (!ac) return; const t = T(); [1047, 1319, 1568, 2093, 2637, 3136].forEach((f, i) => bell(f, t + i * .06, .09)); noise(.6, "highpass", 6000, .04, t); },
+      cap() { if (!ac) return; const t = T(); bell(1760, t, .1); bell(2637, t + .07, .09); },
       heart() { if (ac) [659, 880, 1175].forEach((f, i) => tone(f, T() + i * .09, .18, "sine", .16)); },
-      bonus() { if (!ac) return; tone(988, T(), .1, "square", .08); tone(1480, T() + .08, .18, "square", .08); },
-      boost() { if (!ac) return; const t = T(); const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "lowpass"; fl.Q.value = 1; fl.frequency.setValueAtTime(200, t); fl.frequency.exponentialRampToValueAtTime(1800, t + .22); fl.frequency.exponentialRampToValueAtTime(500, t + .9); const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .1); g.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(fl); fl.connect(g); g.connect(master); o.start(t, Math.random()); o.stop(t + 1); tone(60, t, .35, "sine", .3, 38); },
-      hit() { if (!ac) return; const t = T(); noise(.35, "lowpass", 900, .35, t); tone(110, t, .4, "sawtooth", .25, 45); },
+      bonus() { if (!ac) return; const t = T(); [1568, 1976, 2349, 3136].forEach((f, i) => bell(f, t + i * .05, .08)); },
+      boost() { if (!ac) return; const t = T();   // magic sparkle: a rising twinkle of bells over a soft whoosh
+        [1047, 1319, 1568, 2093, 2637, 3136, 4186].forEach((f, i) => bell(f, t + i * .045, .06));
+        const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 2; fl.frequency.setValueAtTime(1500, t); fl.frequency.exponentialRampToValueAtTime(6000, t + .5);
+        const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .12); g.gain.exponentialRampToValueAtTime(.0001, t + .7); o.connect(fl); fl.connect(g); g.connect(master); o.start(t, Math.random()); o.stop(t + .75); },
+      hit() { if (!ac) return; const t = T(); noise(.3, "lowpass", 700, .25, t); tone(180, t, .35, "triangle", .2, 70); },
+      alert() { if (!ac) return; const t = T(); [523, 659, 784].forEach((f, i) => tone(f, t + i * .12, .5, "sine", .14)); },
       over() { if (ac) [392, 330, 262, 196].forEach((f, i) => tone(f, T() + i * .18, .3, "triangle", .14)); }
     });
     label(); return api;
@@ -639,11 +685,11 @@ function build() {
   let boWas = false;
 
   function hurt() {
-    if (invul > 0 || trick > 0 || ldg) return;
+    if (invul > 0 || trick > 0 || ldg || turnT > 0) return;   // nothing can hurt Santa mid-turn
     if (tut) { AU.hit(); invul = 1; shake = .4; showBanner("Ouch! In the real flight that costs a heart"); return; }
     AU.hit(); hearts--; invul = 1.6; shake = .5; combo = 0; heartsTxt();
     if (hearts <= 0) { alive = false; AU.over(); const total = score; if (total > best) { best = total; try { localStorage.setItem("cfbest", best); } catch (e) {} bestEl.textContent = "Best " + best; }
-      ov.querySelector("h2").textContent = "Score " + total.toLocaleString("en-GB"); ov.querySelector(".sub").textContent = Math.floor(dist) + " m flown. Santa needs a cup of tea."; $("go").textContent = "Fly again (Enter)"; $("go").classList.remove("ghost"); tutGo.hidden = true; landEl.style.display = "none"; ov.hidden = false; $("board").innerHTML = "";
+      ov.querySelector("h2").textContent = "Score " + total.toLocaleString("en-GB"); ov.querySelector(".sub").innerHTML = Math.floor(dist) + " m flown. Santa needs a cup of tea.<br><b class=\"fun\">Just for fun: not part of your competition score.</b>"; $("go").textContent = "Fly again (Enter)"; $("go").classList.remove("ghost"); tutGo.hidden = true; landEl.style.display = "none"; ov.hidden = false; $("board").innerHTML = "";
       if (total > 0 && typeof sb !== "undefined") { try { Promise.resolve(sb.rpc("submit_coast_score", { p_score: total, p_metres: Math.floor(dist) })).then(() => { if (!dead) loadBoard(); }).catch(() => {}); } catch (e) {} } else loadBoard(); }
   }
   function burst() {
@@ -658,11 +704,11 @@ function build() {
   const STEER = ["a", "d", "arrowleft", "arrowright"], PITCH = ["w", "s", "arrowup", "arrowdown"];
   const TUT = [
     { txt: "Steer left and right: \u2190 \u2192 or A D", keys: STEER, need: { l: .45, r: .45 } },
-    { txt: "Climb and dive: \u2191 \u2193 or W S", keys: PITCH, need: { u: .45, d: .45 } },
+    { txt: "Climb with \u2193 or S, dive with \u2191 or W (like a plane joystick)", keys: PITCH, need: { u: .45, d: .45 } },
     { txt: "Hold SPACE to boost", keys: [" "], need: { b: 1 } },
     { txt: "Fly through the wreath", keys: STEER.concat(PITCH), spawn: "ring" },
     { txt: "Golden wreath: aileron roll and a speed surge", keys: STEER.concat(PITCH), spawn: "gold" },
-    { txt: "Dodge pylons and gulls. Too low and you'll hear PULL UP", keys: STEER.concat(PITCH), spawn: "hazard", wait: 5 },
+    { txt: "Dodge pylons and gulls. Amber ALTITUDE: below 400 ft, flashing TOO LOW below 275 ft. Red TERRAIN AHEAD, PULL UP: about to hit something", keys: STEER.concat(PITCH), spawn: "hazard", wait: 5 },
     { txt: "Tutorial complete. Real flight starting\u2026", keys: [], wait: 2.2, end: true }
   ];
   function tutEnter(i) {
@@ -689,7 +735,7 @@ function build() {
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const run = running && alive;
     if (run) {
-      const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ky = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
+      const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ky = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);   // like a plane joystick: down/S climbs, up/W dives
       if ((kx || ky) && !ldg) { tx = Math.max(-BX, Math.min(BX, tx + kx * dt * 20)); ty = Math.max(BYMIN, Math.min(ceil(), ty + ky * dt * 11)); }
       if (ty > ceil()) ty = Math.max(ceil(), ty - dt * 4);
       let target = 30 + Math.min(22, dist / 60);
@@ -708,10 +754,10 @@ function build() {
       if (tut) { tutTick(dt, kx, ky); scEl.textContent = "Practice"; }
       else {
         dist += speed * dt; nextAt -= speed * dt; lapD = dist - lapOff;
-        if (lapD >= LAP) { lapOff += LAP; lapD -= LAP; pi = 0; lapNo++; }
+        if (lapD >= LAP) { lapOff += LAP; lapD -= LAP; pi = 0; lapNo++; skyYaw = 0; skyG.rotation.y = 0; }
         spawnTL();
-        while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) turnT = 2.6; showBanner(p.text + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
-        if (nextAt <= 0) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
+        while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) startTurn(); showBanner(p.text + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
+        if (nextAt <= 0 && turnT <= 0) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
         let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
         rdot.style.left = (lapD / LAP * 100) + "%";
         score = Math.floor(dist / 4) + (bonus || 0); scEl.textContent = score; alEl.textContent = Math.floor(dist);
@@ -729,14 +775,21 @@ function build() {
     clouds.forEach(c => { c.position.z += mv * dt * .5; if (c.position.z > 40) { c.position.z = -280; c.position.x = (Math.random() - .5) * 220; } });
     seaT.offset.y += mv * dt / 11.25;
     // player
-    px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); gpws(dt, py < 2.3 && !appr && !ldg, running && alive);
+    px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0); gpws(dt, !quietW && terrainAhead(), quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : 0, running && alive);
     const vx = (tx - px), vy = (ty - py);
     player.position.set(px, py + (ldg || !running ? 0 : Math.sin(t * 3) * .12), 0);
     // the left turn inland at Brighton: Santa banks left and the view swings round with him
-    let turnK = 0; if (turnT > 0) { turnT = Math.max(0, turnT - dt); turnK = Math.sin(Math.PI * (1 - turnT / 2.6)); }
-    robot.rotation.z = -vx * .09 + turnK * .55; player.rotation.x = vy * .05; player.rotation.z = -vx * .05;
+    let turnK = 0, wy = 0;
+    if (turnT > 0) { turnT = Math.max(0, turnT - dt); tu = 1 - turnT / TD; turnK = Math.sin(Math.PI * Math.min(1, tu / .85));
+      const e = x => x * x * (3 - 2 * x);
+      if (tu < .8) wy = Math.PI / 2 * e(tu / .8); else if (!turnSnap) { turnSnap = true; skyYaw -= Math.PI / 2; }
+      puffEl.style.opacity = tu < .58 ? 0 : tu < .78 ? (tu - .58) / .2 : tu < .88 ? 1 : Math.max(0, (1 - tu) / .12);
+    } else if (puffEl.style.opacity !== "0") puffEl.style.opacity = 0;
+    world.rotation.y = -wy; skyG.rotation.y = skyYaw - wy;   // left turn: the road ahead swings off to the right
+    const bk = Math.max(-.6, Math.min(.6, -vx * .22));   // Santa and the sleigh lean into each turn
+    robot.rotation.z = bk * .6 + turnK * 1.05; player.rotation.x = vy * .05; player.rotation.z = bk;
     // artificial horizon: the horizon turns against the sleigh's bank (and spins with the aileron roll) and drops as the nose rises
-    { const bankDeg = ((robot.rotation.z + player.rotation.z) * 2.4 + trickG.rotation.z) * 180 / Math.PI, pitchDeg = Math.max(-25, Math.min(25, vy * 2.6));   // bank and climb exaggerated so they read clearly
+    { const bankDeg = ((robot.rotation.z + player.rotation.z) * 1.4 + trickG.rotation.z) * 180 / Math.PI, pitchDeg = Math.max(-25, Math.min(25, vy * 2.6));   // bank and climb exaggerated so they read clearly
       ahG.setAttribute("transform", "rotate(" + bankDeg.toFixed(1) + ") translate(0 " + (pitchDeg * 1.2).toFixed(1) + ")");
       if ((ahN = (ahN + 1) % 6) === 0) { ahS.textContent = Math.round(speed * 2.2) + " mph"; ahA.textContent = Math.round(py * 120) + " ft"; } }
     head.rotation.y = Math.sin(t * .9) * .12; head.rotation.x = Math.sin(t * 1.3) * .06;
@@ -755,13 +808,13 @@ function build() {
       else if (u.kind === "turb") u.rot.rotation.z += dt * 1.3;
       else if (u.kind === "gull") { o.position.y += Math.sin(t * 1.6 + u.ph) * dt * .8; u.w.forEach(w => { w.a.rotation.z = w.s * Math.sin(t * 9 + u.ph) * .55; w.o.rotation.z = w.s * Math.sin(t * 9 + u.ph - .9) * .45; }); }
       else if (u.dyn) u.dyn(o, t);
-      if (o.position.z - (u.D || 0) / 2 > 14) { scene.remove(o); things.splice(i, 1); continue; }
+      if (o.position.z - (u.D || 0) / 2 > 14) { world.remove(o); things.splice(i, 1); continue; }
       if (!run) continue;
       const dx = o.position.x - px, dy = o.position.y - py, dz = Math.abs(o.position.z);
-      if (u.kind === "ring") { if (dz < 1.2 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 2.4) { combo++; bonus = (bonus || 0) + 10 + Math.min(combo, 10) * 5; mRing.emissiveIntensity = 3; setTimeout(() => mRing.emissiveIntensity = 1.3, 150); AU.ring(combo); scene.remove(o); things.splice(i, 1); if (u.tut) { showBanner("Great, through the wreath!"); tutNext(); } } else { combo = 0; AU.miss(); if (u.tut) tutRetry(); } } }
-      else if (u.kind === "gold") { if (dz < 1.4 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 3.3) { startTrick(); scene.remove(o); things.splice(i, 1); if (u.tut) { tutNext(); tut.after = 1.3; } } else if (u.tut) tutRetry(); } }
-      else if (u.kind === "cap") { if (dz < 1.4 && Math.hypot(dx, dy) < 1.8) { boost = Math.min(1, boost + .4); bonus = (bonus || 0) + 15; AU.cap(); scene.remove(o); things.splice(i, 1); } }
-      else if (u.kind === "heart") { if (dz < 1.4 && Math.hypot(dx, dy) < 1.8) { hearts = Math.min(3, hearts + 1); heartsTxt(); AU.heart(); scene.remove(o); things.splice(i, 1); } }
+      if (u.kind === "ring") { if (dz < 1.2 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 2.4) { combo++; bonus = (bonus || 0) + 10 + Math.min(combo, 10) * 5 + (u.high ? 15 : 0); mRing.emissiveIntensity = 3; setTimeout(() => mRing.emissiveIntensity = 1.3, 150); AU.ring(combo); world.remove(o); things.splice(i, 1); if (u.tut) { showBanner("Great, through the wreath!"); tutNext(); } } else { combo = 0; AU.miss(); if (u.tut) tutRetry(); } } }
+      else if (u.kind === "gold") { if (dz < 1.4 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 3.3) { startTrick(); world.remove(o); things.splice(i, 1); if (u.tut) { tutNext(); tut.after = 1.3; } } else if (u.tut) tutRetry(); } }
+      else if (u.kind === "cap") { if (dz < 1.4 && Math.hypot(dx, dy) < 1.8) { boost = Math.min(1, boost + .4); bonus = (bonus || 0) + 15; AU.cap(); world.remove(o); things.splice(i, 1); } }
+      else if (u.kind === "heart") { if (dz < 1.4 && Math.hypot(dx, dy) < 1.8) { hearts = Math.min(3, hearts + 1); heartsTxt(); AU.heart(); world.remove(o); things.splice(i, 1); } }
       else if (u.kind === "turb") { if (dz < 1.7) { if (Math.abs(dx) < 1.3 && py < u.h + .4) hurt(); else if (Math.hypot(dx, dy - u.h) < 3.3) hurt(); } }
       else if (u.kind === "gull") { if (dz < 1.5 && Math.hypot(dx, dy * 1.5) < 2.0) hurt(); }
       else if (u.kind === "lm") {
@@ -790,14 +843,14 @@ function build() {
     const fov = 65 + (bo ? 12 : 0) + (surge > 0 ? 8 : 0) + Math.max(0, mv - 30) * .2; cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     shake = Math.max(0, shake - dt);
     // chase camera: directly behind Santa, a little above so the reindeer team shows over the sleigh
-    cam.position.set(px * .9 + (shake ? (Math.random() - .5) * shake : 0), py * .7 + 6.4 + (shake ? (Math.random() - .5) * shake : 0), 12.5);
-    cam.lookAt(px * .9, py * .8 - .6, -16); if (turnK) cam.rotateY(turnK * .42);
+    cam.position.set(px * .9 + turnK * 3.2 + (shake ? (Math.random() - .5) * shake : 0), py * .9 + 5.2 + (shake ? (Math.random() - .5) * shake : 0), 12.5);
+    cam.lookAt(px * .9, py * .95 - 1.5, -16); if (turnK) { cam.rotateY(turnK * .32); cam.rotateZ(turnK * .2); }   // look into the turn and lean with it
     sky.position.x = cam.position.x;
     renderer.render(scene, cam);
   }
   window.__xmasLive = () => (running && alive && !tut ? score : 0);
   // The real flight (and the competition clock) starts here.
-  function startReal() { AU.init(); tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => scene.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
+  function startReal() { AU.init(); tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => world.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
     try { window.__xmasGameStart && window.__xmasGameStart("flight"); } catch (e) {} }
   function startTut() { AU.init(); bonus = 0; reset(); running = true; ov.hidden = true; tut = {}; tutEl.hidden = false; tutEnter(0); scEl.textContent = "Practice"; }
   $("go").onclick = startReal; tutGo.onclick = startTut;

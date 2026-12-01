@@ -130,7 +130,7 @@
       <div class="board">
         <table id="entries">
           <caption class="sr-only">All entries</caption>
-          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Flight</th><th scope="col" class="num">Grotto</th><th scope="col" class="num">Quiz</th><th scope="col" class="num">Total</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Flight <small>(not scored)</small></th><th scope="col" class="num">Grotto</th><th scope="col" class="num">Quiz</th><th scope="col" class="num">Total</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
@@ -208,7 +208,7 @@
     <section id="pTest" role="tabpanel" aria-labelledby="tTest" hidden>
       <p class="qnote">Play any round as a player would, with your round length. Test plays aren't saved: no access code, no entry, no email, and nothing goes on the leaderboard. Works whether the competition is open or closed.</p>
       <div class="cards">
-        <article class="card"><div class="body"><span class="tag">Round</span><h3>Reindeer Flight</h3><p>Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
+        <article class="card"><div class="body"><span class="tag">Round</span><h3>Reindeer Flight</h3><p>Just for fun: not counted in the total. Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
         <article class="card"><div class="body"><span class="tag">Round</span><h3>Grotto Dash</h3><p>The clock starts when you press start in the game.</p><button class="btn" type="button" data-test="grotto">Play test</button></div></article>
         <article class="card"><div class="body"><span class="tag">Round</span><h3>The Christmas Quiz</h3><p>Every question that's in the quiz, in order, with the options shuffled as players see them.</p><button class="btn" type="button" data-test="quiz">Play test</button></div></article>
       </div>
@@ -498,7 +498,7 @@
   });
   $("csv").addEventListener("click", () => {
     const safe = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Reindeer Flight", "Grotto Dash", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Refused scores"];
+    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Reindeer Flight (not scored)", "Grotto Dash", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Refused scores"];
     const lines = [head.map(safe).join(",")].concat(entries.map((e, i) => [i + 1, e.player_name, e.email || "", e.started_at, e.finished_at || "", e.flight_score, e.grotto_score, e.quiz_score, e.quiz_correct, e.quiz_answered, e.total, e.hidden ? "Yes" : "No", e.flags || 0].map(safe).join(",")));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
     a.download = "competition-entries-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();

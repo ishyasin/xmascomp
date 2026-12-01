@@ -386,3 +386,6 @@ dialog h2 { margin: 0; font-size: 22px; color: var(--white); }
 .rules li:nth-child(5n+4) { --b: #7fd8ff; --d: -1.5s; } .rules li:nth-child(5n+5) { --b: #ffd25a; --d: -2s; }
 .xmas .hero .lead { max-width: 560px; width: 100%; margin-left: auto; margin-right: auto; text-align: left; }
 @media (prefers-reduced-motion: reduce) { .rules li::before { animation: none; box-shadow: 0 0 6px 2px var(--b); } }
+
+/* rounds that are just for fun (not counted in the total) */
+.funnote { display: inline-block; margin: 4px 0 2px; padding: 8px 14px; border-radius: 999px; background: rgba(242, 193, 78, .14); border: 1px solid rgba(242, 193, 78, .55); color: #ffd25a; font-weight: 700; }

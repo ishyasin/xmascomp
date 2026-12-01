@@ -33,7 +33,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GAME = {
     flight: { file: "games/reindeer-flight.js", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
-      how: ["Keyboard only: \u2191 or W climbs, \u2193 or S dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland over the Royal Pavilion (climb over it for a bonus) to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like. Your best flight counts."] },
+      how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland over the Royal Pavilion (climb over it for a bonus) to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Gift tags come along the belt.", "Press ← for Chichester & West, ↓ for Worthing & Coast, → for Horsham & North (or tap the sacks).", "Three wrong sacks ends a game.", "Play as many times as you like. Your best game counts."] },
     quiz: { how: ["One question at a time.", "Pick one answer. Your first answer is the one that counts.", "Answer as many as you can before the time runs out."] }
@@ -133,6 +133,7 @@
       el("p", { class: "eyebrow" }, "Round " + (R.step + 1) + " of " + ev.rounds.length),
       el("h1", {}, info.name),
       el("p", {}, resumed ? "Your clock for this round is still running." : "You have " + mins + (mins === 1 ? " minute" : " minutes") + (GAME[key] && GAME[key].clockOnTakeOff ? ". The clock starts when the real flight begins, after the practice tutorial." : ". The clock starts when you press the button.")),
+      XQ.ROUNDS[key].fun ? el("p", { class: "funnote" }, "Just for fun: this round is not part of your competition score.") : "",
       el("ul", { class: "howto" }, GAME[key].how.map(t => el("li", {}, t))),
       el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: e => { e.target.disabled = true; key === "quiz" ? quiz() : game(key); } }, resumed ? "Back to " + info.name : "Start " + info.name))
     );
@@ -185,7 +186,7 @@
     const info = XQ.ROUNDS[key], last = R.step === ev.rounds.length - 1;
     R.step += 1; save();
     render(steps(), el("h1", {}, (early ? "Round finished: " : "Time's up: ") + info.name),
-      el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, "Your best score"), el("strong", {}, best(key)))),
+      el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, info.fun ? "Your best flight (just for fun, not scored)" : "Your best score"), el("strong", {}, best(key)))),
       el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
   }
 
@@ -294,7 +295,7 @@
     try { const rows = await XQ.rpc("finish_run", auth()); res = Array.isArray(rows) ? rows[0] : rows; }
     catch (e) { return errorPanel(e.message); }
     R.finished = true; save();
-    const boxes = ev.rounds.map(k => el("div", {}, el("span", {}, XQ.ROUNDS[k].name), el("strong", {}, (res[XQ.ROUNDS[k].col] || 0).toLocaleString("en-GB"))));
+    const boxes = ev.rounds.map(k => el("div", {}, el("span", {}, XQ.ROUNDS[k].name + (XQ.ROUNDS[k].fun ? " (just for fun, not scored)" : "")), el("strong", {}, (res[XQ.ROUNDS[k].col] || 0).toLocaleString("en-GB"))));
     boxes.push(el("div", { class: "big" }, el("span", {}, "Total"), el("strong", {}, (res.total || 0).toLocaleString("en-GB"))));
     const table = el("table", { class: "compact" }, el("caption", { class: "sr-only" }, "Top 20 scores"), el("thead", {}, el("tr")), el("tbody"));
     const shown = res.place != null;   // placings stay hidden until the results are revealed
