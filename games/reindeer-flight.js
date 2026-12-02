@@ -79,31 +79,30 @@ function build() {
   // GPWS-style low-altitude warning: "Terrain, terrain. Pull up."
   // ---------- Cockpit warnings ----------
   // ALTITUDE (amber panel by the artificial horizon) is about height against reference levels:
-  //   caution below the 400 ft minimum safe altitude (chime and one "Altitude" callout);
-  //   warning when too low, below 275 ft (flashing, repeating "Too low. Climb.").
-  // TERRAIN (red, centre screen, repeating "Terrain ahead. Pull up.") is forward-looking: something solid on the flight path.
+  //   caution below the 400 ft minimum safe altitude (a single chime);
+  //   warning when too low, below 275 ft (flashing, with a repeating beep).
+  // TERRAIN (red, bottom left, fast repeating double beep) is forward-looking: something solid on the flight path.
   const gpEl = document.createElement("div"); gpEl.setAttribute("role", "alert");
-  gpEl.style.cssText = "position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:10px 22px;border:3px solid #ff2a2a;border-radius:8px;background:rgba(40,0,0,.88);color:#ff4040;font:800 30px/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.08em;text-align:center;pointer-events:none;display:none;text-shadow:0 0 12px rgba(255,40,40,.8);z-index:5";
-  gpEl.innerHTML = "TERRAIN AHEAD<br><span style='font-size:38px'>PULL UP</span>";
+  gpEl.style.cssText = "position:absolute;left:22px;bottom:70px;padding:8px 18px;border:3px solid #ff2a2a;border-radius:8px;background:rgba(40,0,0,.88);color:#ff4040;font:800 22px/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.08em;text-align:center;pointer-events:none;display:none;text-shadow:0 0 12px rgba(255,40,40,.8);z-index:5";
+  gpEl.innerHTML = "TERRAIN AHEAD<br><span style='font-size:30px'>PULL UP</span>";
   const altEl = document.createElement("div"); altEl.setAttribute("role", "alert");
   altEl.style.cssText = "position:absolute;right:22px;bottom:178px;padding:6px 14px;border:2px solid #ffb020;border-radius:6px;background:rgba(40,24,0,.88);color:#ffc040;font:800 20px/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.1em;text-align:center;pointer-events:none;display:none;z-index:5;text-shadow:0 0 10px rgba(255,170,30,.6)";
   bnEl.parentNode.appendChild(gpEl); bnEl.parentNode.appendChild(altEl);
   const ALT = ["", "ALTITUDE<br><span style='font-size:13px;letter-spacing:.04em'>BELOW 400 FT MINIMUM</span>", "ALTITUDE &middot; TOO LOW<br><span style='font-size:26px'>CLIMB</span>"];
   let gpT = 0, gpSay = 0, gpOn = false, altT = 0, altLv = 0, altSay = 0, altOff = 9, altSaid = false;
-  function say(text, pitch) { try { if (localStorage.getItem("pdSound") === "off" || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = pitch || .7; u.volume = 1; const v = speechSynthesis.getVoices().find(x => /en-GB|en_GB/i.test(x.lang) && /male|daniel|george|arthur/i.test(x.name)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
   // ahead: terrain on the flight path; lv: altitude level (0 fine, 1 below the minimum, 2 too low)
   function gpws(dt, ahead, lv, run) {
     gpT = ahead && run ? gpT + dt : 0; gpSay = Math.max(0, gpSay - dt); altSay = Math.max(0, altSay - dt);
     const on = gpT > .1;
-    if (on) { gpEl.style.display = "block"; gpEl.style.opacity = (Math.floor(performance.now() / 260) % 2) ? "1" : ".7"; if (gpSay <= 0) { say("Terrain ahead. Pull up."); gpSay = 3.2; } }
-    else if (gpOn) { gpEl.style.display = "none"; gpSay = 0; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+    if (on) { gpEl.style.display = "block"; gpEl.style.opacity = (Math.floor(performance.now() / 260) % 2) ? "1" : ".7"; if (gpSay <= 0) { try { AU.terrain(); } catch (e) {} gpSay = .45; } }
+    else if (gpOn) { gpEl.style.display = "none"; gpSay = 0; }
     gpOn = on;
     altT = lv && run ? altT + dt : 0; altOff = lv && run ? 0 : altOff + dt; if (altOff > 1.5) altSaid = false;
     const a = altT > (lv === 2 ? .3 : .25) ? lv : 0;
     if (a !== altLv) { altEl.innerHTML = ALT[a]; altEl.style.display = a ? "block" : "none"; altEl.style.borderWidth = a === 2 ? "3px" : "2px"; altEl.style.fontSize = a === 2 ? "24px" : "20px";
-      if (a === 1 && altLv === 0 && !altSaid) { altSaid = true; try { AU.alert(); } catch (e) {} setTimeout(() => { if (!dead && altLv === 1 && !gpOn) say("Altitude", .85); }, 450); }
+      if (a === 1 && altLv === 0 && !altSaid) { altSaid = true; try { AU.alert(); } catch (e) {} }
       if (a === 2) altSay = 0; altLv = a; }
-    if (a === 2) { altEl.style.opacity = (Math.floor(performance.now() / 300) % 2) ? "1" : ".65"; if (altSay <= 0 && !on) { say("Too low. Climb."); altSay = 3; } }
+    if (a === 2) { altEl.style.opacity = (Math.floor(performance.now() / 300) % 2) ? "1" : ".65"; if (altSay <= 0 && !on) { try { AU.low(); } catch (e) {} altSay = .7; } }
     else altEl.style.opacity = "1"; }
   // Forward-looking terrain check: anything solid on the current flight path within about 1.6 seconds.
   function terrainAhead() {
@@ -426,12 +425,13 @@ function build() {
     boxes.push({ x0: -7.6, x1: -3.2, y0: 0, y1: 9.2, z0: -4.6, z1: 4.6 }, { x0: 3.2, x1: 7.6, y0: 0, y1: 9.2, z0: -4.6, z1: 4.6 });
     g.scale.x = 1.7; g.userData = { kind: "lm", D: 10, boxes: boxes.map(q => ({ x0: q.x0 * 1.7, x1: q.x1 * 1.7, y0: q.y0, y1: q.y1, z0: q.z0, z1: q.z1 })) }; return g;
   }
+  // on the promenade by the West Pier, on land rather than in the sea
   function i360() {
-    const g = new THREE.Group(); g.add(B(7, .7, 7, mCream, -17, .35, 0)); const tw = CY(.6, 1.05, 58, mWhite, -17, 29.7, 0, 14); tw.castShadow = true; g.add(tw);
+    const g = new THREE.Group(); g.add(B(7, .7, 7, mCream, -42, .35, 0)); const tw = CY(.6, 1.05, 58, mWhite, -42, 29.7, 0, 14); tw.castShadow = true; g.add(tw);
     const pod = new THREE.Group(); const tr = new THREE.Mesh(new THREE.TorusGeometry(2.2, .95, 12, 28), mWhite); tr.rotation.x = Math.PI / 2; tr.scale.z = .6; pod.add(tr);
     const gl = new THREE.Mesh(new THREE.CylinderGeometry(3.12, 3.12, .85, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0x6fd6f2, emissive: 0x1196c0, emissiveIntensity: .6, roughness: .1, transparent: true, opacity: .8 })); pod.add(gl);
-    pod.position.set(-17, 20, 0); g.add(pod); g.add(B(.9, .9, .9, mCyanB, -17, 59.3, 0));
-    const boxes = [{ x0: -18.2, x1: -15.8, y0: 0, y1: 60, z0: -1.3, z1: 1.3 }, { x0: -20.3, x1: -13.7, y0: 0, y1: 0, z0: -3.2, z1: 3.2 }];
+    pod.position.set(-42, 20, 0); g.add(pod); g.add(B(.9, .9, .9, mCyanB, -42, 59.3, 0));
+    const boxes = [{ x0: -43.2, x1: -40.8, y0: 0, y1: 60, z0: -1.3, z1: 1.3 }, { x0: -45.3, x1: -38.7, y0: 0, y1: 0, z0: -3.2, z1: 3.2 }];
     const ph = Math.random() * 6; g.userData = { kind: "lm", D: 8, boxes, dyn: (o, t) => { const y = 21 + 15 * Math.sin(t * .5 + ph); pod.position.y = y; boxes[1].y0 = y - 1.4; boxes[1].y1 = y + 1.4; } }; return g;
   }
   function pavilion(sc) {
@@ -466,8 +466,6 @@ function build() {
     g.add(B(16, 12, 46, mHosp, -44, 6, -25, true)); g.add(B(16.4, .5, 46.4, mSlate, -44, 12.25, -25)); windows(g, mGlass, -35.93, 2.4, 10.5, -45, -5, 4, 3);
     g.add(B(14, 8, 24, mHosp, -64, 4, -36)); g.add(B(26, 6, 10, mHosp, -50, 3, -54));
     const sg = sign("ST RICHARD'S HOSPITAL", "#005eb8", "#ffffff", 22, 3.4); sg.position.set(-44, 15.2, -1.9); g.add(sg);
-    const hp = helipad(5); hp.position.set(0, .4, 0); g.add(hp);
-    const ws = new THREE.Group(); ws.add(CY(.08, .08, 5, mIron, 0, 2.5, 0, 6)); const sock = new THREE.Mesh(new THREE.ConeGeometry(.45, 2.2, 10, 1, true), col(0xff7a1a, .7)); sock.rotation.z = Math.PI / 2; sock.position.set(1.1, 4.8, 0); ws.add(sock); ws.position.set(9, .4, -6); g.add(ws);
     g.userData = { kind: "lm", D: 120, boxes: [] }; return g;
   }
   function cathedral() {
@@ -529,6 +527,18 @@ function build() {
     const sg = sign("JACK & JILL WINDMILLS", "#2a2f3a", "#ffffff", 10, 1.8); sg.position.set(-10, 3.2, 24); g.add(sg);
     g.userData = { kind: "lm", D: 70, boxes: [], dyn: (o, t) => { sj.rotation.z = t * .9; sl2.rotation.z = t * .7 + 1; } }; return g;
   }
+  // Royal Sussex County Hospital, Kemp Town: the main hospital up the hill and the Louisa Martindale building with its rooftop
+  // helipad. On the first lap Santa lands on the helipad to deliver presents; on later laps he flies on past.
+  function rsch(land) {
+    const g = new THREE.Group();
+    g.add(B(20, 8.6, 20, mHosp, -12, 4.3, 0, true)); g.add(B(20.4, .4, 20.4, mSlate, -12, 8.7, 0)); windows(g, mGlass, -1.93, 1.8, 7, -8, 8, 3, 2.6);
+    const hp = helipad(5.5); hp.position.set(-12, 8.9, 0); g.add(hp);
+    g.add(B(44, 16, 50, mHosp, -50, 8, -14, true)); g.add(B(44.4, .5, 50.4, mSlate, -50, 16.25, -14)); windows(g, mGlass, -27.93, 2.4, 14.5, -36, 8, 4, 3);
+    const sg = sign("ROYAL SUSSEX COUNTY HOSPITAL", "#005eb8", "#ffffff", 24, 3.2); sg.position.set(-50, 19.4, 11.1); g.add(sg);
+    g.userData = { kind: "lm", D: 30, boxes: [{ x0: -22, x1: -2, y0: 0, y1: 8.8, z0: -10, z1: 10 }, { x0: -72, x1: -28, y0: 0, y1: 16.5, z0: -39, z1: 11 }] };
+    if (land) g.userData.pad = { x0: -17.5, x1: -6.5, y: 8.9, z0: -5.5, z1: 5.5, stop: 0, pts: 200, name: "the Royal Sussex County Hospital" };
+    return g;
+  }
   function prh() {
     const g = new THREE.Group();
     g.add(B(14, 10, 50, mBrick, -8, 5, -10, true)); g.add(B(14.4, .4, 50.4, mSlate, -8, 10.2, -10)); windows(g, mGlass, -.93, 2, 8.5, -32, 12, 4, 3);
@@ -538,7 +548,7 @@ function build() {
   }
 
   // ---------- Route (distance along one journey: St Richard's, the coast, Worthing, Brighton, inland to Haywards Heath) ----------
-  const LAP = 6600, SPZ = 190, COAST_IN = 700, COAST_OUT = 3680, TURN = 3680, PAV = 3950, VIA = 5900, TURN2 = 6000;
+  const LAP = 7020, SPZ = 190, COAST_IN = 700, COAST_OUT = 4100, TURN = 4100, PAV = 4370, VIA = 6320, TURN2 = 6420;
   // ---------- The route in 3D ----------
   // Three left turns of 90 degrees (Middleton-on-Sea, Brighton, the viaduct), each a smooth bend about 340 m long centred on
   // its waypoint. Hd(d) is Santa's heading after d metres. Before each frame is drawn, everything on the ground is placed along
@@ -577,26 +587,29 @@ function build() {
     { at: 2850, fn: z => add(shoreham(), -40, 0, z) },
     { at: 3400, quiet: [3330, 3580], fn: z => add(westPier(), 0, 0, z) },
     { at: 3520, quiet: [3330, 3580], fn: z => add(i360(), 0, 0, z) },
-    { at: PAV, ahead: 230, quiet: [3680, 4030], fn: z => add(pavilion(.85), 0, 0, z) },
-    { at: 4700, fn: z => add(windmills(), -62, 0, z) },
-    { at: VIA, ahead: 230, quiet: [5700, 6020], fn: z => add(viaduct(), 0, 0, z) },
-    { at: 6400, quiet: [6270, 6500], fn: z => add(prh(), -40, 0, z) }
+    { at: 3700, quiet: [3640, 3760], fn: z => add(pier({ name: "b", xe: 32, Dd: 5 }), 0, 0, z) },
+    { at: 3880, quiet: [3800, 3980], fn: z => add(rsch(lapS === 0), 0, 0, z) },
+    { at: PAV, ahead: 230, quiet: [4100, 4450], fn: z => add(pavilion(.85), 0, 0, z) },
+    { at: 5120, fn: z => add(windmills(), -62, 0, z) },
+    { at: VIA, ahead: 230, quiet: [6120, 6440], fn: z => add(viaduct(), 0, 0, z) },
+    { at: 6820, quiet: [6690, 6920], fn: z => add(prh(), -40, 0, z) }
   ];
-  for (let i = 0; i < 6; i++) TL.push({ at: 6290 + i * 14, fn: z => { const x = Math.sin(i * .9) * 5; add(ring(), x, 6.5 + Math.cos(i * .9) * 2.5, z); } });
-  TL.push({ at: 6380, fn: z => add(goldRing(), 0, 7.5, z) });
+  for (let i = 0; i < 6; i++) TL.push({ at: 6710 + i * 14, fn: z => { const x = Math.sin(i * .9) * 5; add(ring(), x, 6.5 + Math.cos(i * .9) * 2.5, z); } });
+  TL.push({ at: 6800, fn: z => add(goldRing(), 0, 7.5, z) });
   TL.forEach(e => { e.ahead = e.ahead || SPZ; }); TL.sort((a, b) => (a.at - a.ahead) - (b.at - b.ahead));
   const PASS = [
     { at: 0, text: "St Richard's Hospital, Chichester" }, { at: 330, text: "Chichester Cathedral" }, { at: 700, text: "Middleton-on-Sea · turning left along the coast", turn: true },
     { at: 1150, text: "Littlehampton · Arundel Castle to the north" }, { at: 1500, text: "Rustington and East Preston" }, { at: 1850, text: "Worthing" }, { at: 2000, text: "Worthing Pier" },
-    { at: 2500, text: "Lancing College Chapel" }, { at: 2850, text: "Shoreham-by-Sea" }, { at: 3150, text: "Hove seafront" }, { at: 3400, text: "West Pier (ruins)" }, { at: 3520, text: "The i360" },
-    { at: TURN, text: "Brighton · turning left, inland", turn: true }, { at: PAV - 200, text: "Climb over the Royal Pavilion!" }, { at: 4350, text: "Falmer" },
-    { at: 4700, text: "Jack and Jill windmills over to the west" }, { at: 4950, text: "Past Ditchling Beacon" }, { at: 5250, text: "Wivelsfield" }, { at: 5500, text: "Scaynes Hill" },
+    { at: 2500, text: "Lancing College Chapel" }, { at: 2850, text: "Shoreham-by-Sea" }, { at: 3150, text: "Hove seafront" }, { at: 3400, text: "West Pier (ruins)" }, { at: 3520, text: "The i360" }, { at: 3700, text: "Brighton Palace Pier" },
+    { at: 3730, text: "Royal Sussex County Hospital, Kemp Town", text1: "Land on the helipad at the Royal Sussex County Hospital!" },
+    { at: TURN, text: "Brighton · turning left, inland", turn: true }, { at: PAV - 200, text: "Climb over the Royal Pavilion!" }, { at: 4770, text: "Falmer" },
+    { at: 5120, text: "Jack and Jill windmills over to the west" }, { at: 5370, text: "Past Ditchling Beacon" }, { at: 5670, text: "Wivelsfield" }, { at: 5920, text: "Scaynes Hill" },
     { at: VIA - 220, text: "Ouse Valley Viaduct ahead · fly through an arch!" }, { at: TURN2, text: "Turning left for Haywards Heath", turn: true },
-    { at: 6400, text: "Princess Royal Hospital, Haywards Heath · journey complete +250", bonus: 250 }, { at: 6540, text: "Back to Chichester for another lap" }
+    { at: 6820, text: "Princess Royal Hospital, Haywards Heath · journey complete +250", bonus: 250 }, { at: 6960, text: "Back to Chichester for another lap" }
   ];
-  const LOC = [[0, "Chichester"], [700, "Middleton-on-Sea"], [1050, "Littlehampton"], [1450, "Rustington"], [1800, "Worthing"], [2350, "Lancing"], [2750, "Shoreham-by-Sea"], [3100, "Hove"], [3350, "Brighton"],
-    [4300, "Falmer"], [4850, "Ditchling"], [5200, "Wivelsfield"], [5450, "Scaynes Hill"], [5750, "Ouse Valley"], [6050, "Haywards Heath"]];
-  const STOPS = [[0, "St Richard's"], [2000, "Worthing Pier"], [3460, "i360"], [PAV, "Pavilion"], [VIA, "Viaduct"], [6400, "Princess Royal"]];
+  const LOC = [[0, "Chichester"], [700, "Middleton-on-Sea"], [1050, "Littlehampton"], [1450, "Rustington"], [1800, "Worthing"], [2350, "Lancing"], [2750, "Shoreham-by-Sea"], [3100, "Hove"], [3350, "Brighton"], [3790, "Kemp Town"], [3990, "Brighton"],
+    [4720, "Falmer"], [5270, "Ditchling"], [5620, "Wivelsfield"], [5870, "Scaynes Hill"], [6170, "Ouse Valley"], [6470, "Haywards Heath"]];
+  const STOPS = [[0, "St Richard's"], [2000, "Worthing Pier"], [3880, "RSCH"], [PAV, "Pavilion"], [VIA, "Viaduct"], [6820, "Princess Royal"]];
   STOPS.forEach((s, i) => { const b = document.createElement("b"), u = document.createElement("u"); b.style.left = u.style.left = (s[0] / LAP * 100) + "%"; u.textContent = s[1]; if (i % 2) u.className = "up"; $("route").append(b, u); });
   const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   function loadBoard() { const el = $("board"); if (!el || typeof sb === "undefined") return; try { Promise.resolve(sb.rpc("get_coast_weekly", { p_weeks_ago: 0 })).then(r => { const d = (r && r.data) || []; if (dead || !el.isConnected) return;
@@ -710,6 +723,9 @@ function build() {
         const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .12); g.gain.exponentialRampToValueAtTime(.0001, t + .7); o.connect(fl); fl.connect(g); g.connect(master); o.start(t, Math.random()); o.stop(t + .75); },
       hit() { if (!ac) return; const t = T(); noise(.3, "lowpass", 700, .25, t); tone(180, t, .35, "triangle", .2, 70); },
       alert() { if (!ac) return; const t = T(); [523, 659, 784].forEach((f, i) => tone(f, t + i * .12, .5, "sine", .14)); },
+      // cockpit warning beeps: terrain = fast, high double beep; too low = slower single beep
+      terrain() { if (!ac) return; const t = T(); [0, .13].forEach(d => tone(1250, t + d, .09, "square", .07)); },
+      low() { if (!ac) return; const t = T(); tone(880, t, .16, "square", .06); },
       over() { if (ac) [392, 330, 262, 196].forEach((f, i) => tone(f, T() + i * .18, .3, "triangle", .14)); }
     });
     label(); return api;
@@ -790,7 +806,7 @@ function build() {
         dist += speed * dt; nextAt -= speed * dt; lapD = dist - lapOff;
         if (lapD >= LAP) { lapOff += LAP; lapD -= LAP; pi = 0; lapNo++; skyYaw = 0; skyG.rotation.y = 0; }
         spawnTL();
-        while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) startTurn(); showBanner(p.text + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
+        while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) startTurn(); showBanner((lapNo === 1 && p.text1 || p.text) + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
         if (nextAt <= 0 && turnT <= 0) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
         let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
         rdot.style.left = (lapD / LAP * 100) + "%";
