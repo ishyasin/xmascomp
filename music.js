@@ -1,8 +1,8 @@
-/* Lo-fi Christmas music for the homepage, played by the browser (Web Audio): no audio files.
-   Traditional carols, long out of copyright: Jingle Bells (1857), Silent Night (1818), Deck the Halls and
-   We Wish You a Merry Christmas. Lo-fi style: slow swung tempo, electric piano with jazzy seventh chords, soft bass,
-   mellow drums, a muffled filter and a little tape wobble. Each carol has an intro, the tune twice
-   and an ending, with a short improvised chord interlude between carols (about 8 minutes before it repeats).
+/* Jolly Christmas music for the homepage, played by the browser (Web Audio): no audio files.
+   Traditional carols, long out of copyright: Jingle Bells (1857), Deck the Halls and We Wish You a Merry Christmas.
+   Bright and bouncy: brisk tempo, glockenspiel and piano tune, "oom-pah" bass and piano chords, sleigh bells on every
+   half beat, a light drum kit. Each carol has an intro, the tune three times (the third time a step higher, for a lift)
+   and a big ending, with a short sleigh-bell interlude between carols (about 5 minutes before it repeats).
    Starts on the visitor's first click, tap or key press anywhere on the page (browsers don't allow sound before
    that). The Music button turns it off and on; once turned off it stays off. Pauses while the tab is hidden, and
    stops for good once the player enters the access code (window.XmasMusic.stop()). */
@@ -15,127 +15,118 @@
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const line = s => s.trim().split(/\s+/).map(t => { const [n, b] = t.split(":"); return [n, +(b || 1)]; });
 
-  // Jazzy voicings (bass root, then the chord in the middle of the keyboard)
+  // Bright chords: bass root, bass fifth, then the chord for the piano
   const CH = {
-    Cmaj7: ["C2", "E3", "G3", "B3", "D4"], Am7: ["A2", "C3", "E3", "G3", "B3"], Dm7: ["D2", "F3", "A3", "C4", "E4"],
-    G7: ["G2", "F3", "A3", "B3", "E4"], Fmaj7: ["F2", "E3", "A3", "C4", "G4"], D7: ["D2", "F#3", "A3", "C4", "E4"],
-    E7: ["E2", "D3", "G#3", "B3", "C#4"], Em7: ["E2", "D3", "G3", "B3", "F#4"]
+    C: ["C3", "G2", "C4", "E4", "G4"], F: ["F2", "C3", "C4", "F4", "A4"], G: ["G2", "D3", "B3", "D4", "G4"],
+    G7: ["G2", "D3", "B3", "D4", "F4"], D7: ["D3", "A2", "C4", "D4", "F#4"], E7: ["E3", "B2", "B3", "D4", "G#4"],
+    Am: ["A2", "E3", "C4", "E4", "A4"], Dm: ["D3", "A2", "D4", "F4", "A4"]
   };
   const SONGS = [
-    { name: "Jingle Bells", bpm: 84, bar: 4,
+    { name: "Jingle Bells", bpm: 132, bar: 4, off: 0,
       tune: line("E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5 D5 E5:4 F5 F5 F5 F5 F5 E5 E5 E5:.5 E5:.5 E5 D5 D5 E5 D5:2 G5:2 " +
                  "E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5 D5 E5:4 F5 F5 F5 F5 F5 E5 E5 E5:.5 E5:.5 G5 G5 F5 D5 C5:4"),
-      chords: [["Cmaj7", 4], ["Am7", 4], ["Dm7", 4], ["G7", 4], ["Fmaj7", 4], ["Cmaj7", 4], ["D7", 4], ["G7", 4],
-               ["Cmaj7", 4], ["Am7", 4], ["Dm7", 4], ["G7", 4], ["Fmaj7", 4], ["Cmaj7", 4], ["G7", 4], ["Cmaj7", 4]] },
-    { name: "Silent Night", bpm: 66, bar: 3,
-      tune: line("G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 " +
-                 "A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 " +
-                 "D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 C5:1.5 G4:.5 E4 G4:1.5 F4:.5 D4 C4:6"),
-      chords: [["Cmaj7", 12], ["G7", 6], ["Cmaj7", 6], ["Fmaj7", 6], ["Cmaj7", 6], ["Fmaj7", 6], ["Cmaj7", 6], ["G7", 6],
-               ["Cmaj7", 3], ["Am7", 3], ["Cmaj7", 3], ["G7", 3], ["Cmaj7", 6]] },
-    { name: "Deck the Halls", bpm: 80, bar: 4,
+      chords: [["C", 4], ["C", 4], ["C", 4], ["C", 4], ["F", 4], ["C", 4], ["D7", 4], ["G7", 4],
+               ["C", 4], ["C", 4], ["C", 4], ["C", 4], ["F", 4], ["C", 4], ["G7", 4], ["C", 4]] },
+    { name: "Deck the Halls", bpm: 120, bar: 4, off: 0,
       tune: line("G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2 " +
                  "G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2 " +
                  "D5:1.5 E5:.5 F5 D5 E5:1.5 F5:.5 G5 D5 E5:.5 F#5:.5 G5 A5:.5 B5:.5 C6 B5 A5 G5:2 " +
                  "G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5 D5 C5:2"),
-      chords: [["Cmaj7", 4], ["G7", 2], ["Cmaj7", 2], ["G7", 4], ["Cmaj7", 1], ["G7", 1], ["Cmaj7", 2],
-               ["Cmaj7", 4], ["G7", 2], ["Cmaj7", 2], ["G7", 4], ["Cmaj7", 1], ["G7", 1], ["Cmaj7", 2],
-               ["G7", 4], ["G7", 4], ["D7", 2], ["G7", 2], ["D7", 2], ["G7", 2],
-               ["Cmaj7", 4], ["Cmaj7", 2], ["G7", 1], ["Cmaj7", 1], ["Fmaj7", 2], ["Cmaj7", 2], ["G7", 2], ["Cmaj7", 2]] },
-    { name: "We Wish You a Merry Christmas", bpm: 96, bar: 3,
-      tune: line("G4 C5 C5:.5 D5:.5 C5:.5 B4:.5 A4 A4 A4 D5 D5:.5 E5:.5 D5:.5 C5:.5 B4 G4 G4 E5 E5:.5 F5:.5 E5:.5 D5:.5 C5 A4 G4:.5 G4:.5 A4 D5 B4 C5:3"),
-      chords: [["Cmaj7", 1], ["Cmaj7", 3], ["Fmaj7", 3], ["D7", 3], ["G7", 3], ["E7", 3], ["Am7", 3], ["Fmaj7", 1.5], ["G7", 1.5], ["Cmaj7", 3]] }
+      chords: [["C", 4], ["G7", 2], ["C", 2], ["G7", 4], ["C", 1], ["G7", 1], ["C", 2],
+               ["C", 4], ["G7", 2], ["C", 2], ["G7", 4], ["C", 1], ["G7", 1], ["C", 2],
+               ["G", 4], ["G", 4], ["D7", 2], ["G", 2], ["D7", 2], ["G", 2],
+               ["C", 4], ["C", 2], ["G7", 1], ["C", 1], ["F", 2], ["C", 2], ["G7", 2], ["C", 2]] },
+    // 3/4 with a one-beat pick-up (off: 1), so bars start one beat in
+    { name: "We Wish You a Merry Christmas", bpm: 112, bar: 3, off: 1, reps: 2,
+      tune: line("G4 C5 C5:.5 D5:.5 C5:.5 B4:.5 A4 A4 A4 D5 D5:.5 E5:.5 D5:.5 C5:.5 B4 G4 G4 E5 E5:.5 F5:.5 E5:.5 D5:.5 C5 A4 G4:.5 G4:.5 A4 D5 B4 C5:2"),
+      chords: [["C", 1], ["C", 3], ["F", 3], ["D7", 3], ["G", 3], ["E7", 3], ["Am", 3], ["F", 1.5], ["G7", 1.5], ["C", 2]] }
   ];
-  const PENTA = ["C5", "D5", "E5", "G5", "A5", "C6", "D6"].map(midi);
 
-  // Build one piece as a list of timed events (in beats). Carol: intro, tune, tune an octave lower, ending.
+  // One piece = a list of timed events (in beats). "comp" events are expanded beat by beat into oom-pah bass and piano chords.
   function carol(S) {
-    const ev = [], b = S.bar;
+    const ev = [], b = S.bar, reps = S.reps || 1, len = S.chords.reduce((a, c) => a + c[1], 0);
     let t = 0;
-    const chordsAt = (t0, list) => { let x = t0; list.forEach(([c, d]) => { ev.push({ t: x, k: "chord", c, d }); x += d; }); return x; };
-    const tuneAt = (t0, oct) => { let x = t0; S.tune.forEach(([n, d]) => { ev.push({ t: x, k: "lead", m: midi(n) + oct, d, low: oct < 0 }); x += d; }); return x; };
-    t = chordsAt(0, [[S.chords[S.chords[0][1] < b ? 1 : 0][0], b * 2]]);                // intro: two bars on the home chord
-    const len = S.chords.reduce((a, c) => a + c[1], 0);
-    chordsAt(t, S.chords); tuneAt(t, 0); t += len;
-    chordsAt(t, S.chords); tuneAt(t, -12); t += len;
-    chordsAt(t, [["Cmaj7", b * 2]]); ev.push({ t, k: "lead", m: midi("C5"), d: b * 2, low: true }); t += b * 2;   // ending
-    return { bpm: S.bpm, bar: b, len: t, ev };
-  }
-  // Interlude: ii-V-I-vi twice, with a few improvised notes on top.
-  function interlude() {
-    const ev = [], prog = ["Dm7", "G7", "Cmaj7", "Am7", "Dm7", "G7", "Cmaj7", "Cmaj7"];
-    prog.forEach((c, i) => {
-      ev.push({ t: i * 4, k: "chord", c, d: 4 });
-      let x = i * 4 + (Math.random() < .5 ? .5 : 1);
-      while (x < i * 4 + 3.5) { const d = [.5, 1, 1.5][Math.floor(Math.random() * 3)]; if (Math.random() < .75) ev.push({ t: x, k: "lead", m: PENTA[Math.floor(Math.random() * PENTA.length)], d, soft: true }); x += d; }
+    const chordsAt = (t0, list, tr) => { let x = t0; list.forEach(([c, d]) => { ev.push({ t: x, k: "chord", c, d, tr }); x += d; }); };
+    const tuneAt = (t0, tr, glock) => { let x = t0; S.tune.forEach(([n, d]) => { ev.push({ t: x, k: "lead", m: midi(n) + tr, d, glock }); x += d; }); };
+    chordsAt(0, [["C", b * 2]], 0);
+    for (let i = 0; i < b * 2; i++) ev.push({ t: i, k: "bells", m: midi(["C6", "E6", "G6", "C7"][i % 4]) });   // intro: bell arpeggio
+    t = b * 2;
+    [[0, false], [0, true], [2, true]].forEach(([tr, glock]) => {        // tune three times: piano, then with glockenspiel, then a step up
+      for (let r = 0; r < reps; r++) { chordsAt(t, S.chords, tr); tuneAt(t, tr, glock); t += len; }
     });
-    return { bpm: 80, bar: 4, len: 32, ev };
+    chordsAt(t, [["G7", b]], 0); [67, 71, 74, 77].forEach((m, i) => ev.push({ t: t + i * b / 4, k: "lead", m: m + 12, d: b / 4, glock: true }));   // back home for the ending
+    t += b;
+    chordsAt(t, [["C", b * 2]], 0); ev.push({ t, k: "lead", m: 72, d: b * 2, glock: true }); ev.push({ t, k: "lead", m: 76, d: b * 2 }); ev.push({ t, k: "lead", m: 79, d: b * 2 });
+    t += b * 2;
+    return { bpm: S.bpm, bar: b, off: S.off, len: t, ev };
+  }
+  // Interlude: a jingly bell tune over C - Am - F - G7, twice.
+  function interlude() {
+    const ev = [], prog = ["C", "Am", "F", "G7", "C", "Am", "F", "G7"];
+    prog.forEach((c, i) => { ev.push({ t: i * 4, k: "chord", c, d: 4, tr: 0 }); const v = CH[c].slice(2).map(midi);
+      [0, 1, 2, 1, 0, 1, 2, 3].forEach((j, k) => ev.push({ t: i * 4 + k * .5, k: "bells", m: (j === 3 ? v[0] + 12 : v[j]) + 12 })); });
+    return { bpm: 132, bar: 4, off: 0, len: 32, ev };
   }
   let order = 0;
   const nextPiece = () => { const p = order % 2 ? interlude() : carol(SONGS[(order / 2) % SONGS.length]); order++; return p; };
 
   // ---------- Sound ----------
-  let ctx = null, bus = null, wobble = null, noise = null;
+  let ctx = null, bus = null, noise = null;
   function setup() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3400; lp.Q.value = .4;   // muffled, warm
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
-    const out = ctx.createGain(); out.gain.value = .3;
-    lp.connect(comp); comp.connect(out); out.connect(ctx.destination); bus = lp;
-    // tape wobble: a slow drift in pitch on everything tuned
-    const lfo = ctx.createOscillator(); lfo.frequency.value = .33; wobble = ctx.createGain(); wobble.gain.value = 7; lfo.connect(wobble); lfo.start();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
+    const out = ctx.createGain(); out.gain.value = .2;
+    comp.connect(out); out.connect(ctx.destination); bus = comp;
     const n = ctx.sampleRate * .5, nb = ctx.createBuffer(1, n, ctx.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < n; i++) nd[i] = Math.random() * 2 - 1;
     noise = nb;
   }
-  const osc = (type, f, t, end, g) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; wobble.connect(o.detune); o.connect(g); o.start(t); o.stop(end); return o; };
-  // electric piano: two slightly detuned sines and a quick bell-like "tine"
-  function epiano(f, t, dur, vol) {
-    const g = ctx.createGain(), end = t + dur + .6;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(vol * .45, t + .5);
-    g.gain.setValueAtTime(vol * .45, Math.max(t + .5, t + dur)); g.gain.exponentialRampToValueAtTime(.0005, end);
-    g.connect(bus); osc("sine", f, t, end, g); osc("sine", f * 1.003, t, end, g);
-    const tg = ctx.createGain(); tg.gain.setValueAtTime(vol * .35, t); tg.gain.exponentialRampToValueAtTime(.0005, t + .25); tg.connect(bus); osc("sine", f * 4, t, t + .3, tg);
-  }
-  function bass(f, t, dur) {
-    const g = ctx.createGain(), end = t + Math.min(dur, 2) + .1;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .02); g.gain.exponentialRampToValueAtTime(.08, t + Math.min(dur, 2)); g.gain.linearRampToValueAtTime(0, end);
-    g.connect(bus); osc("sine", f, t, end, g); osc("triangle", f * 2, t, end, (() => { const h = ctx.createGain(); h.gain.value = .12; h.connect(g); return h; })());
-  }
-  function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(42, t + .14);
-    g.gain.setValueAtTime(.6, t); g.gain.exponentialRampToValueAtTime(.001, t + .32); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .34); }
+  const osc = (type, f, t, end, g) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(t); o.stop(end); return o; };
+  const env = (t, vol, attack, decay, end) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0005, end); g.connect(bus); return g; };
+  // bright piano: triangle plus a touch of the octave
+  function piano(f, t, dur, vol) { const end = t + Math.min(dur, 1.6) + .35, g = env(t, vol, .006, 0, end); osc("triangle", f, t, end, g);
+    const h = env(t, vol * .25, .004, 0, t + .5); osc("sine", f * 2, t, t + .5, h); }
+  // glockenspiel: pure tone with a bright, fast-fading overtone
+  function glock(f, t, vol) { const g = env(t, vol, .002, 0, t + 1.2); osc("sine", f, t, t + 1.2, g); const h = env(t, vol * .4, .002, 0, t + .25); osc("sine", f * 2.76, t, t + .25, h); }
+  function bassNote(f, t, dur) { const end = t + Math.min(dur, .9), g = env(t, .3, .01, 0, end); osc("sine", f, t, end, g); const h = env(t, .06, .01, 0, end); osc("square", f, t, end, h); }
+  // sleigh bells: a little cluster of high metallic tones and a shimmer of noise
+  function sleigh(t, v) { for (let i = 0; i < 3; i++) { const f = 4200 + Math.random() * 3600, g = env(t + i * .008, v * .35, .001, 0, t + .14); osc("sine", f, t, t + .16, g); } hiss(t, "highpass", 8000, v * .9, .09); }
   function hiss(t, type, f, vol, len) { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; fl.type = type; fl.frequency.value = f; fl.Q.value = .7;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(fl); fl.connect(g); g.connect(bus); s.start(t, Math.random() * .3); s.stop(t + len + .02); }
-  const snare = t => { hiss(t, "bandpass", 1700, .22, .2); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 185; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .1); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .12); };
-  const hat = (t, v) => hiss(t, "highpass", 7500, v, .05);
+  function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(50, t + .1);
+    g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .24); }
+  const clap = t => { hiss(t, "bandpass", 1500, .16, .12); hiss(t + .012, "bandpass", 2200, .1, .1); };
 
   // ---------- Scheduling ----------
   let piece = null, p0 = 0, ei = 0, beat = 0, timer = null, playing = false, userOff = false, stopped = false;
-  const SWING = .12;   // lazy off-beats
-  const when = b => { const f = b % 1; return p0 + (b + (Math.abs(f - .5) < 1e-6 ? SWING : 0)) * 60 / piece.bpm + (Math.random() - .5) * .012; };
   function begin(t) { piece = nextPiece(); p0 = t; ei = 0; beat = 0; piece.ev.sort((a, b) => a.t - b.t); }
+  const posIn = x => ((x - piece.off) % piece.bar + piece.bar) % piece.bar;
   function schedule() {
     const ahead = ctx.currentTime + .4, spb = 60 / piece.bpm;
     while (ei < piece.ev.length && p0 + piece.ev[ei].t * spb < ahead) {
-      const e = piece.ev[ei++], t = when(e.t), d = e.d * spb;
-      if (e.k === "chord") { const v = CH[e.c]; bass(hz(midi(v[0])), t, d); v.slice(1).forEach(n => epiano(hz(midi(n)), t + .015, d * .95, .045)); }
-      else epiano(hz(e.m), t, d, e.soft ? .07 : e.low ? .09 : .11);
-    }
-    // drums: boom-bap in 4/4, a lazy waltz in 3/4; quiet in the first bar so each piece eases in
-    while (beat < piece.len && p0 + beat * spb < ahead) {
-      const t = p0 + beat * spb, pos = Math.round(beat * 2) % (piece.bar * 2), intro = beat < piece.bar;
-      if (piece.bar === 4) {
-        if (!intro && (pos === 0 || pos === 5)) kick(t);
-        if (!intro && (pos === 2 || pos === 6)) snare(t);
-      } else {
-        if (!intro && pos === 0) kick(t);
-        if (!intro && pos === 4) snare(t);
+      const e = piece.ev[ei++], t = p0 + e.t * spb;
+      if (e.k === "chord") {   // oom-pah: bass on the strong beats (root, then fifth), piano chord on the others
+        const v = CH[e.c].map(n => midi(n) + e.tr);
+        for (let x = e.t; x < e.t + e.d - 1e-6; x++) { const tt = p0 + x * spb, pos = Math.round(posIn(x)), strong = pos === 0 || (piece.bar === 4 && pos === 2);
+          if (strong) bassNote(hz(pos === 0 || x === e.t ? v[0] : v[1]), tt, spb * .9);
+          else v.slice(2).forEach(m => piano(hz(m), tt, spb * .45, .05)); }
       }
-      hat(beat % 1 ? t + SWING * spb : t, beat % 1 ? .035 : .05);
+      else if (e.k === "bells") glock(hz(e.m), t, .1);
+      else { piano(hz(e.m), t, e.d * spb, .12); if (e.glock) glock(hz(e.m + 12), t, .09); }
+    }
+    // rhythm: sleigh bells on every half beat (accented on the beat), kick and clap in 4/4, kick on the downbeat in 3/4
+    while (beat < piece.len && p0 + beat * spb < ahead) {
+      const t = p0 + beat * spb, on = beat % 1 === 0, pos = posIn(beat);
+      sleigh(t, on ? .18 : .1);
+      if (on && beat >= piece.bar) {
+        if (piece.bar === 4) { if (pos === 0 || pos === 2) kick(t); else clap(t); }
+        else if (pos === 0) kick(t);
+      }
       beat += .5;
     }
-    if (ctx.currentTime > p0 + piece.len * spb - .5) begin(p0 + piece.len * spb + .3);
+    if (ctx.currentTime > p0 + piece.len * spb - .5) begin(p0 + piece.len * spb + .15);
   }
+
 
   function ui() { btn.setAttribute("aria-pressed", playing ? "true" : "false"); btn.setAttribute("aria-label", playing ? "Music on. Press to turn it off" : "Music off. Press to turn it on"); }
   async function play() {

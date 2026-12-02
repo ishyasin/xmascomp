@@ -247,7 +247,8 @@ function build() {
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(36, 64); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t; }
   const seaT = seaTex();
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(520, 720), new THREE.MeshPhongMaterial({ color: 0x5577a0, map: seaT, specular: 0x000000, shininess: 1 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(60, 0, -210); sea.receiveShadow = true; world.add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(60, 0, -210); sea.receiveShadow = true;
+  const base = SM(gBox, mLand, 0, -.5, -100, 3000, .2, 3000); scene.add(base);   // snow under everything, so a bend never shows a gap
   // ---------- Shore ----------
   function facade(base, floors) { const c = document.createElement("canvas"); c.width = 128; c.height = floors * 42; const x = c.getContext("2d"); x.fillStyle = base; x.fillRect(0, 0, 128, c.height);
     for (let f = 0; f < floors; f++) { x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(0, f * 42, 128, 3);
@@ -318,7 +319,14 @@ function build() {
     for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(14, 26); g.add(SM(hillG, mHill, sideX(95, 170), top - r * .55, rnd(-SEG / 2, SEG / 2), r * 1.4, r * .55, r * 1.1)); }
     return g;
   }
-  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(); s.add(c, n); s.userData = { coast: c, inland: n, cars: c.userData.cars, terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
+  // Long strips (roads, beach, fields) are cut into 15 m pieces so they can follow a bend.
+  const containers = new Set();
+  function splitLong(g) { for (const m of g.children.slice()) { if (!m.isMesh || !m.geometry.parameters) continue; const L = (m.geometry.parameters.depth || 0) * m.scale.z, W = (m.geometry.parameters.width || 0) * m.scale.x; if (L < 30 || m.rotation.y) continue;
+      const n = Math.ceil(L / 15), w = W > 60 ? Math.ceil(W / 56) : 1;   // wide fields are also cut across, so the outside of a bend stays covered
+      for (let k = 0; k < n; k++) for (let q = 0; q < w; q++) { const c = m.clone(); c.scale.z = m.scale.z / n; c.scale.x = m.scale.x / w; c.position.z = m.position.z - L / 2 + L / n * (k + .5); c.position.x = m.position.x - W / 2 + W / w * (q + .5); c.userData.strip = true; g.add(c); }
+      g.remove(m); } }
+  // Each stretch of coast carries its own sea, so the sea follows the bends too.
+  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(); s.add(c, n); containers.add(s).add(c).add(n).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, cars: c.userData.cars, terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
   // drifting clouds
   const clouds = [], mCloud = new THREE.MeshBasicMaterial({ color: 0x4a557f, transparent: true, opacity: .7, fog: true });
   for (let i = 0; i < 18; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), mCloud); s.position.set(k * 3.2 - 6, Math.random() * 1.2, Math.random() * 2); s.scale.y = .5; c.add(s); } c.position.set((Math.random() - .5) * 220, 30 + Math.random() * 18, -Math.random() * 300 + 20); world.add(c); clouds.push(c); }
@@ -531,6 +539,32 @@ function build() {
 
   // ---------- Route (distance along one journey: St Richard's, the coast, Worthing, Brighton, inland to Haywards Heath) ----------
   const LAP = 6600, SPZ = 190, COAST_IN = 700, COAST_OUT = 3680, TURN = 3680, PAV = 3950, VIA = 5900, TURN2 = 6000;
+  // ---------- The route in 3D ----------
+  // Three left turns of 90 degrees (Middleton-on-Sea, Brighton, the viaduct), each a smooth bend about 340 m long centred on
+  // its waypoint. Hd(d) is Santa's heading after d metres. Before each frame is drawn, everything on the ground is placed along
+  // the curved route (bend), so the road ahead visibly curves away and Santa flies round it: no cuts or fades. The game itself
+  // works in straight route coordinates, so steering, wreaths and collisions are unchanged.
+  const ARC = 340, TURNS = [COAST_IN, TURN, TURN2], PEAK = 1.5 * (Math.PI / 2) / ARC;
+  const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const Hlap = d => TURNS.reduce((a, w) => a + Math.PI / 2 * sm((d - w + ARC / 2) / ARC), 0);
+  const Hd = x => { const k = Math.floor(x / LAP); return k * TURNS.length * Math.PI / 2 + Hlap(x - k * LAP); };
+  const RS0 = -120, RSN = 141, RSD = 4, bTh = new Float32Array(RSN), bX = new Float32Array(RSN), bZ = new Float32Array(RSN), bent = [];
+  function bendOne(o, ox, oz) {   // o's route position (ox + its x, oz + its z) -> its place on the curve
+    const lx = ox + o.position.x, s = -(oz + o.position.z), f = Math.max(0, Math.min(RSN - 1.001, (s - RS0) / RSD)), i = Math.floor(f), u = f - i;
+    const th = bTh[i] + (bTh[i + 1] - bTh[i]) * u, cx = bX[i] + (bX[i + 1] - bX[i]) * u, cz = bZ[i] + (bZ[i + 1] - bZ[i]) * u;
+    bent.push(o, o.position.x, o.position.z, o.rotation.y, o.scale.z);
+    o.position.x = cx + lx * Math.cos(th) - ox; o.position.z = cz - lx * Math.sin(th) - oz; o.rotation.y += th;
+    if (o.userData.strip) { const k = (bTh[i + 1] - bTh[i]) / RSD; if (k) o.scale.z *= Math.max(.05, 1 + lx * k) * 1.08; } }
+  function bendIn(g, ox, oz) { for (const c of g.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, ox + c.position.x, oz + c.position.z); else bendOne(c, ox, oz); } }
+  function bend() {
+    bent.length = 0; if (tut) return;
+    const h0 = Hd(dist); if (Hd(dist + RS0 + RSD * (RSN - 1)) - Hd(dist + RS0) < 1e-5) return;   // no bend in sight
+    const i0 = -RS0 / RSD; bTh[i0] = 0; bX[i0] = 0; bZ[i0] = 0;
+    for (let i = 0; i < RSN; i++) bTh[i] = Hd(dist + RS0 + i * RSD) - h0;
+    for (let i = i0 + 1; i < RSN; i++) { const th = (bTh[i] + bTh[i - 1]) / 2; bX[i] = bX[i - 1] - Math.sin(th) * RSD; bZ[i] = bZ[i - 1] - Math.cos(th) * RSD; }
+    for (let i = i0 - 1; i >= 0; i--) { const th = (bTh[i] + bTh[i + 1]) / 2; bX[i] = bX[i + 1] + Math.sin(th) * RSD; bZ[i] = bZ[i + 1] + Math.cos(th) * RSD; }
+    for (const c of world.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, c.position.x, c.position.z); else bendOne(c, 0, 0); } }
+  function unbend() { for (let i = bent.length - 5; i >= 0; i -= 5) { const o = bent[i]; o.position.x = bent[i + 1]; o.position.z = bent[i + 2]; o.rotation.y = bent[i + 3]; o.scale.z = bent[i + 4]; } bent.length = 0; }
   const modeAt = d => { d = ((d % LAP) + LAP) % LAP; return d < COAST_IN || d >= COAST_OUT ? "in" : "coast"; };
   const D2 = u => (u.D || 0) / 2;
   const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); return o; };
@@ -608,7 +642,7 @@ function build() {
   function showBanner(txt) { bnEl.textContent = txt; bnEl.classList.add("on"); clearTimeout(bt); bt = setTimeout(() => bnEl.classList.remove("on"), 3000); }
   // A proper turn: the whole landscape swings 90° round as Santa banks hard and the camera leans into it, then a snow cloud
   // carries him onto the new heading. Things close by are cleared first so nothing can be hit while the view swings.
-  function startTurn() { turnT = TD; tu = 0; turnSnap = false;
+  function startTurn() { return;
     for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
   function reset() { turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
@@ -778,14 +812,9 @@ function build() {
     px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0); gpws(dt, !quietW && terrainAhead(), quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : 0, running && alive);
     const vx = (tx - px), vy = (ty - py);
     player.position.set(px, py + (ldg || !running ? 0 : Math.sin(t * 3) * .12), 0);
-    // the left turn inland at Brighton: Santa banks left and the view swings round with him
-    let turnK = 0, wy = 0;
-    if (turnT > 0) { turnT = Math.max(0, turnT - dt); tu = 1 - turnT / TD; turnK = Math.sin(Math.PI * Math.min(1, tu / .85));
-      const e = x => x * x * (3 - 2 * x);
-      if (tu < .8) wy = Math.PI / 2 * e(tu / .8); else if (!turnSnap) { turnSnap = true; skyYaw -= Math.PI / 2; }
-      puffEl.style.opacity = tu < .58 ? 0 : tu < .78 ? (tu - .58) / .2 : tu < .88 ? 1 : Math.max(0, (1 - tu) / .12);
-    } else if (puffEl.style.opacity !== "0") puffEl.style.opacity = 0;
-    world.rotation.y = -wy; skyG.rotation.y = skyYaw - wy;   // left turn: the road ahead swings off to the right
+    // turns are real bends in the route (see bend): Santa banks and the camera leans as the road curves round
+    const turnK = tut ? 0 : Math.min(1, (Hd(dist + 16) - Hd(dist + 14)) / 2 / PEAK);
+    skyG.rotation.y = tut ? 0 : -Hd(dist);   // the sky, moon and stars stay put while Santa's heading changes
     const bk = Math.max(-.6, Math.min(.6, -vx * .22));   // Santa and the sleigh lean into each turn
     robot.rotation.z = bk * .6 + turnK * 1.05; player.rotation.x = vy * .05; player.rotation.z = bk;
     // artificial horizon: the horizon turns against the sleigh's bank (and spins with the aileron roll) and drops as the nose rises
@@ -846,7 +875,7 @@ function build() {
     cam.position.set(px * .9 + turnK * 3.2 + (shake ? (Math.random() - .5) * shake : 0), py * .9 + 5.2 + (shake ? (Math.random() - .5) * shake : 0), 12.5);
     cam.lookAt(px * .9, py * .95 - 1.5, -16); if (turnK) { cam.rotateY(turnK * .32); cam.rotateZ(turnK * .2); }   // look into the turn and lean with it
     sky.position.x = cam.position.x;
-    renderer.render(scene, cam);
+    bend(); renderer.render(scene, cam); unbend();
   }
   window.__xmasLive = () => (running && alive && !tut ? score : 0);
   // The real flight (and the competition clock) starts here.
