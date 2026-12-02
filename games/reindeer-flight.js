@@ -43,7 +43,7 @@ const CSS = `#cfRoot body{padding-left:max(16px,env(safe-area-inset-left,0px));p
 #cfRoot .cfx:hover{background:rgba(255,255,255,.18)}
 #cfRoot .cfs{position:absolute;top:14px;right:84px;background:rgba(255,255,255,.08);color:#dfe6ff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px 14px;font:600 14px 'Segoe UI',Arial,sans-serif;cursor:pointer;z-index:3}
 #cfRoot .cfs:hover{background:rgba(255,255,255,.18)}
-#cfRoot .cfg{width:min(96vw,calc(86vh*1.6));max-height:none;aspect-ratio:16/10;border:2px solid #1d2c6b;box-shadow:0 0 0 1px #000,0 0 40px rgba(0,184,230,.18)}
+#cfRoot .cfg{position:absolute;left:0;right:0;top:58px;bottom:0;width:auto;height:auto;max-height:none;aspect-ratio:auto;border-radius:0;border:0;border-top:2px solid #1d2c6b;box-shadow:none}/* the game fills the whole screen below the top bar (timer, Sound, Exit) */
 #cfRoot .ov{background:rgba(12,22,64,.78)}
 #cfRoot .ov .brand{font:800 15px 'Segoe UI',Arial,sans-serif;letter-spacing:.08em;color:#fff}
 #cfRoot .cfh{color:#9fb0d6;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
@@ -559,16 +559,20 @@ function build() {
   const Hlap = d => TURNS.reduce((a, w) => a + Math.PI / 2 * sm((d - w + ARC / 2) / ARC), 0);
   const Hd = x => { const k = Math.floor(x / LAP); return k * TURNS.length * Math.PI / 2 + Hlap(x - k * LAP); };
   const RS0 = -120, RSN = 141, RSD = 4, bTh = new Float32Array(RSN), bX = new Float32Array(RSN), bZ = new Float32Array(RSN), bent = [];
-  function bendOne(o, ox, oz) {   // o's route position (ox + its x, oz + its z) -> its place on the curve
-    const lx = ox + o.position.x, s = -(oz + o.position.z), f = Math.max(0, Math.min(RSN - 1.001, (s - RS0) / RSD)), i = Math.floor(f), u = f - i;
+  // After the Palace Pier Santa heads slightly inland over Kemp Town to the RSCH: the seafront slides away to his right.
+  const KEMP0 = 3740, KEMPW = 56;
+  const kemp = d => { const m = ((d % LAP) + LAP) % LAP; return m < KEMP0 || m > COAST_OUT + 100 ? 0 : KEMPW * sm((m - KEMP0) / 90); };
+  function bendOne(o, ox, oz, coast) {   // o's route position (ox + its x, oz + its z) -> its place on the curve
+    const s = -(oz + o.position.z), lx = ox + o.position.x + (coast ? kemp(dist + s) : 0), f = Math.max(0, Math.min(RSN - 1.001, (s - RS0) / RSD)), i = Math.floor(f), u = f - i;
     const th = bTh[i] + (bTh[i + 1] - bTh[i]) * u, cx = bX[i] + (bX[i + 1] - bX[i]) * u, cz = bZ[i] + (bZ[i + 1] - bZ[i]) * u;
     bent.push(o, o.position.x, o.position.z, o.rotation.y, o.scale.z);
     o.position.x = cx + lx * Math.cos(th) - ox; o.position.z = cz - lx * Math.sin(th) - oz; o.rotation.y += th;
     if (o.userData.strip) { const k = (bTh[i + 1] - bTh[i]) / RSD; if (k) o.scale.z *= Math.max(.05, 1 + lx * k) * 1.08; } }
-  function bendIn(g, ox, oz) { for (const c of g.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, ox + c.position.x, oz + c.position.z); else bendOne(c, ox, oz); } }
+  function bendIn(g, ox, oz, coast) { for (const c of g.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, ox + c.position.x, oz + c.position.z, coast || !!c.userData.terr); else bendOne(c, ox, oz, coast); } }
   function bend() {
     bent.length = 0; if (tut) return;
-    const h0 = Hd(dist); if (Hd(dist + RS0 + RSD * (RSN - 1)) - Hd(dist + RS0) < 1e-5) return;   // no bend in sight
+    const h0 = Hd(dist), m0 = ((dist % LAP) + LAP) % LAP, kIn = m0 + RS0 + RSD * (RSN - 1) > KEMP0 && m0 + RS0 < COAST_OUT + 100;
+    if (!kIn && Hd(dist + RS0 + RSD * (RSN - 1)) - Hd(dist + RS0) < 1e-5) return;   // no bend or Kemp Town shift in sight
     const i0 = -RS0 / RSD; bTh[i0] = 0; bX[i0] = 0; bZ[i0] = 0;
     for (let i = 0; i < RSN; i++) bTh[i] = Hd(dist + RS0 + i * RSD) - h0;
     for (let i = i0 + 1; i < RSN; i++) { const th = (bTh[i] + bTh[i - 1]) / 2; bX[i] = bX[i - 1] - Math.sin(th) * RSD; bZ[i] = bZ[i - 1] - Math.cos(th) * RSD; }
@@ -660,7 +664,7 @@ function build() {
   function reset() { turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
-  const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900]];
+  const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3770, 4100]];   // seafront terraces hidden here (Kemp Town: Santa is inland)
   function setMode(sg) { const d = lapD - sg.position.z, inl = modeAt(d) === "in", m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
     sg.userData.coast.visible = !inl; sg.userData.inland.visible = inl; sg.userData.terr.forEach(t => { t.visible = !open; }); }
   const keys = {};
