@@ -559,6 +559,35 @@ function build() {
     if (land) g.userData.pad = { x0: -17.5, x1: -6.5, y: 8.9, z0: -5.5, z1: 5.5, stop: 0, pts: 200, name: "the Royal Sussex County Hospital" };
     return g;
   }
+  // Christmas Village Airfield: where every real flight starts. A snowy runway with blinking edge lights and a dashed
+  // centre line, a candy-striped control tower, a wind sock, a big decorated tree and red-roofed village houses either side.
+  const mRunway = col(0x3b4150, .9), mRunLine = new THREE.MeshBasicMaterial({ color: 0xffffff }), mEdgeL = new THREE.MeshBasicMaterial({ color: 0xffd66b }), mCandyR = col(0xd8262f, .6), mCandyW = col(0xffffff, .6);
+  const edgeLights = [];
+  function airfield() {
+    const g = new THREE.Group(), L = 240;   // runway runs from z = +L/2 (behind Santa) to -L/2
+    g.add(B(18, .3, L, mRunway, 0, .5, 0)); g.add(B(21, .3, L + 2, mSnowC, 0, .46, 0));
+    for (let z = -L / 2 + 6; z < L / 2; z += 14) g.add(B(.5, .32, 7, mRunLine, 0, .52, z));
+    [-8.4, 8.4].forEach(x => g.add(B(.35, .32, L, mRunLine, x, .52, 0)));
+    for (let z = -L / 2 + 4; z < L / 2; z += 12) [-9.6, 9.6].forEach(x => { const l = new THREE.Mesh(new THREE.SphereGeometry(.28, 8, 6), mEdgeL); l.position.set(x, .95, z); g.add(l); edgeLights.push(l); });
+    for (let i = 0; i < 6; i++) g.add(B(1.1, .32, 3.2, mRunLine, -6 + i * 2.4, .52, L / 2 - 12));   // threshold stripes
+    // control tower with candy stripes and a glowing cab
+    const tw = new THREE.Group(); tw.position.set(-24, 0, -20); g.add(tw);
+    for (let i = 0; i < 8; i++) tw.add(CY(1.5, 1.5, 1.4, i % 2 ? mCandyW : mCandyR, 0, .7 + i * 1.4, 0, 16));
+    tw.add(CY(2.6, 2.3, 2.4, mWinL, 0, 12.4, 0, 16)); const roof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 2.2, 16), mCandyR); roof.position.set(0, 14.7, 0); tw.add(roof); tw.add(SM(gCone, mSnowC, 0, 15.5, 0, 1.6, 1, 1.6));
+    const sg = sign("CHRISTMAS VILLAGE AIRFIELD", "#c62f3a", "#ffffff", 22, 3); sg.position.set(-26, 3.2, 40); sg.rotation.y = Math.PI / 2; g.add(sg);
+    [[-26, 40], [-26, 51]].forEach(([x, z]) => g.add(B(.4, 3, .4, mTrunk, x, 1.5, z - 5.5)));
+    // wind sock
+    g.add(CY(.12, .12, 6, mLead, 18, 3, 30, 6)); const ws = new THREE.Mesh(new THREE.ConeGeometry(.6, 3, 10, 1, true), mCandyR); ws.rotation.z = Math.PI / 2; ws.position.set(19.5, 5.6, 30); g.add(ws);
+    // the big village tree, with lights
+    g.add(SM(gBox, mTrunk, 26, 1, -50, .9, 2, .9)); [0, 1, 2].forEach(i => g.add(SM(gCone, mPine, 26, 4 + i * 3.2, -50, 6 - i * 1.6, 5, 6 - i * 1.6)));
+    g.add(SM(gCone, mGold, 26, 13.6, -50, .8, 1.4, .8));
+    for (let i = 0; i < 24; i++) { const a = i * 2.4, h = 2.5 + (i % 8) * 1.2, r = 5.4 - h * .38, l = new THREE.Mesh(new THREE.SphereGeometry(.25, 6, 5), [mEdgeL, mRunLine, mCandyR][i % 3]); l.position.set(26 + Math.cos(a) * r, h, -50 + Math.sin(a) * r); g.add(l); edgeLights.push(l); }
+    // the village: red-roofed houses either side of the runway
+    for (let side of [-1, 1]) { village(g, side * rnd(40, 55), rnd(-80, -30), 7); village(g, side * rnd(40, 60), rnd(10, 70), 6); for (let i = 0; i < 6; i++) g.add(redHouse(side * rnd(28, 90), rnd(-L / 2, L / 2))); }
+    for (let i = 0; i < 18; i++) { const x = (Math.random() < .5 ? -1 : 1) * rnd(22, 100), z = rnd(-L / 2, L / 2), k = rnd(1.8, 3.2); g.add(SM(gBox, mTrunk, x, 1, z, .5, 1.2, .5)); g.add(SM(gCone, mPine, x, 1.5 + k, z, k * .55, k * 2, k * .55)); }
+    g.userData = { kind: "lm", D: L + 40, boxes: [] };
+    return g;
+  }
   function prh() {
     const g = new THREE.Group();
     g.add(B(14, 10, 50, mBrick, -8, 5, -10, true)); g.add(B(14.4, .4, 50.4, mSlate, -8, 10.2, -10)); windows(g, mGlass, -.93, 2, 8.5, -32, 12, 4, 3);
@@ -577,7 +606,7 @@ function build() {
   const ARC = 340, TURNS = [COAST_IN, TURN, TURN2], PEAK = 1.5 * (Math.PI / 2) / ARC;
   const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   const Hlap = d => TURNS.reduce((a, w) => a + Math.PI / 2 * sm((d - w + ARC / 2) / ARC), 0);
-  const Hd = x => { const k = Math.floor(x / LAP); return k * TURNS.length * Math.PI / 2 + Hlap(x - k * LAP); };
+  const Hd = x => { const k = Math.max(0, Math.floor(x / LAP)); if (x < 0) return 0; return k * TURNS.length * Math.PI / 2 + Hlap(x - k * LAP); };
   const RS0 = -120, RSN = 141, RSD = 4, bTh = new Float32Array(RSN), bX = new Float32Array(RSN), bZ = new Float32Array(RSN), bent = [];
   // After the Palace Pier Santa heads slightly inland over Kemp Town to the RSCH: the seafront slides away to his right.
   const KEMP0 = 3740, KEMPW = 56;
@@ -681,7 +710,10 @@ function build() {
   // carries him onto the new heading. Things close by are cleared first so nothing can be hit while the view swings.
   function startTurn() { return;
     for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
-  function reset() { turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
+  // Takeoff from the village runway (real flight only): scripted, no steering until airborne.
+  const PRE = 520;   // the airfield is this far before Chichester
+  let tko = null;
+  function reset() { tko = null; turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
   const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3770, 4100]];   // seafront terraces hidden here (Kemp Town: Santa is inland)
@@ -759,7 +791,7 @@ function build() {
   let boWas = false;
 
   function hurt() {
-    if (invul > 0 || trick > 0 || ldg || turnT > 0) return;   // nothing can hurt Santa mid-turn
+    if (invul > 0 || trick > 0 || ldg || turnT > 0 || tko) return;   // nothing can hurt Santa mid-turn
     if (tut) { AU.hit(); invul = 1; shake = .4; showBanner("Ouch! In the real flight that costs a heart"); return; }
     AU.hit(); hearts--; invul = 1.6; shake = .5; combo = 0; heartsTxt();
     if (hearts <= 0) { alive = false; AU.over(); const total = score; if (total > best) { best = total; try { localStorage.setItem("cfbest", best); } catch (e) {} bestEl.textContent = "Best " + best; }
@@ -810,10 +842,17 @@ function build() {
     const run = running && alive;
     if (run) {
       const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ky = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);   // like a plane joystick: down/S climbs, up/W dives
-      if ((kx || ky) && !ldg) { tx = Math.max(-BX, Math.min(BX, tx + kx * dt * 20)); ty = Math.max(BYMIN, Math.min(ceil(), ty + ky * dt * 11)); }
+      if ((kx || ky) && !ldg && !tko) { tx = Math.max(-BX, Math.min(BX, tx + kx * dt * 20)); ty = Math.max(BYMIN, Math.min(ceil(), ty + ky * dt * 11)); }
       if (ty > ceil()) ty = Math.max(ceil(), ty - dt * 4);
-      let target = 30 + Math.min(22, dist / 60);
-      if (ldg) {
+      let target = 30 + Math.min(22, Math.max(0, dist) / 60);
+      if (tko) {
+        // hold on the runway, "Cleared for takeoff", roll and speed up, lift off and climb, then hand over control
+        tko.t += dt; const T = tko.t;
+        if (T > 1.4 && !tko.said) { tko.said = true; showBanner("Cleared for takeoff"); AU.boost(); }
+        speed = T < 1.4 ? 0 : Math.min(34, (T - 1.4) * 9);
+        const up = Math.max(0, Math.min(1, (T - 4.2) / 2.6)), e = up * up * (3 - 2 * up); ty = 1.45 + e * 5.8; tx = 0;
+        if (T > 7) { tko = null; ty = py; nextAt = 60; showBanner("You have control \u00b7 head for Chichester"); }
+      } else if (ldg) {
         // touchdown: stop on the pad, deliver, then lift straight up before flying on
         ldg.t += dt;
         if (ldg.stage === "stop") { ty = ldg.y + 1.05; tx += (ldg.cx - tx) * Math.min(1, dt * 3); speed = Math.max(0, speed - dt * 40);
@@ -831,10 +870,10 @@ function build() {
         if (lapD >= LAP) { lapOff += LAP; lapD -= LAP; pi = 0; lapNo++; skyYaw = 0; skyG.rotation.y = 0; }
         spawnTL();
         while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) startTurn(); showBanner((lapNo === 1 && p.text1 || p.text) + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
-        if (nextAt <= 0 && turnT <= 0) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
-        let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
-        rdot.style.left = (lapD / LAP * 100) + "%";
-        score = Math.floor(dist / 4) + (bonus || 0); scEl.textContent = score; alEl.textContent = Math.floor(dist);
+        if (nextAt <= 0 && turnT <= 0 && !tko) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
+        let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (lapD < 0) ln = lapD < -PRE + 200 ? "Christmas Village" : "Heading for Chichester"; if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
+        rdot.style.left = (Math.max(0, lapD) / LAP * 100) + "%";
+        score = Math.floor(Math.max(0, dist + PRE) / 4) + (bonus || 0); scEl.textContent = score; alEl.textContent = Math.floor(Math.max(0, dist + PRE));
       }
       // landing guidance
       if (appr && !ldg) { const p = appr.p, cx = appr.o.position.x + (p.x0 + p.x1) / 2, ex = cx - px, ey = p.y + 1.4 - py;
@@ -849,7 +888,7 @@ function build() {
     clouds.forEach(c => { c.position.z += mv * dt * .5; if (c.position.z > 40) { c.position.z = -280; c.position.x = (Math.random() - .5) * 220; } });
     seaT.offset.y += mv * dt / 11.25;
     // player
-    px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0); gpws(dt, !quietW && terrainAhead(), quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : 0, running && alive);
+    px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0 || tko); gpws(dt, !quietW && terrainAhead(), quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : 0, running && alive);
     const vx = (tx - px), vy = (ty - py);
     player.position.set(px, py + (ldg || !running ? 0 : Math.sin(t * 3) * .12), 0);
     // turns are real bends in the route (see bend): Santa banks and the camera leans as the road curves round
@@ -861,6 +900,7 @@ function build() {
     { const bankDeg = ((robot.rotation.z + player.rotation.z) * 1.4 + trickG.rotation.z) * 180 / Math.PI, pitchDeg = Math.max(-25, Math.min(25, vy * 2.6));   // bank and climb exaggerated so they read clearly
       ahG.setAttribute("transform", "rotate(" + bankDeg.toFixed(1) + ") translate(0 " + (pitchDeg * 1.2).toFixed(1) + ")");
       if ((ahN = (ahN + 1) % 6) === 0) { ahS.textContent = Math.round(speed * 2.2) + " mph"; ahA.textContent = Math.round(py * 120) + " ft"; } }
+    { const k = .55 + .45 * Math.abs(Math.sin(t * 3)); mEdgeL.color.setRGB(1, .84 * k + .1, .42 * k); }   // airfield lights pulse
     head.rotation.y = Math.sin(t * .9) * .12; head.rotation.x = Math.sin(t * 1.3) * .06;
     // Flying gallop, all four legs in one stride cycle: the front legs reach forward while the hind legs stretch back
     // (extended), then both pairs gather under the body. Each leg folds at its joint as it swings back into place:
@@ -929,6 +969,10 @@ function build() {
   window.__xmasLive = () => (running && alive && !tut ? score : 0);
   // The real flight (and the competition clock) starts here.
   function startReal() { AU.init(); tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => world.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
+    // line up on the runway at Christmas Village Airfield, stationary, before the route to Chichester
+    things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0;   // nothing from the route yet: St Richard's comes into view as he nears Chichester
+    dist = -PRE; lapD = -PRE; speed = 0; tx = px = 0; ty = py = 1.45; player.position.set(0, py, 0); nextAt = 1e9; tko = { t: 0, said: false }; segs.forEach(sg => setMode(sg));
+    add(airfield(), 0, 0, -96); locNow = ""; showBanner("Christmas Village Airfield");
     try { window.__xmasGameStart && window.__xmasGameStart("flight"); } catch (e) {} }
   function startTut() { AU.init(); bonus = 0; reset(); running = true; ov.hidden = true; tut = {}; tutEl.hidden = false; tutEnter(0); scEl.textContent = "Practice"; }
   $("go").onclick = startReal; tutGo.onclick = startTut;

@@ -8,116 +8,141 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
 </head>
-<body class="xmas t-lights lux">
+<body class="village">
 <a class="skip" href="#main">Skip to content</a>
-<button type="button" class="music" id="musicBtn" aria-pressed="false"><span class="note" aria-hidden="true">&#9835;</span><span class="mlabel">Music</span></button>
-
+<button type="button" class="music vmus" id="musicBtn" aria-pressed="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mlabel">Music</span></button>
 
 <main id="main">
-  <section class="hero" id="start">
-    <div class="stars" aria-hidden="true"></div>
-    <div class="snow" id="snow" aria-hidden="true"></div>
-    <div class="lights" id="lights" aria-hidden="true"><svg class="wire" viewBox="0 0 1000 40" preserveAspectRatio="none"><path id="wirePath" d=""/></svg></div>
-    <div class="wrap">
-      <div class="copy">
-        <p class="eyebrow"><span aria-hidden="true">&#10022;</span> Merry Christmas <span aria-hidden="true">&#10022;</span></p>
-        <h1 id="eventName">The Pharmacy Christmas Competition 2026</h1>
-        <p class="sites">Competing against all 4 hospital sites</p>
-        <p class="sponsor"><svg class="holly" viewBox="0 0 40 24" aria-hidden="true"><path d="M20 12 C14 2 6 4 2 6 C6 8 6 12 3 15 C8 15 12 17 14 21 C16 17 18 15 20 12z" fill="#2e9b5b"/><path d="M20 12 C26 2 34 4 38 6 C34 8 34 12 37 15 C32 15 28 17 26 21 C24 17 22 15 20 12z" fill="#237a47"/><circle cx="17" cy="13" r="3.2" fill="#e5334b"/><circle cx="23" cy="13" r="3.2" fill="#e5334b"/><circle cx="20" cy="9" r="3.2" fill="#ff4d63"/></svg>Prizes sponsored by Pharmacy Board</p>
-        <p class="lead">A festive challenge for everyone in pharmacy! What’s in store stays under wraps until you start. The whole challenge takes less than 15 minutes.</p>
-        <ul class="rules">
-          <li>Use a laptop or desktop for the best experience.</li>
-          <li>You only get one entry, so start when you have time to finish in one sitting.</li>
-          <li>Keep the challenge tab open until you see confirmation that your entry has been submitted. Avoid refreshing the page or using the back button.</li>
-          <li>Complete the challenge on your own, without looking up answers or asking colleagues for help.</li>
-          <li>Keep the questions and answers under wraps so everyone gets the same surprise.</li>
-        </ul>
+  <!-- The snowy village on Christmas Eve: stars, moon, Santa's sleigh, chimney smoke, glowing windows, falling snow -->
+  <header class="scene" id="start">
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <div class="moon" aria-hidden="true"></div>
+    <div class="sleigh" aria-hidden="true">
+      <svg viewBox="0 0 250 70"><defs><g id="rd"><ellipse cx="100" cy="38" rx="16" ry="7"/><path d="M112 34q6-12 12-12l2 6q-6 2-8 10z"/><path d="M122 20l-3-8m6 7l4-8m-6 5l-4-4" stroke="#0b1430" stroke-width="1.6"/>
+        <path d="M88 42l-8 10m6-9l-2 12M108 42l8 10m-4-10l2 12" stroke="#0b1430" stroke-width="2.2"/></g></defs>
+        <g fill="#0b1430"><path d="M8 40h60q14 0 16-14l4 4q-2 22-22 22h-64z"/><path d="M10 38q-2-14 10-16h40q4 10-4 16z"/><circle cx="43" cy="18" r="9"/><path d="M36 12l7-10 7 10z" fill="#c62f3a"/>
+          <path d="M86 34 L196 36" stroke="#0b1430" stroke-width="1" fill="none" opacity=".7"/>
+          <use href="#rd" x="12"/><use href="#rd" x="58" y="-2"/><use href="#rd" x="104" y="1"/><circle cx="228" cy="26" r="2.8" fill="#ff4b4b"/></g></svg>
+    </div>
+    <div class="hero">
+      <p class="eyebrow"><span aria-hidden="true">&#10022;</span> Merry Christmas <span aria-hidden="true">&#10022;</span></p>
+      <h1 id="eventName">The Pharmacy Christmas Competition 2026</h1>
+      <p class="sites">Competing against all 4 hospital sites</p>
+      <p class="spons"><span aria-hidden="true">&#127873;</span> Prizes sponsored by Pharmacy Board</p>
+    </div>
+    <svg class="town" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M0 170 Q200 90 420 150 T820 130 T1200 150 V320 H0Z" fill="#3b5fa8"/>
+      <path d="M0 200 Q260 150 560 196 T1200 182 V320 H0Z" fill="#c9d8f5"/>
+      <path d="M0 222 Q300 168 600 214 T1200 204 V320 H0Z" fill="#e9f0ff"/>
+      <defs>
+        <g id="house"><rect x="0" y="40" width="70" height="55" fill="#7a4a3a"/><path d="M-10 42 L35 0 L80 42Z" fill="#f4f7ff"/><path d="M-10 42 L35 0 L80 42 L76 46 L35 8 L-6 46Z" fill="#c62f3a"/>
+          <rect x="50" y="6" width="10" height="22" fill="#5c3a2e"/><rect x="25" y="60" width="16" height="16" class="win" fill="#ffd66b"/><rect x="48" y="66" width="12" height="29" fill="#3d2620"/></g>
+        <g id="cot"><rect x="0" y="34" width="56" height="45" fill="#8e5a45"/><path d="M-8 36 L28 4 L64 36Z" fill="#f4f7ff"/><rect x="18" y="50" width="14" height="13" class="win" fill="#ffd66b"/></g>
+      </defs>
+      <use href="#house" x="110" y="150"/><use href="#cot" x="225" y="166"/><use href="#house" x="520" y="140"/><use href="#cot" x="640" y="158"/>
+      <use href="#house" x="870" y="152"/><use href="#cot" x="990" y="168"/>
+      <g class="smoke"><circle cx="165" cy="150" r="6"/><circle cx="165" cy="150" r="6"/><circle cx="165" cy="150" r="6"/></g>
+      <g class="smoke"><circle cx="575" cy="140" r="6"/><circle cx="575" cy="140" r="6"/><circle cx="575" cy="140" r="6"/></g>
+      <g class="smoke"><circle cx="925" cy="152" r="6"/><circle cx="925" cy="152" r="6"/><circle cx="925" cy="152" r="6"/></g>
+      <path d="M405 252 L440 140 L475 252Z" fill="#1f6b49"/><path d="M412 220 L440 160 L468 220Z" fill="#257a54"/>
+      <g class="tlights"><circle cx="430" cy="200" r="3" fill="#ffd66b"/><circle cx="452" cy="214" r="3" fill="#ff5b5b"/><circle cx="440" cy="180" r="3" fill="#7fd8ff"/><circle cx="424" cy="230" r="3" fill="#ffd66b"/><circle cx="458" cy="236" r="3" fill="#7fd8ff"/></g>
+      <path d="M440 132l4 9h-8z" fill="#ffd66b"/>
+      <path d="M760 252 L788 170 L816 252Z" fill="#1f6b49"/><path d="M1100 256 L1126 180 L1152 256Z" fill="#1f6b49"/><path d="M40 256 L66 178 L92 256Z" fill="#1f6b49"/>
+      <path d="M0 262 Q300 236 600 264 T1200 256 V320 H0Z" fill="#fff"/>
+    </svg>
+    <canvas class="snowfall" id="snowCv" aria-hidden="true"></canvas>
+  </header>
 
+  <!-- The dialogue box: a wrapped present with a gold ribbon and bow; the card inside holds the rules and the entry steps -->
+  <div class="present">
+    <span class="bow" aria-hidden="true"><svg viewBox="0 0 110 60"><path d="M55 40 C30 0 0 10 10 30 C16 44 40 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><path d="M55 40 C80 0 110 10 100 30 C94 44 70 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><circle cx="55" cy="40" r="10" fill="#f2c14e"/><path d="M50 48 L38 60 M60 48 L72 60" stroke="#ffd66b" stroke-width="7"/></svg></span>
+    <div class="card">
+      <p class="lead">A festive challenge for everyone in pharmacy! What’s in store stays under wraps until you start. The whole challenge takes less than 15 minutes.</p>
+      <ul class="rules">
+        <li>Use a laptop or desktop for the best experience.</li>
+        <li>You only get one entry, so start when you have time to finish in one sitting.</li>
+        <li>Keep the challenge tab open until you see confirmation that your entry has been submitted. Avoid refreshing the page or using the back button.</li>
+        <li>Complete the challenge on your own, without looking up answers or asking colleagues for help.</li>
+        <li>Keep the questions and answers under wraps so everyone gets the same surprise.</li>
+      </ul>
         <!-- Loading / not connected -->
-        <div class="gate" id="gLoading" aria-live="polite"><p id="loadMsg">Loading the event…</p></div>
+      <div class="gate" id="gLoading" aria-live="polite"><p id="loadMsg">Loading the event…</p></div>
 
-        <!-- Before the event: countdown -->
-        <div class="gate" id="gSoon" hidden>
-          <h2>The event starts in</h2>
-          <div class="count" role="timer" aria-live="off" aria-label="Time until the event starts">
-            <div><strong id="cD">0</strong><span>Days</span></div>
-            <div><strong id="cH">00</strong><span>Hours</span></div>
-            <div><strong id="cM">00</strong><span>Minutes</span></div>
-            <div><strong id="cS">00</strong><span>Seconds</span></div>
-          </div>
-          <p id="startsText"></p>
-          <div class="field">
-            <label for="codeSoon">Access code</label>
-            <input id="codeSoon" class="code" type="text" disabled aria-describedby="codeSoonHint">
-            <span class="hint" id="codeSoonHint">You can enter the code when the countdown reaches zero.</span>
-          </div>
+      <!-- Before the event: countdown -->
+      <div class="gate" id="gSoon" hidden>
+        <h2>The event starts in</h2>
+        <div class="count" role="timer" aria-live="off" aria-label="Time until the event starts">
+          <div><strong id="cD">0</strong><span>Days</span></div>
+          <div><strong id="cH">00</strong><span>Hours</span></div>
+          <div><strong id="cM">00</strong><span>Minutes</span></div>
+          <div><strong id="cS">00</strong><span>Seconds</span></div>
         </div>
-
-        <!-- Event open: access code -->
-        <form class="gate" id="gCode" hidden novalidate>
-          <h2>The event is open</h2>
-          <div class="field">
-            <label for="code">Access code</label>
-            <div class="inline">
-              <input id="code" class="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="codeMsg">
-              <button class="btn" type="submit" id="codeBtn">Continue</button>
-            </div>
-          </div>
-          <p class="msg" id="codeMsg" role="alert"></p>
-          <p id="closesText"></p>
-        </form>
-
-        <!-- Code accepted: name and email -->
-        <form class="gate" id="gEnter" hidden novalidate>
-          <p class="ok-line">Code accepted</p>
-          <div class="field">
-            <label for="player">Your name</label>
-            <input id="player" type="text" maxlength="40" autocomplete="name" required>
-            <span class="hint">Shown on the leaderboard.</span>
-          </div>
-          <div class="field">
-            <label for="email">Your @nhs.net email address</label>
-            <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="firstname.lastname@nhs.net" required aria-describedby="emailNotice">
-          </div>
-          <div class="notice" id="emailNotice">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8b830" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            <span>We only use your email to make sure each person enters once. It is never shown on the leaderboard and is <strong>deleted 7 days after the competition ends</strong>. <a href="privacy.html">Privacy notice</a></span>
-          </div>
-          <p class="msg" id="enterMsg" role="alert"></p>
-          <div class="inline">
-            <button class="btn" type="submit" id="enterBtn">Start the challenge</button>
-          </div>
-          <p class="hint" style="margin:0;font-size:13px;color:#a9b6cc">Once you start, the clock runs. You can only enter once.</p>
-        </form>
-
-        <!-- After the event -->
-        <div class="gate" id="gDone" hidden>
-          <h2>This year's event has finished</h2>
-          <p id="doneText">Thank you for playing. The results will be revealed here soon.</p>
+        <p id="startsText"></p>
+        <div class="field">
+          <label for="codeSoon">Access code</label>
+          <input id="codeSoon" class="code" type="text" disabled aria-describedby="codeSoonHint">
+          <span class="hint" id="codeSoonHint">You can enter the code when the countdown reaches zero.</span>
         </div>
       </div>
+
+      <!-- Event open: access code -->
+      <form class="gate" id="gCode" hidden novalidate>
+        <h2>The event is open</h2>
+        <div class="field">
+          <label for="code">Access code</label>
+          <div class="inline">
+            <input id="code" class="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="codeMsg">
+            <button class="btn" type="submit" id="codeBtn">Continue</button>
+          </div>
+        </div>
+        <p class="msg" id="codeMsg" role="alert"></p>
+        <p id="closesText"></p>
+      </form>
+
+      <!-- Code accepted: name and email -->
+      <form class="gate" id="gEnter" hidden novalidate>
+        <p class="ok-line">Code accepted</p>
+        <div class="field">
+          <label for="player">Your name</label>
+          <input id="player" type="text" maxlength="40" autocomplete="name" required>
+          <span class="hint">Shown on the leaderboard.</span>
+        </div>
+        <div class="field">
+          <label for="email">Your @nhs.net email address</label>
+          <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="firstname.lastname@nhs.net" required aria-describedby="emailNotice">
+        </div>
+        <div class="notice" id="emailNotice">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8b830" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>We only use your email to make sure each person enters once. It is never shown on the leaderboard and is <strong>deleted 7 days after the competition ends</strong>. <a href="privacy.html">Privacy notice</a></span>
+        </div>
+        <p class="msg" id="enterMsg" role="alert"></p>
+        <div class="inline">
+          <button class="btn" type="submit" id="enterBtn">Start the challenge</button>
+        </div>
+        <p class="hint" style="margin:0;font-size:13px;color:#a9b6cc">Once you start, the clock runs. You can only enter once.</p>
+      </form>
+
+      <!-- After the event -->
+      <div class="gate" id="gDone" hidden>
+        <h2>This year's event has finished</h2>
+        <p id="doneText">Thank you for playing. The results will be revealed here soon.</p>
+      </div>
     </div>
-    <svg class="drift" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C120 20 240 70 380 44 C520 18 640 66 790 40 C940 14 1060 60 1200 36 C1300 20 1380 34 1440 28 V90 H0z" fill="#e9eff8"/><path d="M0 70 C160 46 300 84 460 64 C620 44 760 82 920 60 C1080 40 1240 76 1440 54 V90 H0z" fill="#ffffff"/></svg>
-    <div class="rule" aria-hidden="true"><span></span><span></span><span></span></div>
+  </div>
+
+  <section class="gifts-sec" id="prizes" aria-labelledby="prizesTitle">
+    <h2 id="prizesTitle">Prizes</h2>
+    <p class="sub">Sponsored by Pharmacy Board</p>
+    <ol class="gifts">
+      <li class="gift" tabindex="0" style="--c:#c62f3a;--d:0s"><span class="box" aria-hidden="true"><span class="lid"></span></span><strong>1st prize</strong><span class="what" id="prize1">To be revealed</span></li>
+      <li class="gift" tabindex="0" style="--c:#2f8a5a;--d:-1.6s"><span class="box" aria-hidden="true"><span class="lid"></span></span><strong>2nd prize</strong><span class="what" id="prize2">To be revealed</span></li>
+      <li class="gift" tabindex="0" style="--c:#4a7bd6;--d:-3.2s"><span class="box" aria-hidden="true"><span class="lid"></span></span><strong>3rd prize</strong><span class="what" id="prize3">To be revealed</span></li>
+    </ol>
   </section>
 
-  <section class="prizes" id="prizes" aria-labelledby="prizesTitle">
-    <div class="wrap">
-      <h2 id="prizesTitle">Prizes</h2>
-      <p class="intro">Sponsored by Pharmacy Board</p>
-      <ol class="podium">
-        <li class="p2"><span class="medal" aria-hidden="true">2</span><strong>2nd prize</strong><span class="what" id="prize2">To be revealed</span></li>
-        <li class="p1"><span class="medal" aria-hidden="true">1</span><strong>1st prize</strong><span class="what" id="prize1">To be revealed</span></li>
-        <li class="p3"><span class="medal" aria-hidden="true">3</span><strong>3rd prize</strong><span class="what" id="prize3">To be revealed</span></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="wrap section" id="leaderboard" style="padding-bottom:88px" hidden>
-    <div>
-      <h2><span class="star" aria-hidden="true">&#9733;</span> Leaderboard</h2>
-      <p class="intro">Top 20 scores.</p>
-    </div>
+  <section class="vboard" id="leaderboard" hidden>
+    <h2>Leaderboard</h2>
+    <p class="sub">Top 20 scores.</p>
     <div class="board">
       <table id="board" class="compact">
         <caption class="sr-only">Top 20 scores</caption>
@@ -129,18 +154,10 @@
   </section>
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <div class="edg" aria-label="ED&amp;G™">
-      <span class="mark">ED<span class="amp">&amp;</span>G<span class="tm">™</span></span>
-      <span class="name">Evolve Digital &amp; Governance</span>
-      <span class="rule"><span></span><span></span><span></span></span>
-    </div>
-    <div class="links">
-      <a href="privacy.html">Privacy notice</a>
-    </div>
-    <small>2026 ED&amp;G™</small>
-  </div>
+<footer class="vfoot">
+  <div class="edg" aria-label="ED&amp;G™"><span class="mark">ED<span class="amp">&amp;</span>G<span class="tm">™</span></span><span class="name">Evolve Digital &amp; Governance</span></div>
+  <div class="links"><a href="privacy.html">Privacy notice</a></div>
+  <small>2026 ED&amp;G™</small>
 </footer>
 
 <script src="vendor/supabase-js-2.45.4.min.js"></script>
@@ -155,7 +172,6 @@
   const show = id => gates.forEach(g => { $(g).hidden = g !== id; });
   let ev = null, code = "", tick = null;
 
-  XQ.snow($("snow"), 150);
 
   // A player already part-way through goes straight back to the game.
   const existing = XQ.run.get();
@@ -237,19 +253,21 @@
 })();
 </script>
 <script>
-// Fairy-light garland across the top of the homepage: bulbs hang along a wire that dips between hooks.
+// The village scene: twinkling stars and falling snow (still for anyone who prefers reduced motion).
 (function () {
-  const box = document.getElementById("lights"); if (!box) return;
-  const N = 33, per = 4, cols = ["red", "gold", "green", "blue"];
-  const dip = f => 6 + 22 * Math.sin(Math.PI * f);   // wire height (0-40) at fraction f between two hooks
-  let d = "";
-  for (let k = 0; k <= 200; k++) { const x = k / 200, seg = x * (N - 1) / per; d += (k ? " L" : "M") + (x * 1000).toFixed(1) + " " + dip(seg - Math.floor(seg)).toFixed(1); }
-  document.getElementById("wirePath").setAttribute("d", d);
-  for (let i = 0; i < N; i++) {
-    const seg = i / per, y = dip(seg - Math.floor(seg)), b = document.createElement("i");
-    b.className = "bulb " + cols[i % 4]; b.style.left = (i / (N - 1) * 100) + "%"; b.style.top = (y / 40 * 46) + "px"; b.style.animationDelay = (-(i * .37) % 2.4).toFixed(2) + "s";
-    box.appendChild(b);
-  }
+  const st = document.getElementById("stars");
+  st.innerHTML = Array.from({ length: 90 }, () => '<i style="left:' + (Math.random() * 100).toFixed(1) + "%;top:" + (Math.random() * 55).toFixed(1) + "%;animation-delay:" + (-Math.random() * 3).toFixed(2) + "s;animation-duration:" + (2 + Math.random() * 3).toFixed(2) + 's"></i>').join("");
+  const cv = document.getElementById("snowCv"), cx = cv.getContext("2d"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, flakes = [], on = true;
+  const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    flakes = Array.from({ length: Math.round(W * H / 5200) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.6, v: .3 + Math.random() * .9, s: Math.random() * 6.28, a: .5 + Math.random() * .5 })); };
+  const ro = new ResizeObserver(size); ro.observe(cv); size();
+  const io = new IntersectionObserver(es => { on = es[0].isIntersecting; if (on && !reduce) requestAnimationFrame(draw); }); io.observe(cv);
+  function draw() { cx.clearRect(0, 0, W, H); cx.fillStyle = "#fff";
+    for (const f of flakes) { if (!reduce) { f.y += f.v; f.s += .012; f.x += Math.sin(f.s) * .4; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } }
+      cx.globalAlpha = f.a; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill(); }
+    if (on && !reduce) requestAnimationFrame(draw); }
+  draw();
 })();
 </script>
 </body>
