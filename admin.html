@@ -74,6 +74,7 @@
       <button role="tab" id="tEvent" aria-controls="pEvent" aria-selected="true" type="button">Event</button>
       <button role="tab" id="tEntries" aria-controls="pEntries" aria-selected="false" type="button" tabindex="-1">Entries and scores</button>
       <button role="tab" id="tQuiz" aria-controls="pQuiz" aria-selected="false" type="button" tabindex="-1">Quiz questions</button>
+      <button role="tab" id="tMark" aria-controls="pMark" aria-selected="false" type="button" tabindex="-1">Picture answers <span class="badge" id="markBadge" hidden></span></button>
       <button role="tab" id="tTest" aria-controls="pTest" aria-selected="false" type="button" tabindex="-1">Test the games</button>
       <button role="tab" id="tLog" aria-controls="pLog" aria-selected="false" type="button" tabindex="-1">Activity log</button>
     </div>
@@ -164,10 +165,11 @@
           <div id="qPicBox" hidden>
             <div class="field"><label for="qFile">Picture (JPG or PNG)</label><input id="qFile" type="file" accept="image/jpeg,image/png,image/webp"></div>
             <div class="pic qprev"><canvas id="qCanvas" width="800" height="500" role="img" aria-label="Picture preview"></canvas><div class="qgrid" aria-hidden="true"></div><p class="qempty" id="qEmpty">No picture chosen</p></div>
-            <p class="qhint">It's cropped to fit (16:10) and cut into 20 tiles. Players start with 1 tile showing, and the rest uncover at random spots over the time limit. A right answer straight away scores full points, falling to 10% when the whole picture is showing.</p>
+            <p class="qhint">Players type their answer, and you mark it in the Picture answers tab after the competition closes. It's cropped to fit (16:10) and cut into 20 tiles. Players start with 1 tile showing, and the rest uncover at random spots over the time limit. A right answer straight away scores full points, falling to 10% when the whole picture is showing.</p>
           </div>
           <div class="field"><label for="qText">Question</label><textarea id="qText" rows="3" maxlength="300" required></textarea></div>
-          <fieldset class="qopts"><legend>Options. Tick the correct one.</legend>
+          <div class="field" id="qAnsBox" hidden><label for="qAnswer">Answer <span class="hint">(to help you mark; players never see it)</span></label><input id="qAnswer" type="text" maxlength="150" placeholder="e.g. Buzz Lightyear"></div>
+          <fieldset class="qopts" id="qOptsBox"><legend>Options. Tick the correct one.</legend>
             <div class="qopt"><input type="radio" name="qRight" id="qR1" value="1" aria-label="Option 1 is correct"><label class="sr-only" for="qO1">Option 1</label><input id="qO1" type="text" maxlength="150" placeholder="Option 1"></div>
             <div class="qopt"><input type="radio" name="qRight" id="qR2" value="2" aria-label="Option 2 is correct"><label class="sr-only" for="qO2">Option 2</label><input id="qO2" type="text" maxlength="150" placeholder="Option 2"></div>
             <div class="qopt"><input type="radio" name="qRight" id="qR3" value="3" aria-label="Option 3 is correct"><label class="sr-only" for="qO3">Option 3</label><input id="qO3" type="text" maxlength="150" placeholder="Option 3"></div>
@@ -217,6 +219,20 @@
     </section>
 
     <!-- Log -->
+    <section id="pMark" role="tabpanel" aria-labelledby="tMark" hidden>
+      <div class="stats">
+        <div><span>Waiting to be marked</span><strong id="mPending">0</strong></div>
+        <div><span>Accepted</span><strong id="mAccepted">0</strong></div>
+        <div><span>Rejected</span><strong id="mRejected">0</strong></div>
+      </div>
+      <p class="qnote" id="mNote">Players type their answers to picture questions. Accept or reject each one here once the competition has closed. Accepting adds the points that answer was worth when it was typed (fewer the more of the picture was showing); rejecting adds none. You can change a verdict; the player's total follows it. Every verdict is in the activity log.</p>
+      <div class="toolbar">
+        <label class="qchk"><input id="mOnlyPending" type="checkbox" checked> Only show answers waiting to be marked</label>
+        <button class="btn ghost small" type="button" id="mRefresh">Refresh</button>
+      </div>
+      <div id="mList"><p class="empty">Loading…</p></div>
+      <p class="msg" id="mMsg" role="alert"></p>
+    </section>
     <section id="pLog" role="tabpanel" aria-labelledby="tLog" hidden>
       <div class="box"><h2>Recent admin changes</h2><ul class="log" id="log"></ul></div>
     </section>
@@ -294,12 +310,13 @@
   $("signOut").addEventListener("click", async () => { await db.auth.signOut(); location.reload(); });
 
   // ---------- Tabs ----------
-  const tabs = [["tEvent", "pEvent"], ["tEntries", "pEntries"], ["tQuiz", "pQuiz"], ["tTest", "pTest"], ["tLog", "pLog"]];
+  const tabs = [["tEvent", "pEvent"], ["tEntries", "pEntries"], ["tQuiz", "pQuiz"], ["tMark", "pMark"], ["tTest", "pTest"], ["tLog", "pLog"]];
   function selectTab(id) {
     tabs.forEach(([t, p]) => { const on = t === id; $(t).setAttribute("aria-selected", on); $(t).tabIndex = on ? 0 : -1; $(p).hidden = !on; });
     if (id === "tEntries") loadEntries();
     if (id === "tLog") loadLog();
     if (id === "tQuiz") loadQuestions();
+    if (id === "tMark") loadMarking();
   }
   tabs.forEach(([t], i) => {
     $(t).addEventListener("click", () => selectTab(t));
@@ -511,7 +528,7 @@
   let qTiles = null;   // new tiles to upload; null = keep the current picture
   const qCtx = $("qCanvas").getContext("2d");
   const qKind = () => (document.querySelector("input[name=qKind]:checked") || {}).value || "text";
-  function qKindUI() { const img = qKind() === "image"; $("qPicBox").hidden = !img; if (img && !$("qText").value.trim()) $("qText").value = "Who or what is in the picture?"; }
+  function qKindUI() { const img = qKind() === "image"; $("qPicBox").hidden = !img; $("qAnsBox").hidden = !img; $("qOptsBox").hidden = img; if (img && !$("qText").value.trim()) $("qText").value = "Who or what is in the picture?"; }
   function qClearPic() { qCtx.clearRect(0, 0, 800, 500); $("qEmpty").hidden = false; qTiles = null; $("qFile").value = ""; }
   document.querySelectorAll("input[name=qKind]").forEach(r => r.addEventListener("change", () => { qKindUI(); if (qKind() === "image" && $("qSecs").value === "20") $("qSecs").value = 30; if (qKind() === "text" && $("qSecs").value === "30") $("qSecs").value = 20; }));
   $("qFile").addEventListener("change", () => {
@@ -555,7 +572,8 @@
       if (!q.active) { const s = document.createElement("span"); s.className = "sub"; s.textContent = "Hidden: not in the quiz"; cell.appendChild(s); }
       const ol = document.createElement("ol"); ol.className = "qlist";
       q.options.forEach((o, i) => { const li = document.createElement("li"); li.textContent = o; if (show && i === q.correct_index) { li.className = "right"; li.append(" ✓"); } ol.appendChild(li); });
-      cell.appendChild(ol);
+      if (q.kind === "image") { const p = document.createElement("span"); p.className = "sub"; p.textContent = "Typed answer" + (show ? ": " + q.answer : "") + (q.pending ? " · " + q.pending + " waiting to be marked" : ""); cell.appendChild(p); }
+      else cell.appendChild(ol);
       const ans = td(q.answered ? q.answered + (q.correct_pct != null ? " · " + q.correct_pct + "% right" : "") : "None", "num");
       const acts = document.createElement("td"); acts.className = "acts";
       const b = (label, cls, fn, aria, dis) => { const x = document.createElement("button"); x.type = "button"; x.textContent = label; if (cls) x.className = cls; x.setAttribute("aria-label", aria); x.disabled = !!dis; x.addEventListener("click", fn); return x; };
@@ -569,7 +587,7 @@
       tr.append(td(q.active ? String(++n) : "–", "pos"), cell, td(String(q.points), "num"), ans, acts); tb.appendChild(tr);
     });
   }
-  const rowArgs = q => ({ p_id: q.id, p_question: q.question, p_options: q.options, p_correct: q.correct_index + 1, p_points: q.points, p_sort: q.sort_order, p_active: q.active, p_kind: q.kind, p_time: q.time_limit, p_tiles: null });
+  const rowArgs = q => ({ p_id: q.id, p_question: q.question, p_options: q.kind === "image" ? null : q.options, p_correct: q.kind === "image" ? null : q.correct_index + 1, p_answer: q.answer, p_points: q.points, p_sort: q.sort_order, p_active: q.active, p_kind: q.kind, p_time: q.time_limit, p_tiles: null });
   async function qSaveRow(q, changes) {
     try { await rpc("admin_save_question", Object.assign(rowArgs(q), changes)); await loadQuestions(); } catch (e) { $("qlMsg").textContent = e.message; }
   }
@@ -583,7 +601,7 @@
   }
   function qEdit(q) {
     qEditing = q; $("qMsg").textContent = "";
-    $("qText").value = q.question; q.options.forEach((o, i) => { qInputs[i].value = o; }); $("qR" + (q.correct_index + 1)).checked = true;
+    $("qText").value = q.question; qInputs.forEach((x, i) => { x.value = q.options[i] || ""; }); if (q.kind === "text") $("qR" + (q.correct_index + 1)).checked = true; $("qAnswer").value = q.answer || "";
     $("qPoints").value = q.points; $("qSecs").value = q.time_limit; $("qActive").checked = q.active;
     document.querySelector("input[name=qKind][value=" + q.kind + "]").checked = true; qKindUI(); if (q.kind === "image") qLoadPic(q.id); else qClearPic();
     $("qfTitle").textContent = "Edit question"; $("qSave").textContent = "Save question"; $("qCancel").hidden = false;
@@ -599,15 +617,16 @@
   $("qRefresh").addEventListener("click", loadQuestions);
   $("qForm").addEventListener("submit", async ev => {
     ev.preventDefault(); $("qMsg").textContent = "";
-    const right = document.querySelector("input[name=qRight]:checked");
+    const right = document.querySelector("input[name=qRight]:checked"), img = qKind() === "image";
     if (!$("qText").value.trim()) { $("qMsg").textContent = "Type the question."; return $("qText").focus(); }
-    const empty = qInputs.find(i => !i.value.trim()); if (empty) { $("qMsg").textContent = "Fill in all 4 options."; return empty.focus(); }
-    if (!right) { $("qMsg").textContent = "Tick the correct option."; return; }
+    if (img && !$("qAnswer").value.trim()) { $("qMsg").textContent = "Type the answer, to help with marking."; return $("qAnswer").focus(); }
+    const empty = img ? null : qInputs.find(i => !i.value.trim()); if (empty) { $("qMsg").textContent = "Fill in all 4 options."; return empty.focus(); }
+    if (!img && !right) { $("qMsg").textContent = "Tick the correct option."; return; }
     const secs = Number($("qSecs").value); if (!(secs >= 5 && secs <= 180)) { $("qMsg").textContent = "Seconds to answer must be 5 to 180."; return $("qSecs").focus(); }
     if (qKind() === "image" && !qTiles && !(qEditing && qEditing.kind === "image")) { $("qMsg").textContent = "Choose a picture."; return $("qFile").focus(); }
     $("qSave").disabled = true;
     try {
-      await rpc("admin_save_question", { p_id: qEditing ? qEditing.id : null, p_question: $("qText").value, p_options: qInputs.map(i => i.value), p_correct: Number(right.value),
+      await rpc("admin_save_question", { p_id: qEditing ? qEditing.id : null, p_question: $("qText").value, p_options: img ? null : qInputs.map(i => i.value), p_correct: img ? null : Number(right.value), p_answer: img ? $("qAnswer").value : null,
         p_points: Number($("qPoints").value || 100), p_sort: qEditing ? qEditing.sort_order : null, p_active: $("qActive").checked,
         p_kind: qKind(), p_time: secs, p_tiles: qKind() === "image" ? qTiles : null });
       qReset(); await loadQuestions(); $("qText").focus();
@@ -713,6 +732,14 @@
       const reveal = n => tileOrder.slice(0, n).forEach(k => covers[k] && covers[k].classList.add("gone"));
       const mark = k => {
         if (answered) return; answered = true; stopQ(); opts.forEach(x => { x.disabled = true; });
+        if (q.kind === "image") {
+          typedForm.querySelectorAll("input, button").forEach(x => { x.disabled = true; }); reveal(20); wEl.textContent = q.points + " points";
+          const t = k === "text" ? typedIn.value.trim() : "", match = t && norm(t) === norm(q.answer), got = match ? worth(el()) : 0; if (match) { right++; pts += got; }
+          fb.className = "feedback " + (match ? "ok" : "no");
+          fb.textContent = !t ? "Time's up. The answer was: " + q.answer : "You typed “" + t + "”. The answer is “" + q.answer + "”. " + (match ? "Exact match, worth " + got + " points (players are marked by you after the competition closes)." : "Not an exact match: you'd decide when marking. Worth " + worth(el()) + " points if accepted.");
+          const last = i === qs.length - 1, nb = h("button", "btn", last ? "Finish the quiz" : "Next question"); nb.type = "button";
+          nb.addEventListener("click", () => { if (last) finish(); else { i++; show(); } }); next.appendChild(nb); nb.focus(); return;
+        }
         const ok = k === q.correct_index, got = ok ? (q.kind === "image" ? worth(el()) : q.points) : 0; if (ok) { right++; pts += got; }
         if (k != null && !ok) opts[order.indexOf(k)].classList.add("wrong");
         opts[order.indexOf(q.correct_index)].classList.add("right"); reveal(20); wEl.textContent = q.points + " points";
@@ -720,20 +747,70 @@
         const last = i === qs.length - 1, nb = h("button", "btn", last ? "Finish the quiz" : "Next question"); nb.type = "button";
         nb.addEventListener("click", () => { if (last) finish(); else { i++; show(); } }); next.appendChild(nb); nb.focus();
       };
-      const opts = order.map(k => { const b = h("button", "opt", q.options[k]); b.type = "button"; b.addEventListener("click", () => mark(k)); return b; });
+      const opts = q.kind === "image" ? [] : order.map(k => { const b = h("button", "opt", q.options[k]); b.type = "button"; b.addEventListener("click", () => mark(k)); return b; });
+      let typedIn = null, typedForm = null;
+      if (q.kind === "image") {   // players type their answer; here the test shows whether it matches the answer you set
+        typedIn = h("input"); typedIn.type = "text"; typedIn.maxLength = 80; typedIn.placeholder = "Type your answer"; typedIn.id = "tqTyped";
+        const send = h("button", "btn", "Submit answer"); send.type = "submit"; const lab = h("label", "", "What is it?"); lab.htmlFor = "tqTyped";
+        const row = h("div", "row"); row.append(typedIn, send); typedForm = h("form", "typed"); typedForm.append(lab, row);
+        typedForm.addEventListener("submit", e => { e.preventDefault(); if (typedIn.value.trim()) mark("text"); });
+      }
       const tick = () => { if (answered || done) return; const left = Math.max(0, lim - el());
         bar.style.width = (left / lim * 100) + "%"; clock.classList.toggle("warn", left <= 5); secs.textContent = Math.ceil(left) + "s";
         if (q.kind === "image") { reveal(shownAt(el())); wEl.textContent = "Worth " + worth(el()) + " points now"; }
-        if (left <= 0) mark(null); };
+        if (left <= 0) mark(typedIn && typedIn.value.trim() ? "text" : null); };
       qt.push(setInterval(tick, 100)); tick();
-      const o = h("div", "opts"); o.append(...opts); box.append(head, clock, h("h1", "qtext", q.question)); if (pic) box.append(pic); box.append(o, fb, next); opts[0].focus();
+      const o = h("div", "opts"); o.append(...opts); box.append(head, clock, h("h1", "qtext", q.question)); if (pic) box.append(pic); box.append(typedForm || o, fb, next); (typedIn || opts[0]).focus();
     };
     show(); box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   document.querySelectorAll("[data-test]").forEach(b => b.addEventListener("click", () => (b.dataset.test === "quiz" ? testQuiz() : testGame(b.dataset.test))));
 
+  // ---------- Picture answers: marking ----------
+  let typedRows = [];
+  async function loadMarking() {
+    $("mMsg").textContent = "";
+    try { typedRows = await rpc("admin_list_typed") || []; } catch (e) { $("mMsg").textContent = e.message; return; }
+    renderMarking();
+  }
+  const norm = t => String(t || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
+  function renderMarking() {
+    const box = $("mList"); box.textContent = "";
+    const cnt = v => typedRows.filter(r => r.verdict === v).length, canMark = typedRows.length ? typedRows[0].can_mark : false;
+    $("mPending").textContent = cnt("pending"); $("mAccepted").textContent = cnt("accepted"); $("mRejected").textContent = cnt("rejected");
+    $("markBadge").hidden = !cnt("pending"); $("markBadge").textContent = cnt("pending");
+    if (typedRows.length && !canMark) { const p = document.createElement("p"); p.className = "warnbox"; p.textContent = "The competition hasn't closed yet. You can see the answers coming in, but marking opens once it closes."; box.appendChild(p); }
+    const rows = $("mOnlyPending").checked ? typedRows.filter(r => r.verdict === "pending") : typedRows;
+    if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = typedRows.length ? "Nothing waiting to be marked." : "No picture answers yet."; box.appendChild(p); return; }
+    const byQ = new Map(); rows.forEach(r => { if (!byQ.has(r.question_id)) byQ.set(r.question_id, []); byQ.get(r.question_id).push(r); });
+    byQ.forEach(list => {
+      const sec = document.createElement("div"); sec.className = "box mark";
+      const h = document.createElement("h2"); h.textContent = list[0].question; sec.appendChild(h);
+      const exp = document.createElement("p"); exp.className = "sub"; exp.textContent = "Answer: " + (list[0].answer || "(not set)"); sec.appendChild(exp);
+      const tbl = document.createElement("table"); tbl.innerHTML = '<caption class="sr-only">Typed answers</caption><thead><tr><th scope="col">Player</th><th scope="col">Typed answer</th><th scope="col" class="num">Worth</th><th scope="col">Verdict</th><th scope="col"><span class="sr-only">Mark</span></th></tr></thead><tbody></tbody>';
+      list.forEach(r => {
+        const tr = document.createElement("tr"), same = norm(r.typed) === norm(r.answer);
+        const typed = td(r.typed); if (same) { const m = document.createElement("span"); m.className = "match"; m.textContent = "matches"; typed.append(" ", m); }
+        const verdict = td(r.verdict === "pending" ? "Waiting" : r.verdict === "accepted" ? "Accepted ✓" : "Rejected ✗", "verdict " + r.verdict);
+        const acts = document.createElement("td"); acts.className = "acts";
+        const b = (label, cls, accept) => { const x = document.createElement("button"); x.type = "button"; x.className = cls; x.textContent = label; x.disabled = !r.can_mark || r.verdict === (accept ? "accepted" : "rejected");
+          x.setAttribute("aria-label", label + ": " + r.player_name + ", " + r.typed); x.addEventListener("click", () => mark(r, accept, x)); return x; };
+        acts.append(b("Accept", "ok", true), b("Reject", "del", false));
+        tr.append(td(r.player_name), typed, td(String(r.potential), "num"), verdict, acts); tbl.tBodies[0].appendChild(tr);
+      });
+      const wrap = document.createElement("div"); wrap.className = "board"; wrap.appendChild(tbl); sec.appendChild(wrap); box.appendChild(sec);
+    });
+  }
+  async function mark(r, accept, btn) {
+    btn.disabled = true; $("mMsg").textContent = "";
+    try { await rpc("admin_mark_typed", { p_run: r.run_id, p_question: r.question_id, p_accept: accept }); r.verdict = accept ? "accepted" : "rejected"; renderMarking(); }
+    catch (e) { $("mMsg").textContent = e.message; btn.disabled = false; }
+  }
+  $("mOnlyPending").addEventListener("change", renderMarking);
+  $("mRefresh").addEventListener("click", loadMarking);
+
   // ---------- Log ----------
-  const LABEL = { settings_saved: "Event settings saved", entry_updated: "Entry edited", entry_deleted: "Entry deleted", all_entries_deleted: "All entries deleted", question_added: "Question added", question_updated: "Question edited", question_deleted: "Question deleted", prizes_saved: "Prizes saved", results_revealed: "Results revealed", results_hidden: "Results hidden" };
+  const LABEL = { settings_saved: "Event settings saved", entry_updated: "Entry edited", entry_deleted: "Entry deleted", all_entries_deleted: "All entries deleted", question_added: "Question added", question_updated: "Question edited", question_deleted: "Question deleted", answer_accepted: "Picture answer accepted", answer_rejected: "Picture answer rejected", prizes_saved: "Prizes saved", results_revealed: "Results revealed", results_hidden: "Results hidden" };
   async function loadLog() {
     const ul = $("log"); ul.textContent = "";
     let rows; try { rows = await rpc("admin_get_log", { p_limit: 100 }); } catch (e) { const li = document.createElement("li"); li.textContent = e.message; ul.appendChild(li); return; }

@@ -180,7 +180,7 @@ function build() {
     up.add(S(new THREE.CylinderGeometry(.12, .09, .62, 10), R.fur, 0, -.3, 0)); const el = new THREE.Group(); el.position.set(0, -.6, 0); up.add(el);
     el.add(S(new THREE.CylinderGeometry(.08, .06, .55, 10), R.fur, 0, -.27, 0)); el.add(S(new THREE.CylinderGeometry(.08, .09, .12, 10), R.hoof, 0, -.58, 0));
     up.rotation.x = front ? 1.15 : -1.1; el.rotation.x = front ? -1.2 : .5; return { g, up, el }; }
-  const aL = leg(-.32, -.65, true), aR = leg(.32, -.65, true); leg(-.32, .7, false); leg(.32, .7, false);
+  const aL = leg(-.32, -.65, true), aR = leg(.32, -.65, true), hL = leg(-.32, .7, false), hR = leg(.32, .7, false);
   // sleigh with Santa, behind the reindeer
   const sl = new THREE.Group(); sl.position.set(0, -.35, 1.9); bodyG.add(sl);
   sl.add(S(new THREE.BoxGeometry(1.7, .6, 1.8), R.red, 0, .1, 0)); sl.add(S(new THREE.BoxGeometry(1.7, 1.0, .22), R.red, 0, .55, .85));
@@ -862,7 +862,15 @@ function build() {
       ahG.setAttribute("transform", "rotate(" + bankDeg.toFixed(1) + ") translate(0 " + (pitchDeg * 1.2).toFixed(1) + ")");
       if ((ahN = (ahN + 1) % 6) === 0) { ahS.textContent = Math.round(speed * 2.2) + " mph"; ahA.textContent = Math.round(py * 120) + " ft"; } }
     head.rotation.y = Math.sin(t * .9) * .12; head.rotation.x = Math.sin(t * 1.3) * .06;
-    aL.up.rotation.x = 1.15 + Math.sin(t * 7) * .25; aR.up.rotation.x = 1.15 + Math.sin(t * 7 + .6) * .25;
+    // Flying gallop, all four legs in one stride cycle: the front legs reach forward while the hind legs stretch back
+    // (extended), then both pairs gather under the body. Each leg folds at its joint as it swings back into place:
+    // front knees fold backwards, hind hocks fold forwards, like a real deer. Left and right are slightly out of step
+    // (hind left, hind right, then front left, front right), and the body rocks gently with the stride.
+    { const ph = t * (boosting && boost > 0 && run ? 9.5 : 7), gait = (lg, front, o) => { const p = ph + o, sw = Math.sin(p), c = Math.cos(p);
+        if (front) { lg.up.rotation.x = .62 + .62 * sw; lg.el.rotation.x = -(.2 + 1.15 * Math.max(0, c)); }
+        else { lg.up.rotation.x = -.6 - .55 * sw; lg.el.rotation.x = .3 + 1.05 * Math.max(0, -c); } };
+      gait(hL, false, 0); gait(hR, false, -.45); gait(aL, true, -.25); gait(aR, true, -.7);
+      deer.rotation.x = Math.sin(ph - .4) * .07; deer.position.y = .1 + Math.cos(ph * 2) * .035; }
     const bo = (surge > 0 || (boosting && boost > 0)) && run; AU.fly(mv, bo, run); if (bo && !boWas) AU.boost(); boWas = bo; flames.forEach((f, i) => { const k = (bo ? 1.7 : 1) * (1 + Math.sin(t * 40 + i) * .12 + Math.random() * .1); f.scale.set(1, k, 1); }); jetL.intensity = (bo ? 2.6 : 1.4) + Math.random() * .4;
     if (trick > 0) { trick = Math.max(0, trick - dt); const k = 1 - trick / 1.1, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       trickG.rotation.set(0, 0, rollDir * Math.PI * 2 * e); if (trick === 0) trickG.rotation.set(0, 0, 0); }

@@ -36,7 +36,7 @@
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland over the Royal Pavilion (climb over it for a bonus) to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Gift tags come along the belt.", "Press ← for Chichester & West, ↓ for Worthing & Coast, → for Horsham & North (or tap the sacks).", "Three wrong sacks ends a game.", "Play as many times as you like. Your best game counts."] },
-    quiz: { how: ["One question at a time.", "Pick one answer. Your first answer is the one that counts.", "Answer as many as you can before the time runs out."] }
+    quiz: { how: ["One question at a time.", "Pick one answer. Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "Picture questions: type what you think it is. These are marked after the competition closes.", "Answer as many as you can before the time runs out."] }
   };
 
   let R = XQ.run.get(), ev = null, timerId = null, watchId = null, pollId = null, deadline = 0, ending = false;
@@ -221,6 +221,15 @@
     const bar = el("i"), secs = el("span", { class: "qsecs" }), clock = el("div", { class: "qtime", role: "timer", "aria-label": "Time left for this question" }, el("div", { class: "track" }, bar), secs);
     const worth = el("span", {}, q.points + " points");
     const opts = q.options.map(o => { const b = el("button", { class: "opt", type: "button" }, o.text); b.dataset.i = o.i; b.addEventListener("click", () => answer(o.i, b)); return b; });
+    // picture questions are answered by typing; an admin marks them after the competition closes
+    let typed = null, typedForm = null;
+    if (q.kind === "image") {
+      typed = el("input", { type: "text", id: "qTyped", maxlength: "80", autocomplete: "off", spellcheck: "false", placeholder: "Type your answer" });
+      const send = el("button", { class: "btn", type: "submit" }, "Submit answer");
+      typedForm = el("form", { class: "typed" }, el("label", { for: "qTyped" }, "What is it?"), el("div", { class: "row" }, typed, send),
+        el("p", { class: "hint" }, "Spelling doesn’t need to be perfect. Picture answers are marked after the competition closes."));
+      typedForm.addEventListener("submit", e => { e.preventDefault(); if (typed.value.trim()) answer("text", null); else typed.focus(); });
+    }
 
     // picture: canvas for the uncovered tiles, wrapping-paper covers on top
     let pic = null, have = [], tileTimer = null, cvs = null, ctx = null, covers = [];
@@ -249,22 +258,41 @@
       bar.style.width = (left / lim * 100) + "%"; clock.classList.toggle("warn", left <= 5);
       secs.textContent = Math.ceil(left) + "s";
       if (q.kind === "image" && !answered) worth.textContent = "Worth " + worthNow(q.points, elapsed(), lim) + " points now";
-      if (left <= 0 && !answered) answer(null, null);
+      if (left <= 0 && !answered) answer(typed && typed.value.trim() ? "text" : null, null);   // time up: send what has been typed
     };
     const tickId = setInterval(tick, 100); qClean.push(() => clearInterval(tickId)); tick();
 
     async function answer(i, btn) {
       if (answered) return; answered = true; clearInterval(tickId); clearTimeout(tileTimer);
       opts.forEach(b => { b.disabled = true; });
+      if (typedForm) typedForm.querySelectorAll("input, button").forEach(x => { x.disabled = true; });
+      if (i === "text") {
+        try {
+          const rows = await XQ.rpc("submit_quiz_text", Object.assign(auth(), { p_question: q.id, p_text: typed.value }));
+          const a = Array.isArray(rows) ? rows[0] : rows;
+          R.quizDone += 1; R.quizTyped = (R.quizTyped || 0) + (a.timed_out ? 0 : 1); save();
+          fb.className = "feedback " + (a.timed_out ? "no" : "ok");
+          fb.textContent = a.timed_out ? "Time's up, so that answer didn't count." : "Answer saved: “" + typed.value.trim() + "”. It's marked after the competition closes, worth " + a.potential + " points if right.";
+          worth.textContent = q.points + " points";
+          fetchTiles();   // the whole picture, now it's answered
+        } catch (e) {
+          if (/time is up/i.test(e.message)) return quizOver();
+          fb.className = "feedback no"; fb.textContent = e.message; answered = false;
+          if (typedForm) typedForm.querySelectorAll("input, button").forEach(x => { x.disabled = false; });
+          return;
+        }
+        const lastQ = q.number >= q.total;
+        const b = el("button", { class: "btn", type: "button", onclick: () => (lastQ ? quizOver() : ask()) }, lastQ ? "Finish the quiz" : "Next question");
+        next.appendChild(b); b.focus(); return;
+      }
       try {
         const rows = await XQ.rpc("submit_quiz_answer", Object.assign(auth(), { p_question: q.id, p_choice: i }));
         const a = Array.isArray(rows) ? rows[0] : rows;
-        R.quizDone += 1; if (a.correct) R.quizRight += 1; save();
-        const right = opts.find(b => Number(b.dataset.i) === a.correct_index);
-        if (right) right.classList.add("right");
-        if (!a.correct && btn) btn.classList.add("wrong");
-        fb.className = "feedback " + (a.correct ? "ok" : "no");
-        fb.textContent = a.correct ? "Correct! +" + a.awarded + " points" : (a.timed_out ? "Time's up. " : "Not quite. ") + "The answer was: " + (right ? right.textContent : "");
+        R.quizDone += 1; save();
+        // no right or wrong here: just which answer was saved
+        if (btn && !a.timed_out) btn.classList.add("chosen");
+        fb.className = "feedback";
+        fb.textContent = a.timed_out ? "Time's up, so no answer was saved for this question." : "Answer saved.";
         worth.textContent = q.points + " points";
         if (q.kind === "image") fetchTiles();   // the whole picture, now it's answered
       } catch (e) {
@@ -276,7 +304,8 @@
       next.appendChild(b); b.focus();
     }
     render(steps(), el("div", { class: "qhead" }, el("span", {}, (q.kind === "image" ? "Picture round · " : "") + "Question " + q.number + " of " + q.total), worth),
-      clock, el("h1", { class: "qtext" }, q.question), pic || "", el("div", { class: "opts" }, opts), fb, next);
+      clock, el("h1", { class: "qtext" }, q.question), pic || "", typedForm || el("div", { class: "opts" }, opts), fb, next);
+    if (typed) typed.focus();
   }
   async function quizOver() {
     if (ending) return; ending = true; stopTimer(); clearQ();
@@ -284,7 +313,9 @@
     const last = R.step === ev.rounds.length - 1;
     R.step += 1; save();
     render(steps(), el("h1", {}, "Quiz complete"),
-      el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, "Correct answers"), el("strong", {}, (R.quizRight || 0) + " of " + (R.quizDone || 0)))),
+      el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, "Questions answered"), el("strong", {}, String(R.quizDone || 0)))),
+      el("p", { class: "note" }, "Your quiz score is on your results at the end."),
+      R.quizTyped ? el("p", { class: "note" }, "Plus " + R.quizTyped + " picture answer" + (R.quizTyped === 1 ? "" : "s") + ", marked after the competition closes. Any points will be added to your total then.") : "",
       el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
   }
 
@@ -302,6 +333,7 @@
     render(el("p", { class: "eyebrow" }, "All done"), el("h1", {}, "Well played, " + (R.name || "you") + "!"),
       el("p", {}, shown ? "You are number " + res.place + " on the leaderboard." : "The results will be revealed on the homepage once the competition closes."),
       el("div", { class: "scores" }, boxes),
+      R.quizTyped ? el("p", { class: "note" }, "Your picture answers are marked after the competition closes; any points are added to your total then.") : "",
       shown ? el("div", { class: "board" }, table) : "",
       el("div", { class: "actions" }, el("a", { class: "btn", href: shown ? "index.html#leaderboard" : "index.html" }, "Back to the homepage")));
     if (shown) XQ.loadBoard(table, null, [], R.name);
