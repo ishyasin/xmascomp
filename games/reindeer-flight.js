@@ -232,6 +232,23 @@ function build() {
   const bulbG = new THREE.SphereGeometry(.16, 8, 6);
   // shared pieces for the inland scenery and new landmarks
   const gBox = new THREE.BoxGeometry(1, 1, 1), gCone = new THREE.ConeGeometry(1, 1, 7), gRoof = new THREE.ConeGeometry(.75, 1, 4), hillG = new THREE.SphereGeometry(1, 18, 10), prismG = new THREE.CylinderGeometry(1, 1, 1, 3); gRoof.rotateY(Math.PI / 4);
+  const mHouseV = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
+  const HOUSES = (() => {
+    const walls = [0xe8dcc4, 0xf3efe6, 0xa8614a, 0xd9c29c, 0xc9b8a6, 0xb8735a], roofs = [0xb3372a, 0xa33a28, 0xc44b33], out = [];
+    const part = (geo, c, sx, sy, sz, x, y, z) => { const g = geo.clone().toNonIndexed(); g.scale(sx, sy, sz); g.translate(x, y, z); const n = g.attributes.position.count, cl = new THREE.Color(c), a = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { a[i * 3] = cl.r; a[i * 3 + 1] = cl.g; a[i * 3 + 2] = cl.b; } g.setAttribute("color", new THREE.BufferAttribute(a, 3)); g.deleteAttribute("uv"); g.deleteAttribute("normal"); return g; };
+    const box = new THREE.BoxGeometry(1, 1, 1), roof = new THREE.ConeGeometry(.75, 1, 4); roof.rotateY(Math.PI / 4);
+    for (let v = 0; v < 6; v++) {
+      const ps = [part(box, walls[v], 1, 1, 1, 0, .5, 0), part(roof, roofs[v % 3], 1.02, .62, 1.02, 0, 1.31, 0), part(box, 0x6b3a2c, .12, .34, .12, .24, 1.42, .14),
+        part(box, 0x5a3a28, .16, .42, .03, 0, .21, .505), part(box, 0xffd98a, .16, .16, .03, -.28, .58, .505), part(box, 0xffd98a, .16, .16, .03, .28, .58, .505), part(box, 0xffd98a, .03, .16, .16, .505, .58, 0)];
+      const len = ps.reduce((a, g) => a + g.attributes.position.count, 0), P = new Float32Array(len * 3), C = new Float32Array(len * 3); let o = 0;
+      ps.forEach(g => { P.set(g.attributes.position.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; });
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); out.push(g); }
+    return out; })();
+  const redHouse = (x, z, k = 1) => { const m = new THREE.Mesh(HOUSES[Math.floor(Math.random() * HOUSES.length)], mHouseV), w = rnd(5, 8) * k;
+    m.scale.set(w, rnd(3.6, 5.4) * k, w * rnd(.8, 1.15)); m.position.set(x, .4, z); m.rotation.y = [0, Math.PI / 2, Math.PI, -Math.PI / 2][Math.floor(Math.random() * 4)] + rnd(-.15, .15); m.castShadow = true; return m; };
+  // a small village: a handful of red-roofed houses round a centre point
+  const village = (g, cx, cz, n, list) => { for (let i = 0; i < n; i++) { const h = redHouse(cx + rnd(-16, 16), Math.max(-SEG / 2 + 4, Math.min(SEG / 2 - 4, cz + rnd(-14, 14)))); g.add(h); if (list) list.push(h); } };
   const SM = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; };
   const prism = (len, w, h, mat, x, yb, z) => { const m = new THREE.Mesh(prismG, mat); m.rotation.x = -Math.PI / 2; const sz = h / 1.5; m.scale.set(w / 1.732, len, sz); m.position.set(x, yb + .5 * sz, z); return m; };
   const sideX = (a, b) => (Math.random() < .5 ? -1 : 1) * rnd(a, b);
@@ -293,6 +310,7 @@ function build() {
       const fl = Math.random() < .12 ? 3 : Math.floor(Math.random() * 3), floors = [3, 4, 5, 7][fl], h = floors * 4.2, ci = Math.floor(Math.random() * 6), bw = 9.6, zz = z + rnd(-.4, .4);
       const t1 = B(10, h, bw, terr[ci][fl], -44, h / 2 + .3, zz), t2 = B(10.4, .5, bw + .1, mSlate, -44, h + .55, zz); land.add(t1, t2); tl.push(t1, t2);
     }
+    village(land, rnd(-80, -130), rnd(-SEG / 2 + 18, SEG / 2 - 18), 6, tl); for (let i = 0; i < 3; i++) { const h = redHouse(rnd(-62, -150), rnd(-SEG / 2 + 5, SEG / 2 - 5)); land.add(h); tl.push(h); }
     for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(16, 28), sy = .55, h = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10), mHill); h.scale.set(1.4, sy, 1.1); h.position.set(rnd(-170, -118), top - r * sy, rnd(-SEG / 2, SEG / 2)); land.add(h); }
     // traffic: eastbound (same way as GRAEMe) on the left lane, westbound on the right
     g.userData.cars = [];
@@ -313,6 +331,8 @@ function build() {
     for (let i = 0; i < 4; i++) g.add(SM(gBox, mHedge, rnd(-140, 140), .7, rnd(-10, 10), 1.3, .8, SEG * rnd(.4, .9)));
     for (let i = 0; i < 7; i++) { const x = sideX(24, 150), z = rnd(-SEG / 2 + 5, SEG / 2 - 5), w = rnd(5, 9), d = rnd(6, 10), h = rnd(3.5, 6);
       g.add(SM(gBox, mHouse[i % mHouse.length], x, h / 2 + .4, z, w, h, d)); g.add(SM(gRoof, mRoofS, x, h + 1.9, z, w * .95, 3, d * .95)); g.add(SM(gBox, Math.random() < .7 ? mWinL : mSlate, x, h * .55 + .4, z + d / 2 + .02, w * .5, .9, .05)); }
+    for (let v = 0; v < 2; v++) { const x = sideX(42, 180); village(g, x, rnd(-SEG / 2 + 18, SEG / 2 - 18), 5 + Math.floor(Math.random() * 4)); }
+    for (let i = 0; i < 5; i++) g.add(redHouse(sideX(26, 200), rnd(-SEG / 2 + 5, SEG / 2 - 5)));
     for (let i = 0; i < 16; i++) { const x = sideX(20, 170), z = rnd(-SEG / 2, SEG / 2), k = rnd(2.2, 4.2);
       g.add(SM(gBox, mTrunk, x, 1, z, .5, 1.2, .5)); g.add(SM(gCone, mPine, x, 1.5 + k, z, k * .55, k * 2, k * .55)); g.add(SM(gCone, mSnowC, x, 1.5 + k * 1.75, z, k * .3, k * .7, k * .3)); }
     for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(14, 26); g.add(SM(hillG, mHill, sideX(95, 170), top - r * .55, rnd(-SEG / 2, SEG / 2), r * 1.4, r * .55, r * 1.1)); }
@@ -620,28 +640,28 @@ function build() {
     el.innerHTML = d.length ? '<div class="cfh">This week</div>' + d.slice(0, 5).map(x => '<div class="cfr' + (x.is_me ? " me" : "") + '"><span>' + x.rank + ". " + esc(x.display_name) + "</span><span>" + Number(x.score).toLocaleString("en-GB") + "</span></div>").join("") : ""; }).catch(() => {}); } catch (e) {} }
 
   // ---------- Spawning ----------
-  const BX = 16, BYMIN = 1.6, BYMAX = 24;   // ceiling about 2,900 ft
+  const BX = 16, BYMIN = 1.6, BYMAX = 40;   // ceiling about 4,800 ft
   const ceil = () => BYMAX;
   let lapOff = 0, li = 0, lapS = 0, pi = 0, lapNo = 1;
   const zoneAt = P => { P = ((P % LAP) + LAP) % LAP; return TL.find(e => e.quiet && P >= e.quiet[0] && P <= e.quiet[1]); };
   // landmarks come in on an absolute schedule so the next lap's St Richard's is already in place when a lap ends
   function spawnTL() { while (lapS * LAP + TL[li].at - TL[li].ahead <= dist) { const e = TL[li]; e.fn(-(lapS * LAP + e.at - dist)); if (++li >= TL.length) { li = 0; lapS++; } } }
   // High-level wreaths (about 1,800 to 2,600 ft), worth more, sometimes finished with a golden wreath.
-  function highSet(z) { const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(15, 21), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5);
-    for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(14.5, Math.min(22, y0 + dy * i)), z - i * 16); r.userData.high = true; }
-    if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(21.5, y0 + dy * n)), z - n * 16 - 10); }
+  function highSet(z) { const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(15, 34), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5);
+    for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(14.5, Math.min(37, y0 + dy * i)), z - i * 16); r.userData.high = true; }
+    if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(37, y0 + dy * n)), z - n * 16 - 10); }
   function spawn(lapD) {
     const z = -SPZ, r = Math.random(), zone = zoneAt(lapD + SPZ), inl = modeAt(lapD + SPZ) === "in";
     if (zone && TL.some(e => e.calm && e.quiet && e.quiet === zone.quiet)) return;
     if (Math.random() < .3) highSet(-SPZ - 30);
     if (zone) {
       const q = Math.random();
-      if (q < .06) add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 21) : rnd(5, 10.5), z);
+      if (q < .06) add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 34) : rnd(5, 10.5), z);
       else if (q < .7) { const n = 1 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(4, 11), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5); for (let i = 0; i < n; i++) add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(3.5, Math.min(12, y0 + dy * i)), z - i * 16); }
       else if (q < .92) add(capsule(), rnd(-11, 11), rnd(4, 11), z); else add(heart(), rnd(-11, 11), rnd(4, 11), z);
       return;
     }
-    if (r < .1) { add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 21) : rnd(5, 10.5), z); }
+    if (r < .1) { add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 34) : rnd(5, 10.5), z); }
     else if (r < .45) { const n = 1 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(4, 11), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5); for (let i = 0; i < n; i++) add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(3.5, Math.min(12, y0 + dy * i)), z - i * 16); }
     else if (r < .68) { const gap = Math.floor(Math.random() * 6); for (let i = 0; i < 6; i++) { if (i === gap) continue; if (Math.random() < .3) continue; add(inl ? pylon(rnd(10, 12.5)) : turbine(rnd(10, 12.5)), -12.5 + i * 5, 0, z); } if (Math.random() < .7) add(capsule(), -12.5 + gap * 5, rnd(4, 9), z); }
     else if (r < .9) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) add(gull(), rnd(-BX + 1, BX - 1), rnd(3, 12), z - i * 9); if (Math.random() < .6) add(capsule(), rnd(-11, 11), rnd(4, 10), z - 18); }
@@ -884,7 +904,8 @@ function build() {
     // streaks
     const sp = stG.attributes.position.array, len = 2 + mv * .1;
     stI.forEach((s, i) => { s.z += mv * dt * 1.4; if (s.z > 12) { s.z = -80; s.x = (Math.random() - .5) * 70; s.y = Math.random() * 18; } sp[i * 6] = s.x; sp[i * 6 + 1] = s.y; sp[i * 6 + 2] = s.z; sp[i * 6 + 3] = s.x; sp[i * 6 + 4] = s.y; sp[i * 6 + 5] = s.z - len; });
-    { const q = snG.attributes.position.array, tt = performance.now() / 1000; for (let i = 0; i < SN; i++) { q[i * 3 + 1] -= dt * (2.2 + (i % 5) * .4); q[i * 3] += Math.sin(tt + i) * dt * .6; q[i * 3 + 2] += mv * dt; if (q[i * 3 + 1] < 0 || q[i * 3 + 2] > 12) { q[i * 3] = (Math.random() - .5) * 90; q[i * 3 + 1] = 8 + Math.random() * 24; q[i * 3 + 2] = -100 - Math.random() * 10; } } snG.attributes.position.needsUpdate = true; }
+    { const q = snG.attributes.position.array, tt = performance.now() / 1000; snow.position.y = Math.max(0, py - 14);   // the snowfall rises with Santa
+    for (let i = 0; i < SN; i++) { q[i * 3 + 1] -= dt * (2.2 + (i % 5) * .4); q[i * 3] += Math.sin(tt + i) * dt * .6; q[i * 3 + 2] += mv * dt; if (q[i * 3 + 1] < 0 || q[i * 3 + 2] > 12) { q[i * 3] = (Math.random() - .5) * 90; q[i * 3 + 1] = 8 + Math.random() * 24; q[i * 3 + 2] = -100 - Math.random() * 10; } } snG.attributes.position.needsUpdate = true; }
     { const wp = new THREE.Vector3(); for (let k = 0; k < 8; k++) { const d = dA[dI]; dI = (dI + 1) % DN; sl.localToWorld(wp.set((Math.random() < .5 ? -.72 : .72) + (Math.random() - .5) * .3, -.45, .9 + Math.random() * .3)); d.x = wp.x; d.y = wp.y; d.z = wp.z; d.vy = -.3 - Math.random() * .6; d.vx = (Math.random() - .5) * .8; }
       for (let i = 0; i < DN; i++) { const d = dA[i]; d.z += dt * (6 + mv * .35); d.y += d.vy * dt; d.x += d.vx * dt; dP[i * 3] = d.x; dP[i * 3 + 1] = d.y; dP[i * 3 + 2] = d.z; } dG.attributes.position.needsUpdate = true; dust.material.size = .12 + Math.random() * .1; }
     stG.attributes.position.needsUpdate = true; streaks.material.opacity = .15 + Math.min(.4, (mv - 25) * .012);
@@ -892,8 +913,8 @@ function build() {
     const fov = 65 + (bo ? 12 : 0) + (surge > 0 ? 8 : 0) + Math.max(0, mv - 30) * .2; cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     shake = Math.max(0, shake - dt);
     // chase camera: directly behind Santa, a little above so the reindeer team shows over the sleigh
-    cam.position.set(px * .9 + turnK * 3.2 + (shake ? (Math.random() - .5) * shake : 0), py * .9 + 5.2 + (shake ? (Math.random() - .5) * shake : 0), 12.5);
-    cam.lookAt(px * .9, py * .95 - 1.5, -16); if (turnK) { cam.rotateY(turnK * .32); cam.rotateZ(turnK * .2); }   // look into the turn and lean with it
+    cam.position.set(px * .9 + turnK * 3.2 + (shake ? (Math.random() - .5) * shake : 0), py + 4.6 + (shake ? (Math.random() - .5) * shake : 0), 12.5);
+    cam.lookAt(px * .9, py - 1.8, -16); if (turnK) { cam.rotateY(turnK * .32); cam.rotateZ(turnK * .2); }   // look into the turn and lean with it
     sky.position.x = cam.position.x;
     bend(); renderer.render(scene, cam); unbend();
   }
