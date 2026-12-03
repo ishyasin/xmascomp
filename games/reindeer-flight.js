@@ -71,7 +71,7 @@ const CSS = `#cfRoot body{padding-left:max(16px,env(safe-area-inset-left,0px));p
 #cfRoot .land{position:absolute;left:50%;top:12%;transform:translateX(-50%);background:rgba(0,48,30,.85);border:2px solid #7dff8a;border-radius:10px;padding:6px 16px;color:#d9ffe0;font-weight:800;font-size:clamp(13px,2.2vw,17px);pointer-events:none;white-space:nowrap;display:none;z-index:4}
 #cfRoot .land em{font-style:normal;color:#fff;font-size:1.35em;margin-left:10px;letter-spacing:.1em}
 `;
-const HTML = `<button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Flight is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg><div class="ahr"><span id="cfahs">0 mph</span><span id="cfaha">0 ft</span></div></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><div class="brand">ED&amp;G&trade;</div><div class="rule"><span></span><span></span><span></span></div><h2>Sleigh Flight</h2><div class="sub">From St Richard's in Chichester out to the coast, past Worthing Pier, the West Pier and the i360, then left inland over the Royal Pavilion and on to the Princess Royal in Haywards Heath. Wreaths for points, presents for boost, a golden wreath for an aileron roll. A short tutorial comes first.<br><b class="fun">Just for fun: the Sleigh Flight is not part of your competition score.</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
+const HTML = `<button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Flight is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg><div class="ahr"><span id="cfahs">0 mph</span><span id="cfaha">0 ft</span></div></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><div class="brand">ED&amp;G&trade;</div><div class="rule"><span></span><span></span><span></span></div><h2>Sleigh Flight</h2><div class="sub">Take off from the runway at Christmas Village, fly out across the sea to the Sussex coast and St Richard's in Chichester, then out along the coast, past Worthing Pier, the West Pier and the i360, then left inland over the Royal Pavilion and on to the Princess Royal in Haywards Heath. Wreaths for points, presents for boost, a golden wreath for an aileron roll. A short tutorial comes first.<br><b class="fun">Just for fun: the Sleigh Flight is not part of your competition score.</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
 function build() {
   const $ = id => root.querySelector("#cf" + id);
   const stage = root.querySelector(".cfg"), ov = $("ov");
@@ -323,6 +323,17 @@ function build() {
     return g;
   }
   // Inland strip: snowy fields, hedges, villages and the Downs (Chichester at the start, Kemp Town to Haywards Heath at the end)
+  // Open sea (between Christmas Village and the Sussex coast): water to every horizon, white caps, a few boats and buoys.
+  const mBuoy = col(0xd8262f, .6);
+  function makeOpenSea() {
+    const g = new THREE.Group();
+    g.add(B(900, .1, SEG, sea.material, 0, 0, 0));
+    for (let i = 0; i < 26; i++) g.add(B(rnd(2, 5), .12, .35, mWhite, rnd(-200, 200), .08, rnd(-SEG / 2, SEG / 2)));   // white caps
+    for (let i = 0; i < 2; i++) { const bt = new THREE.Group(); bt.add(B(1.4, .6, 4, mHull[Math.floor(Math.random() * 4)], 0, .3, 0)); bt.add(CY(.05, .05, 5, mSail, 0, 3, -.2, 6)); bt.add(B(.06, 4.2, 2.4, mSail, 0, 3, .9));
+      bt.position.set((Math.random() < .5 ? -1 : 1) * rnd(24, 120), 0, rnd(-SEG / 2, SEG / 2)); bt.rotation.y = rnd(-.6, .6); g.add(bt); }
+    if (Math.random() < .5) { const by = new THREE.Group(); by.add(CY(.5, .7, 1.2, mBuoy, 0, .5, 0, 10)); by.add(CY(.08, .08, 1.4, mIron, 0, 1.8, 0, 6)); by.position.set(rnd(-60, 60), 0, rnd(-SEG / 2, SEG / 2)); g.add(by); }
+    return g;
+  }
   function makeInland() {
     const g = new THREE.Group();
     g.add(SM(gBox, mLand, 0, 0, 0, 560, .8, SEG));
@@ -345,7 +356,7 @@ function build() {
       for (let k = 0; k < n; k++) for (let q = 0; q < w; q++) { const c = m.clone(); c.scale.z = m.scale.z / n; c.scale.x = m.scale.x / w; c.position.z = m.position.z - L / 2 + L / n * (k + .5); c.position.x = m.position.x - W / 2 + W / w * (q + .5); c.userData.strip = true; g.add(c); }
       g.remove(m); } }
   // Each stretch of coast carries its own sea, so the sea follows the bends too.
-  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(); s.add(c, n); containers.add(s).add(c).add(n).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, cars: c.userData.cars, terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
+  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(), o = makeOpenSea(); o.visible = false; s.add(c, n, o); containers.add(s).add(c).add(n).add(o).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, o, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, open: o, cars: c.userData.cars, terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
   // drifting clouds
   const clouds = [], mCloud = new THREE.MeshBasicMaterial({ color: 0x4a557f, transparent: true, opacity: .7, fog: true });
   for (let i = 0; i < 18; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), mCloud); s.position.set(k * 3.2 - 6, Math.random() * 1.2, Math.random() * 2); s.scale.y = .5; c.add(s); } c.position.set((Math.random() - .5) * 220, 30 + Math.random() * 18, -Math.random() * 300 + 20); world.add(c); clouds.push(c); }
@@ -628,7 +639,9 @@ function build() {
     for (let i = i0 - 1; i >= 0; i--) { const th = (bTh[i] + bTh[i + 1]) / 2; bX[i] = bX[i + 1] + Math.sin(th) * RSD; bZ[i] = bZ[i + 1] + Math.cos(th) * RSD; }
     for (const c of world.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, c.position.x, c.position.z); else bendOne(c, 0, 0); } }
   function unbend() { for (let i = bent.length - 5; i >= 0; i -= 5) { const o = bent[i]; o.position.x = bent[i + 1]; o.position.z = bent[i + 2]; o.rotation.y = bent[i + 3]; o.scale.z = bent[i + 4]; } bent.length = 0; }
-  const modeAt = d => { d = ((d % LAP) + LAP) % LAP; return d < COAST_IN || d >= COAST_OUT ? "in" : "coast"; };
+  // Before the first lap: Christmas Village (land), then open sea, then landfall on the Sussex coast near Chichester.
+  const PRE = 1500, SEA_FROM = -PRE + 360, SEA_TO = -260;
+  const modeAt = d => { if (d < 0 && d > -PRE - 400) return d >= SEA_FROM && d < SEA_TO ? "sea" : "in"; d = ((d % LAP) + LAP) % LAP; return d < COAST_IN || d >= COAST_OUT ? "in" : "coast"; };
   const D2 = u => (u.D || 0) / 2;
   const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); return o; };
   const TL = [
@@ -711,13 +724,13 @@ function build() {
   function startTurn() { return;
     for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
   // Takeoff from the village runway (real flight only): scripted, no steering until airborne.
-  const PRE = 520;   // the airfield is this far before Chichester
-  let tko = null;
+  let tko = null, ppi = 0;
+  const PREP = [[SEA_FROM - 20, "Out over the sea"], [SEA_FROM + 500, "Keep going: Sussex is ahead"], [SEA_TO - 40, "Land ahoy! The Sussex coast"], [-120, "Chichester ahead"]];
   function reset() { tko = null; turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
   const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3770, 4100]];   // seafront terraces hidden here (Kemp Town: Santa is inland)
-  function setMode(sg) { const d = lapD - sg.position.z, inl = modeAt(d) === "in", m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
+  function setMode(sg) { const d = lapD - sg.position.z, md = modeAt(d), inl = md === "in"; sg.userData.open.visible = md === "sea"; if (md === "sea") { sg.userData.coast.visible = sg.userData.inland.visible = false; return; } const m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
     sg.userData.coast.visible = !inl; sg.userData.inland.visible = inl; sg.userData.terr.forEach(t => { t.visible = !open; }); }
   const keys = {};
   // Keyboard only: no mouse or touch steering.
@@ -725,7 +738,7 @@ function build() {
   on(window, "keydown", e => { const k = e.key.toLowerCase(); keys[k] = true; keyVis(k, true);
     if (k === " " || k === "enter") { e.preventDefault(); if (e.repeat && !ov.hidden) return;
       if (!ov.hidden) { if (!tutGo.hidden && (k === " " || $("go").hidden)) tutGo.click(); else $("go").click(); return; }
-      if (k === "enter" && tut && OPTS.canSkip) { startReal(); return; } if (k === " ") boosting = true; }
+      if (k === "enter" && tut && OPTS.canSkip) { startReal(false); return; } if (k === " ") boosting = true; }
     if (k.startsWith("arrow")) e.preventDefault(); });
   on(window, "keyup", e => { const k = e.key.toLowerCase(); keys[k] = false; keyVis(k, false); if (k === " ") boosting = false; });
   on(window, "blur", () => { for (const k in keys) keys[k] = false; boosting = false; keyEls.forEach(el => el.classList.remove("on")); });
@@ -833,7 +846,7 @@ function build() {
     if (tut.retry > 0) { tut.retry -= dt; if (tut.retry <= 0) tutEnter(tut.i); return; }
     if (st.need) { if (kx < 0) tut.l += dt; if (kx > 0) tut.r += dt; if (ky > 0) tut.u += dt; if (ky < 0) tut.d += dt; if (boosting) tut.b += dt;
       let f = 0, n = 0; for (const k in st.need) { f += Math.min(1, tut[k] / st.need[k]); n++; } $("tbar").style.width = Math.round(f / n * 100) + "%"; if (f / n >= 1) tutNext(); }
-    else if (st.wait) { $("tbar").style.width = Math.min(100, tut.t / st.wait * 100) + "%"; if (tut.t >= st.wait) { if (st.end) { try { OPTS.onTutorialDone && OPTS.onTutorialDone(); } catch (e) {} startReal(); } else tutNext(); } }
+    else if (st.wait) { $("tbar").style.width = Math.min(100, tut.t / st.wait * 100) + "%"; if (tut.t >= st.wait) { if (st.end) { try { OPTS.onTutorialDone && OPTS.onTutorialDone(); } catch (e) {} startReal(true); } else tutNext(); } }
   }
   let last = performance.now(), lapD = 0, locNow = "";
   function frame(now) {
@@ -851,7 +864,7 @@ function build() {
         if (T > 1.4 && !tko.said) { tko.said = true; showBanner("Cleared for takeoff"); AU.boost(); }
         speed = T < 1.4 ? 0 : Math.min(34, (T - 1.4) * 9);
         const up = Math.max(0, Math.min(1, (T - 4.2) / 2.6)), e = up * up * (3 - 2 * up); ty = 1.45 + e * 5.8; tx = 0;
-        if (T > 7) { tko = null; ty = py; nextAt = 60; showBanner("You have control \u00b7 head for Chichester"); }
+        if (T > 7) { tko = null; ty = py; nextAt = 60; showBanner(tut ? "You have control" : "You have control \u00b7 head for Chichester"); }
       } else if (ldg) {
         // touchdown: stop on the pad, deliver, then lift straight up before flying on
         ldg.t += dt;
@@ -864,14 +877,15 @@ function build() {
         if (!appr && surge <= 0) { if (boosting && boost > 0) { target += 22; boost = Math.max(0, boost - dt * .3); } else if (!boosting) boost = Math.min(1, boost + dt * .03); }
         speed += (target - speed) * Math.min(1, dt * (appr ? 2.5 : 1.5));
       }
-      if (tut) { tutTick(dt, kx, ky); scEl.textContent = "Practice"; }
+      if (tut) { if (!tko) { if (tut.pending) { tut.pending = false; tutEl.hidden = false; tutEnter(0); } else tutTick(dt, kx, ky); } scEl.textContent = "Practice"; }
       else {
         dist += speed * dt; nextAt -= speed * dt; lapD = dist - lapOff;
         if (lapD >= LAP) { lapOff += LAP; lapD -= LAP; pi = 0; lapNo++; skyYaw = 0; skyG.rotation.y = 0; }
         spawnTL();
         while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) startTurn(); showBanner((lapNo === 1 && p.text1 || p.text) + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
         if (nextAt <= 0 && turnT <= 0 && !tko) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
-        let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (lapD < 0) ln = lapD < -PRE + 200 ? "Christmas Village" : "Heading for Chichester"; if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
+        let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (lapD < 0) ln = lapD < SEA_FROM ? "Christmas Village" : lapD < SEA_TO ? "Over the sea" : "Sussex coast, near Chichester";
+        while (ppi < PREP.length && lapD >= PREP[ppi][0]) showBanner(PREP[ppi++][1]); if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
         rdot.style.left = (Math.max(0, lapD) / LAP * 100) + "%";
         score = Math.floor(Math.max(0, dist + PRE) / 4) + (bonus || 0); scEl.textContent = score; alEl.textContent = Math.floor(Math.max(0, dist + PRE));
       }
@@ -968,18 +982,26 @@ function build() {
   }
   window.__xmasLive = () => (running && alive && !tut ? score : 0);
   // The real flight (and the competition clock) starts here.
-  function startReal() { AU.init(); tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => world.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
-    // line up on the runway at Christmas Village Airfield, stationary, before the route to Chichester
+  // Line up on the runway at Christmas Village Airfield, stationary, before the route to Chichester.
+  function onRunway(quiet) {
     things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0;   // nothing from the route yet: St Richard's comes into view as he nears Chichester
-    dist = -PRE; lapD = -PRE; speed = 0; tx = px = 0; ty = py = 1.45; player.position.set(0, py, 0); nextAt = 1e9; tko = { t: 0, said: false }; segs.forEach(sg => setMode(sg));
-    add(airfield(), 0, 0, -96); locNow = ""; showBanner("Christmas Village Airfield");
+    ppi = 0; dist = -PRE; lapD = -PRE; speed = 0; tx = px = 0; ty = py = 1.45; player.position.set(0, py, 0); nextAt = 1e9; tko = { t: 0, said: false }; segs.forEach(sg => setMode(sg));
+    add(airfield(), 0, 0, -96); locNow = ""; if (!quiet) showBanner("Christmas Village Airfield");
+  }
+  // The real flight. Straight after the tutorial Santa is already airborne over the village and flies on to Chichester;
+  // otherwise (tutorial skipped in admin testing, or a player who has done it before) he takes off from the runway first.
+  function startReal(afterTut) { AU.init(); tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => world.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
+    if (afterTut === true) { things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0; ppi = 0; dist = lapD = -PRE + 140; speed = 30; tx = px = 0; ty = py = 7; player.position.set(0, py, 0); nextAt = 80;
+      segs.forEach(sg => setMode(sg)); locNow = ""; showBanner("The real flight starts now \u00b7 head for Chichester"); }
+    else onRunway();
     try { window.__xmasGameStart && window.__xmasGameStart("flight"); } catch (e) {} }
-  function startTut() { AU.init(); bonus = 0; reset(); running = true; ov.hidden = true; tut = {}; tutEl.hidden = false; tutEnter(0); scEl.textContent = "Practice"; }
+  // The tutorial starts on the runway too: Santa takes off, then the practice steps begin in the air.
+  function startTut() { AU.init(); bonus = 0; reset(); running = true; ov.hidden = true; tut = { pending: true }; tutEl.hidden = true; onRunway(); scEl.textContent = "Practice"; }
   $("go").onclick = startReal; tutGo.onclick = startTut;
   // the tutorial can only be skipped when the page allows it (admin testing, or a player who has already done it)
   $("go").hidden = !OPTS.canSkip; if (OPTS.canSkip) $("tnote").textContent = "Practice only: nothing is scored. Enter skips to the real flight.";
   loadBoard();
-  reset(); last = performance.now(); raf = requestAnimationFrame(frame);
+  reset(); onRunway(true); last = performance.now(); raf = requestAnimationFrame(frame);   // the start screen shows Santa waiting on the runway
   return function close() {
     dead = true; AU.close(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} cancelAnimationFrame(raf); clearTimeout(bt); offs.forEach(f => f());
     try { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); renderer.dispose(); renderer.forceContextLoss(); } catch (e) {}

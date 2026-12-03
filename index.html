@@ -12,9 +12,10 @@
 <a class="skip" href="#main">Skip to content</a>
 <button type="button" class="music vmus" id="musicBtn" aria-pressed="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mlabel">Music</span></button>
 
-<main id="main">
-  <!-- The snowy village on Christmas Eve: stars, moon, Santa's sleigh, chimney smoke, glowing windows, falling snow -->
-  <header class="scene" id="start">
+<canvas class="snowfall" id="snowCv" aria-hidden="true"></canvas>
+<main id="main" class="world">
+  <!-- ONE SCENE: the night sky over the village, flowing down into the snowy ground where everything else sits -->
+  <header class="sky" id="start">
     <div class="stars" id="stars" aria-hidden="true"></div>
     <div class="moon" aria-hidden="true"></div>
     <div class="sleigh" aria-hidden="true">
@@ -48,15 +49,24 @@
       <g class="tlights"><circle cx="430" cy="200" r="3" fill="#ffd66b"/><circle cx="452" cy="214" r="3" fill="#ff5b5b"/><circle cx="440" cy="180" r="3" fill="#7fd8ff"/><circle cx="424" cy="230" r="3" fill="#ffd66b"/><circle cx="458" cy="236" r="3" fill="#7fd8ff"/></g>
       <path d="M440 132l4 9h-8z" fill="#ffd66b"/>
       <path d="M760 252 L788 170 L816 252Z" fill="#1f6b49"/><path d="M1100 256 L1126 180 L1152 256Z" fill="#1f6b49"/><path d="M40 256 L66 178 L92 256Z" fill="#1f6b49"/>
-      <path d="M0 262 Q300 236 600 264 T1200 256 V320 H0Z" fill="#fff"/>
+      <path d="M0 262 Q300 236 600 264 T1200 256 V324 H0Z" fill="#fff"/>
     </svg>
-    <canvas class="snowfall" id="snowCv" aria-hidden="true"></canvas>
   </header>
 
-  <!-- The dialogue box: a wrapped present with a gold ribbon and bow; the card inside holds the rules and the entry steps -->
-  <div class="present">
+  <div class="ground">
+    <!-- snowy edges of the village: trees and a snowman either side of the present -->
+    <svg class="edge left" viewBox="0 0 220 420" aria-hidden="true"><g fill="#1f6b49"><path d="M60 170 L100 40 L140 170Z"/><path d="M70 120 L100 20 L130 120Z" fill="#257a54"/><path d="M20 300 L50 200 L80 300Z"/><path d="M130 380 L165 270 L200 380Z"/></g>
+      <g fill="#fff"><path d="M80 60 L100 20 L120 60 Q100 52 80 60Z"/><path d="M38 230 L50 200 L62 230 Q50 224 38 230Z"/></g>
+      <g class="tlights"><circle cx="92" cy="110" r="3" fill="#ffd66b"/><circle cx="112" cy="135" r="3" fill="#ff5b5b"/><circle cx="96" cy="150" r="3" fill="#7fd8ff"/></g></svg>
+    <svg class="edge right" viewBox="0 0 220 420" aria-hidden="true"><g transform="translate(70 60)"><circle cx="40" cy="130" r="40" fill="#fff" stroke="#d7e2f6" stroke-width="3"/><circle cx="40" cy="62" r="28" fill="#fff" stroke="#d7e2f6" stroke-width="3"/>
+      <circle cx="32" cy="56" r="3" fill="#1b2440"/><circle cx="48" cy="56" r="3" fill="#1b2440"/><path d="M40 64 L60 68 L40 70Z" fill="#f08a24"/><path d="M14 84 Q40 96 66 84 L66 92 Q40 104 14 92Z" fill="#c62f3a"/>
+      <rect x="20" y="26" width="40" height="8" fill="#1b2440"/><rect x="28" y="2" width="24" height="26" fill="#1b2440"/><circle cx="40" cy="118" r="3" fill="#1b2440"/><circle cx="40" cy="134" r="3" fill="#1b2440"/>
+      <path d="M2 110 L-24 92 M78 110 L104 94" stroke="#6b4128" stroke-width="4" stroke-linecap="round"/></g>
+      <g fill="#1f6b49"><path d="M120 360 L155 250 L190 360Z"/><path d="M10 400 L40 310 L70 400Z"/></g></svg>
+
+    <div class="present">
     <span class="bow" aria-hidden="true"><svg viewBox="0 0 110 60"><path d="M55 40 C30 0 0 10 10 30 C16 44 40 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><path d="M55 40 C80 0 110 10 100 30 C94 44 70 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><circle cx="55" cy="40" r="10" fill="#f2c14e"/><path d="M50 48 L38 60 M60 48 L72 60" stroke="#ffd66b" stroke-width="7"/></svg></span>
-    <div class="card">
+      <div class="card">
       <p class="lead">A festive challenge for everyone in pharmacy! What’s in store stays under wraps until you start. The whole challenge takes less than 15 minutes.</p>
       <ul class="rules">
         <li>Use a laptop or desktop for the best experience.</li>
@@ -128,7 +138,7 @@
         <p id="doneText">Thank you for playing. The results will be revealed here soon.</p>
       </div>
     </div>
-  </div>
+    </div>
 
   <section class="gifts-sec" id="prizes" aria-labelledby="prizesTitle">
     <h2 id="prizesTitle">Prizes</h2>
@@ -152,13 +162,14 @@
     </div>
     <p class="msg" id="boardMsg" role="status"></p>
   </section>
-</main>
 
 <footer class="vfoot">
   <div class="edg" aria-label="ED&amp;G™"><span class="mark">ED<span class="amp">&amp;</span>G<span class="tm">™</span></span><span class="name">Evolve Digital &amp; Governance</span></div>
   <div class="links"><a href="privacy.html">Privacy notice</a></div>
   <small>2026 ED&amp;G™</small>
 </footer>
+  </div>
+</main>
 
 <script src="vendor/supabase-js-2.45.4.min.js"></script>
 <script src="config.js"></script>
