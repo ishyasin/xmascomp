@@ -717,7 +717,8 @@
       if (done) return; stopQ(); const q = qs[i]; box.textContent = "";
       const order = [0, 1, 2, 3].sort(() => Math.random() - .5), fb = h("p", "feedback"), next = h("div", "actions"); fb.setAttribute("role", "status");
       const t0 = performance.now(), lim = q.time_limit, el = () => (performance.now() - t0) / 1000; let answered = false;
-      const shownAt = s => Math.min(20, 1 + Math.floor(19 * Math.max(0, s) / lim)), worth = s => Math.max(Math.ceil(q.points * .1), Math.round(q.points * (20 - shownAt(s)) / 19));
+      const shownAt = s => Math.min(20, 1 + Math.floor(19 * Math.max(0, s) / lim)), worth = s => Math.max(Math.ceil(q.points * .1), Math.round(q.points * (20 - shownAt(s)) / 19)),
+        speed = s => Math.max(Math.ceil(q.points * .25), Math.round(q.points * (1 - .75 * Math.min(1, Math.max(0, s - 2) / Math.max(1, lim - 2)))));   // as the server: faster scores more
       const head = h("div", "qhead"), wEl = h("span", "", q.points + " points"); head.append(h("span", "", "Test · " + (q.kind === "image" ? "picture · " : "") + "question " + (i + 1) + " of " + qs.length), wEl);
       const track = h("div", "track"), bar = h("i"), secs = h("span", "qsecs"), clock = h("div", "qtime"); track.appendChild(bar); clock.append(track, secs);
       let pic = null, covers = [], tiles = [], tileOrder = [];
@@ -740,14 +741,18 @@
           const last = i === qs.length - 1, nb = h("button", "btn", last ? "Finish the quiz" : "Next question"); nb.type = "button";
           nb.addEventListener("click", () => { if (last) finish(); else { i++; show(); } }); next.appendChild(nb); nb.focus(); return;
         }
-        const ok = k === q.correct_index, got = ok ? (q.kind === "image" ? worth(el()) : q.points) : 0; if (ok) { right++; pts += got; }
+        const ok = k === q.correct_index, got = ok ? (q.kind === "image" ? worth(el()) : speed(el())) : 0; if (ok) { right++; pts += got; }
         if (k != null && !ok) opts[order.indexOf(k)].classList.add("wrong");
         opts[order.indexOf(q.correct_index)].classList.add("right"); reveal(20); wEl.textContent = q.points + " points";
         fb.className = "feedback " + (ok ? "ok" : "no"); fb.textContent = ok ? "Correct! +" + got + " points" : (k == null ? "Time's up. " : "Not quite. ") + "The answer was: " + q.options[q.correct_index];
         const last = i === qs.length - 1, nb = h("button", "btn", last ? "Finish the quiz" : "Next question"); nb.type = "button";
         nb.addEventListener("click", () => { if (last) finish(); else { i++; show(); } }); next.appendChild(nb); nb.focus();
       };
-      const opts = q.kind === "image" ? [] : order.map(k => { const b = h("button", "opt", q.options[k]); b.type = "button"; b.addEventListener("click", () => mark(k)); return b; });
+      // as for players: pick an answer (and change it), then Submit; when time runs out the picked answer is sent
+      let picked = null; const sub = h("button", "btn", "Submit answer"); sub.type = "button"; sub.disabled = true;
+      const opts = q.kind === "image" ? [] : order.map(k => { const b = h("button", "opt", q.options[k]); b.type = "button";
+        b.addEventListener("click", () => { if (answered) return; picked = k; opts.forEach(x => x.classList.toggle("picked", x === b)); sub.disabled = false; }); return b; });
+      sub.addEventListener("click", () => { if (picked != null) { sub.style.display = "none"; opts.forEach(x => x.classList.remove("picked")); mark(picked); } });
       let typedIn = null, typedForm = null;
       if (q.kind === "image") {   // players type their answer; here the test shows whether it matches the answer you set
         typedIn = h("input"); typedIn.type = "text"; typedIn.maxLength = 80; typedIn.placeholder = "Type your answer"; typedIn.id = "tqTyped";
@@ -757,10 +762,10 @@
       }
       const tick = () => { if (answered || done) return; const left = Math.max(0, lim - el());
         bar.style.width = (left / lim * 100) + "%"; clock.classList.toggle("warn", left <= 5); secs.textContent = Math.ceil(left) + "s";
-        if (q.kind === "image") { reveal(shownAt(el())); wEl.textContent = "Worth " + worth(el()) + " points now"; }
-        if (left <= 0) mark(typedIn && typedIn.value.trim() ? "text" : null); };
+        if (q.kind === "image") { reveal(shownAt(el())); wEl.textContent = "Worth " + worth(el()) + " points now"; } else wEl.textContent = "Worth " + speed(el()) + " points now";
+        if (left <= 0) { sub.style.display = "none"; opts.forEach(x => x.classList.remove("picked")); mark(typedIn ? (typedIn.value.trim() ? "text" : null) : picked); } };
       qt.push(setInterval(tick, 100)); tick();
-      const o = h("div", "opts"); o.append(...opts); box.append(head, clock, h("h1", "qtext", q.question)); if (pic) box.append(pic); box.append(typedForm || o, fb, next); (typedIn || opts[0]).focus();
+      const o = h("div", "opts"); o.append(...opts); box.append(head, clock, h("h1", "qtext", q.question)); if (pic) box.append(pic); const sr = h("div", "actions submitrow"); sr.append(sub); box.append(typedForm || o, q.kind === "image" ? "" : sr, fb, next); (typedIn || opts[0]).focus();
     };
     show(); box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
