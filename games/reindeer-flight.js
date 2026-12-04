@@ -88,6 +88,47 @@ function build() {
   const altEl = document.createElement("div"); altEl.setAttribute("role", "alert");
   altEl.style.cssText = "position:absolute;right:22px;bottom:178px;padding:6px 14px;border:2px solid #ffb020;border-radius:6px;background:rgba(40,24,0,.88);color:#ffc040;font:800 20px/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.1em;text-align:center;pointer-events:none;display:none;z-index:5;text-shadow:0 0 10px rgba(255,170,30,.6)";
   bnEl.parentNode.appendChild(gpEl); bnEl.parentNode.appendChild(altEl);
+  gpEl.style.bottom = "262px";   // the terrain warning sits just above the radar
+  // AESA-style array radar, bottom left: a 120-degree sector 500 m ahead, with an electronically scanned beam sweeping
+  // across it. Presents are gold diamonds, wreaths green rings, golden wreaths gold rings, hazards red, landmarks white.
+  // Small arrows show whether a contact is above or below Santa.
+  const radEl = document.createElement("div"); radEl.setAttribute("aria-hidden", "true");
+  radEl.style.cssText = "position:absolute;left:16px;bottom:16px;width:240px;height:186px;border:1px solid rgba(90,255,170,.45);border-radius:10px;background:rgba(2,16,12,.78);box-shadow:0 0 24px rgba(0,0,0,.4);z-index:4;overflow:hidden";
+  radEl.innerHTML = "<canvas width='480' height='372' style='width:240px;height:186px;display:block'></canvas><div style='position:absolute;left:8px;top:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#5dffae;letter-spacing:.12em'>AESA RADAR</div><div style='position:absolute;right:8px;top:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#5dffae;letter-spacing:.08em'>RNG 500 M</div>";
+  bnEl.parentNode.appendChild(radEl);
+  const rc = radEl.querySelector("canvas").getContext("2d");
+  let radT = 0;
+  function drawRadar(dt) {
+    radT += dt; const W = 480, H = 372, ox = W / 2, oy = H - 22, R = 320, RNG = 500, half = Math.PI / 3, sc = R / RNG;
+    rc.clearRect(0, 0, W, H); rc.lineWidth = 2;
+    rc.strokeStyle = "rgba(93,255,174,.22)"; rc.fillStyle = "rgba(93,255,174,.06)";
+    rc.beginPath(); rc.moveTo(ox, oy); rc.arc(ox, oy, R, -Math.PI / 2 - half, -Math.PI / 2 + half); rc.closePath(); rc.fill(); rc.stroke();
+    for (let k = 1; k <= 4; k++) { rc.beginPath(); rc.arc(ox, oy, R * k / 4, -Math.PI / 2 - half, -Math.PI / 2 + half); rc.stroke(); }
+    [-half / 2, 0, half / 2].forEach(a => { rc.beginPath(); rc.moveTo(ox, oy); rc.lineTo(ox + Math.sin(a) * R, oy - Math.cos(a) * R); rc.stroke(); });
+    const sw = Math.sin(radT * 1.7) * half, dir = Math.cos(radT * 1.7) > 0 ? 1 : -1;   // the scanning beam, with a fading wedge behind it
+    for (let k = 0; k < 10; k++) { const a = sw - dir * k * .03; rc.strokeStyle = "rgba(93,255,174," + (.5 - k * .05) + ")"; rc.beginPath(); rc.moveTo(ox, oy); rc.lineTo(ox + Math.sin(a) * R, oy - Math.cos(a) * R); rc.stroke(); }
+    for (const o of things) { const u = o.userData, lz = -o.position.z, dx = o.position.x - px; if (lz < 2 || lz > RNG) continue;
+      const a = Math.atan2(dx, lz); if (Math.abs(a) > half) continue; const x = ox + dx * sc, y = oy - lz * sc, dy = o.position.y - py, k = u.kind;
+      if (k === "cap") { const pul = 6 + Math.sin(radT * 8) * 2; rc.fillStyle = "#ffd66b"; rc.beginPath(); rc.moveTo(x, y - pul - 2); rc.lineTo(x + pul, y); rc.lineTo(x, y + pul + 2); rc.lineTo(x - pul, y); rc.closePath(); rc.fill(); }
+      else if (k === "ring" || k === "gold") { rc.strokeStyle = k === "gold" ? "#ffd66b" : "#5dffae"; rc.lineWidth = 2.5; rc.beginPath(); rc.arc(x, y, 5, 0, 6.29); rc.stroke(); rc.lineWidth = 2; }
+      else if (k === "heart") { rc.fillStyle = "#ff7a9a"; rc.beginPath(); rc.arc(x, y, 4, 0, 6.29); rc.fill(); }
+      else if (k === "lm") { rc.fillStyle = "rgba(235,245,255,.85)"; rc.fillRect(x - 5, y - 5, 10, 10); }
+      else { rc.fillStyle = "#ff5a4a"; rc.fillRect(x - 3.5, y - 3.5, 7, 7); }
+      if (k !== "lm" && Math.abs(dy) > 2.5) { rc.fillStyle = "rgba(235,245,255,.9)"; rc.font = "bold 16px monospace"; rc.fillText(dy > 0 ? "\u25B2" : "\u25BC", x + 8, y + 5); } }
+    rc.fillStyle = "#ffffff"; rc.beginPath(); rc.moveTo(ox, oy - 12); rc.lineTo(ox + 8, oy + 6); rc.lineTo(ox - 8, oy + 6); rc.closePath(); rc.fill();   // Santa
+  }
+  // FLIR (thermal camera, white-hot): opens when a present is within 260 m ahead and locks on to it.
+  const flirEl = document.createElement("div"); flirEl.setAttribute("aria-hidden", "true");
+  flirEl.style.cssText = "position:absolute;left:16px;top:112px;width:248px;height:170px;border:1px solid rgba(230,240,255,.55);border-radius:6px;z-index:4;display:none;pointer-events:none;overflow:hidden;" +
+    "background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px);box-shadow:0 0 0 1px rgba(0,0,0,.6)";
+  flirEl.innerHTML = "<div style='position:absolute;left:8px;top:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#e8eef8;letter-spacing:.12em'>FLIR &middot; WHT HOT</div>" +
+    "<div class='fr' style='position:absolute;right:8px;top:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#e8eef8'></div>" +
+    "<div style='position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid rgba(255,255,255,.85);border-radius:2px'></div>" +
+    "<div style='position:absolute;left:50%;top:50%;width:1px;height:20px;margin:-10px 0 0 0;background:rgba(255,255,255,.7)'></div><div style='position:absolute;left:50%;top:50%;width:20px;height:1px;margin:0 0 0 -10px;background:rgba(255,255,255,.7)'></div>" +
+    "<div style='position:absolute;left:8px;bottom:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#e8eef8;letter-spacing:.1em'>TGT PRESENT &middot; TRK</div>";
+  bnEl.parentNode.appendChild(flirEl);
+  const flirCam = new THREE.PerspectiveCamera(8, 248 / 170, .5, 600), flirCold = new THREE.MeshBasicMaterial({ color: 0x2c2c2c }), flirHot = new THREE.MeshBasicMaterial({ color: 0xffffff }), flirBg = new THREE.Color(0x0b0b0b), tv = new THREE.Vector3();
+  let flirOn = null;
   const ALT = ["", "ALTITUDE<br><span style='font-size:13px;letter-spacing:.04em'>BELOW 400 FT MINIMUM</span>", "ALTITUDE &middot; TOO LOW<br><span style='font-size:26px'>CLIMB</span>"];
   ALT[3] = "CLIMB TO 12,000 FT<br><span style='font-size:13px;letter-spacing:.04em'>HOLD &darr; OR S</span>";
   ALT[4] = "ALTITUDE &middot; MAX 4,500 FT<br><span style='font-size:22px'>DESCEND &uarr;/W</span>";
@@ -389,7 +430,7 @@ function build() {
   const presCols = [0xd4162c, 0x1f7a3a, 0x2a5bd7, 0xb620c9];
   function capsule() { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: presCols[Math.floor(Math.random() * 4)], emissive: 0x220000, emissiveIntensity: .4, roughness: .5 }), rib = new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xb88a00, emissiveIntensity: .8, metalness: .4 });
     g.add(new THREE.Mesh(new THREE.BoxGeometry(.9, .8, .9), m), new THREE.Mesh(new THREE.BoxGeometry(.94, .82, .16), rib), new THREE.Mesh(new THREE.BoxGeometry(.16, .82, .94), rib));
-    [-1, 1].forEach(s => { const l = new THREE.Mesh(new THREE.TorusGeometry(.18, .06, 6, 12), rib); l.position.set(s * .17, .5, 0); l.rotation.y = Math.PI / 2; g.add(l); }); g.userData = { kind: "cap" }; return g; }
+    [-1, 1].forEach(s => { const l = new THREE.Mesh(new THREE.TorusGeometry(.18, .06, 6, 12), rib); l.position.set(s * .17, .5, 0); l.rotation.y = Math.PI / 2; g.add(l); }); g.userData = { kind: "cap" }; g.traverse(c => c.layers.enable(1)); return g; }   // layer 1: white hot in the FLIR view
   function capsuleOld() { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x4caf50, emissive: 0x2fb35a, emissiveIntensity: .9, roughness: .3 });
     const a = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .7, 14), m), b = new THREE.Mesh(new THREE.SphereGeometry(.4, 14, 10), m), c = b.clone(); a.rotation.z = Math.PI / 2; b.position.x = .35; c.position.x = -.35;
     const w = new THREE.Mesh(new THREE.CylinderGeometry(.41, .41, .35, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3 })); w.rotation.z = Math.PI / 2; g.add(a, b, c, w); g.userData = { kind: "cap" }; return g; }
@@ -647,6 +688,18 @@ function build() {
     for (let i = i0 + 1; i < RSN; i++) { const th = (bTh[i] + bTh[i - 1]) / 2; bX[i] = bX[i - 1] - Math.sin(th) * RSD; bZ[i] = bZ[i - 1] - Math.cos(th) * RSD; }
     for (let i = i0 - 1; i >= 0; i--) { const th = (bTh[i] + bTh[i + 1]) / 2; bX[i] = bX[i + 1] + Math.sin(th) * RSD; bZ[i] = bZ[i + 1] + Math.cos(th) * RSD; }
     for (const c of world.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, c.position.x, c.position.z); else bendOne(c, 0, 0); } }
+  function flirRender() {
+    const r = flirEl.getBoundingClientRect(), cr = renderer.domElement.getBoundingClientRect(), x = r.left - cr.left, y = cr.bottom - r.bottom, w = r.width, h = r.height;
+    flirOn.getWorldPosition(tv); flirCam.position.set(player.position.x, player.position.y + .8, player.position.z - 2); flirCam.lookAt(tv);
+    const d = flirCam.position.distanceTo(tv); flirCam.fov = Math.max(2.5, Math.min(30, 2 * Math.atan(4 / d) * 180 / Math.PI)); flirCam.aspect = w / h; flirCam.updateProjectionMatrix();
+    const bg = scene.background, fog = scene.fog, sv = skyG.visible, snv = snow.visible, ac = renderer.autoClear;
+    scene.background = flirBg; scene.fog = null; skyG.visible = false; snow.visible = false;
+    renderer.setScissorTest(true); renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+    scene.overrideMaterial = flirCold; flirCam.layers.set(0); renderer.render(scene, flirCam);           // the cool world in dark greys
+    renderer.autoClear = false; scene.overrideMaterial = flirHot; flirCam.layers.set(1); renderer.render(scene, flirCam);   // the present, white hot
+    scene.overrideMaterial = null; renderer.autoClear = ac; renderer.setScissorTest(false); renderer.setViewport(0, 0, cr.width, cr.height);
+    scene.background = bg; scene.fog = fog; skyG.visible = sv; snow.visible = snv;
+  }
   function unbend() { for (let i = bent.length - 5; i >= 0; i -= 5) { const o = bent[i]; o.position.x = bent[i + 1]; o.position.z = bent[i + 2]; o.rotation.y = bent[i + 3]; o.scale.z = bent[i + 4]; } bent.length = 0; }
   // Before the first lap: Christmas Village (land), then open sea, then landfall on the Sussex coast near Chichester.
   const PRE = 2000, SEA_FROM = -PRE + 360, SEA_TO = -260, DESC = SEA_TO - 450;   // DESC: where the descent to 4,500 ft starts
@@ -669,6 +722,8 @@ function build() {
     { at: VIA, ahead: 230, quiet: [6120, 6440], fn: z => add(viaduct(), 0, 0, z) },
     { at: 6820, quiet: [6690, 6920], fn: z => add(prh(), -40, 0, z) }
   ];
+  // One present at each landmark: it floats in the flight path just before the landmark. No other presents.
+  TL.forEach(e => { const f = e.fn; e.fn = z => { f(z); const p = add(capsule(), rnd(-7, 7), rnd(6, 11), z + 40); p.userData.lm = true; }; });
   for (let i = 0; i < 6; i++) TL.push({ at: 6710 + i * 14, fn: z => { const x = Math.sin(i * .9) * 5; add(ring(), x, 6.5 + Math.cos(i * .9) * 2.5, z); } });
   TL.push({ at: 6800, fn: z => add(goldRing(), 0, 7.5, z) });
   TL.forEach(e => { e.ahead = e.ahead || SPZ; }); TL.sort((a, b) => (a.at - a.ahead) - (b.at - b.ahead));
@@ -707,7 +762,7 @@ function build() {
     // cruising over the sea: wreaths up at Santa's height
     if (!tut && lapD < SEA_TO - 150 && py > 42) { const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-10, 10), y0 = Math.min(103, py + rnd(-5, 5)), dx = rnd(-4, 4), dy = rnd(-2, 2);
       for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(40, Math.min(104, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
-      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.min(103, py + rnd(-3, 3)), -SPZ - n * 16 - 12); else if (Math.random() < .3) add(capsule(), rnd(-10, 10), Math.min(103, py + rnd(-4, 4)), -SPZ - 30);
+      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.min(103, py + rnd(-3, 3)), -SPZ - n * 16 - 12);
       return; }
     const z = -SPZ, r = Math.random(), zone = zoneAt(lapD + SPZ), inl = modeAt(lapD + SPZ) === "in";
     if (zone && TL.some(e => e.calm && e.quiet && e.quiet === zone.quiet)) return;
@@ -716,14 +771,14 @@ function build() {
       const q = Math.random();
       if (q < .06) add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 34) : rnd(5, 10.5), z);
       else if (q < .7) { const n = 1 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(4, 11), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5); for (let i = 0; i < n; i++) add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(3.5, Math.min(12, y0 + dy * i)), z - i * 16); }
-      else if (q < .92) add(capsule(), rnd(-11, 11), rnd(4, 11), z); else add(heart(), rnd(-11, 11), rnd(4, 11), z);
+      else if (q < .9) add(ring(), rnd(-11, 11), rnd(4, 11), z); else add(heart(), rnd(-11, 11), rnd(4, 11), z);
       return;
     }
     if (r < .1) { add(goldRing(), rnd(-9, 9), Math.random() < .4 ? rnd(15, 34) : rnd(5, 10.5), z); }
     else if (r < .45) { const n = 1 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(4, 11), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5); for (let i = 0; i < n; i++) add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(3.5, Math.min(12, y0 + dy * i)), z - i * 16); }
-    else if (r < .68) { const gap = Math.floor(Math.random() * 6); for (let i = 0; i < 6; i++) { if (i === gap) continue; if (Math.random() < .3) continue; add(inl ? pylon(rnd(10, 12.5)) : turbine(rnd(10, 12.5)), -12.5 + i * 5, 0, z); } if (Math.random() < .7) add(capsule(), -12.5 + gap * 5, rnd(4, 9), z); }
-    else if (r < .9) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) add(gull(), rnd(-BX + 1, BX - 1), rnd(3, 12), z - i * 9); if (Math.random() < .6) add(capsule(), rnd(-11, 11), rnd(4, 10), z - 18); }
-    else { add(capsule(), rnd(-11, 11), rnd(4, 11), z); if (Math.random() < .25) add(heart(), rnd(-11, 11), rnd(4, 11), z - 12); }
+    else if (r < .68) { const gap = Math.floor(Math.random() * 6); for (let i = 0; i < 6; i++) { if (i === gap) continue; if (Math.random() < .3) continue; add(inl ? pylon(rnd(10, 12.5)) : turbine(rnd(10, 12.5)), -12.5 + i * 5, 0, z); } if (Math.random() < .7) add(ring(), -12.5 + gap * 5, rnd(4, 9), z); }
+    else if (r < .9) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) add(gull(), rnd(-BX + 1, BX - 1), rnd(3, 12), z - i * 9); }
+    else { add(goldRing(), rnd(-9, 9), rnd(5, 10.5), z); if (Math.random() < .25) add(heart(), rnd(-11, 11), rnd(4, 11), z - 12); }
   }
 
   // ---------- State and controls ----------
@@ -938,6 +993,9 @@ function build() {
       ahG.setAttribute("transform", "rotate(" + bankDeg.toFixed(1) + ") translate(0 " + (pitchDeg * 1.2).toFixed(1) + ")");
       if ((ahN = (ahN + 1) % 6) === 0) { ahS.textContent = Math.round(speed * 2.2) + " mph"; ahA.textContent = Math.round(py * 120) + " ft"; } }
     { const k = .55 + .45 * Math.abs(Math.sin(t * 3)); mEdgeL.color.setRGB(1, .84 * k + .1, .42 * k); }   // airfield lights pulse
+    drawRadar(dt);
+    flirOn = null; if (running && !tko) { let best = 261; for (const o of things) { if (o.userData.kind !== "cap") continue; const lz = -o.position.z; if (lz > 6 && lz < best) { best = lz; flirOn = o; } } }
+    flirEl.style.display = flirOn ? "block" : "none"; if (flirOn) flirEl.querySelector(".fr").textContent = "RNG " + Math.round(-flirOn.position.z) + " M";
     skyG.position.y = Math.max(0, py - 12);   // the sky, moon and stars stay above Santa however high he flies
     scene.fog.far = 240 + Math.max(0, py - 30) * 1.0; scene.fog.near = 90 + Math.max(0, py - 30) * .4;
     { const overSea = !tut && lapD > SEA_FROM - 60 && lapD < SEA_TO - 40; if (base.material !== (overSea ? sea.material : mLand)) base.material = overSea ? sea.material : mLand; }   // open water to the horizon over the sea if (cam.far < scene.fog.far + 20) { cam.far = scene.fog.far + 20; cam.updateProjectionMatrix(); }
@@ -970,7 +1028,7 @@ function build() {
       const dx = o.position.x - px, dy = o.position.y - py, dz = Math.abs(o.position.z);
       if (u.kind === "ring") { if (dz < 1.2 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 2.4) { combo++; bonus = (bonus || 0) + 10 + Math.min(combo, 10) * 5 + (u.high ? 15 : 0); mRing.emissiveIntensity = 3; setTimeout(() => mRing.emissiveIntensity = 1.3, 150); AU.ring(combo); world.remove(o); things.splice(i, 1); if (u.tut) { showBanner("Great, through the wreath!"); tutNext(); } } else { combo = 0; AU.miss(); if (u.tut) tutRetry(); } } }
       else if (u.kind === "gold") { if (dz < 1.4 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 3.3) { startTrick(); world.remove(o); things.splice(i, 1); if (u.tut) { tutNext(); tut.after = 1.3; } } else if (u.tut) tutRetry(); } }
-      else if (u.kind === "cap") { if (dz < 1.4 && Math.hypot(dx, dy) < 1.8) { boost = Math.min(1, boost + .4); bonus = (bonus || 0) + 15; AU.cap(); world.remove(o); things.splice(i, 1); } }
+      else if (u.kind === "cap") { if (dz < 1.4 && Math.hypot(dx, dy) < 2) { boost = Math.min(1, boost + .4); bonus = (bonus || 0) + 75; AU.cap(); showBanner("Present collected +75"); world.remove(o); things.splice(i, 1); } }
       else if (u.kind === "heart") { if (dz < 1.4 && Math.hypot(dx, dy) < 1.8) { hearts = Math.min(3, hearts + 1); heartsTxt(); AU.heart(); world.remove(o); things.splice(i, 1); } }
       else if (u.kind === "turb") { if (dz < 1.7) { if (Math.abs(dx) < 1.3 && py < u.h + .4) hurt(); else if (Math.hypot(dx, dy - u.h) < 3.3) hurt(); } }
       else if (u.kind === "gull") { if (dz < 1.5 && Math.hypot(dx, dy * 1.5) < 2.0) hurt(); }
@@ -1004,7 +1062,7 @@ function build() {
     cam.position.set(px * .9 + turnK * 3.2 + (shake ? (Math.random() - .5) * shake : 0), py + 4.6 + (shake ? (Math.random() - .5) * shake : 0), 12.5);
     cam.lookAt(px * .9, py - 1.8, -16); if (turnK) { cam.rotateY(turnK * .32); cam.rotateZ(turnK * .2); }   // look into the turn and lean with it
     sky.position.x = cam.position.x;
-    bend(); renderer.render(scene, cam); unbend();
+    bend(); renderer.render(scene, cam); if (flirOn) flirRender(); unbend();
   }
   window.__xmasLive = () => (running && alive && !tut ? score : 0);
   // The real flight (and the competition clock) starts here.
