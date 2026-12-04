@@ -32,7 +32,7 @@
   const panel = $("panel");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GAME = {
-    flight: { file: "games/reindeer-flight.js?v=2026-12-04-tower", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
+    flight: { file: "games/reindeer-flight.js?v=2026-12-04-roads2", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland over the Royal Pavilion (climb over it for a bonus) to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Gift tags come along the belt.", "Press ← for Chichester & West, ↓ for Worthing & Coast, → for Horsham & North (or tap the sacks).", "Three wrong sacks ends a game.", "Play as many times as you like. Your best game counts."] },

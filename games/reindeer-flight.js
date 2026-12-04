@@ -173,14 +173,14 @@ function build() {
   // Airliners cruising at 33,000 ft with contrails: seen overhead once Santa climbs above 12,000 ft over the sea.
   const jetG = new THREE.Group(); jetG.visible = false; scene.add(jetG); const jets = [];
   { const mF = new THREE.MeshBasicMaterial({ color: 0xe9eef5, fog: false }), mW = new THREE.MeshBasicMaterial({ color: 0xb9c3d1, fog: false }), mT = new THREE.MeshBasicMaterial({ color: 0x1d4fa0, fog: false }),
-      mC = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, fog: false, depthWrite: false }), mR = new THREE.MeshBasicMaterial({ color: 0xff3b3b, fog: false }), mG = new THREE.MeshBasicMaterial({ color: 0x3bff7a, fog: false });
+      mC = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, fog: false, depthWrite: false }), mC2 = [.4, .26, .13].map(o => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, fog: false, depthWrite: false })), mR = new THREE.MeshBasicMaterial({ color: 0xff3b3b, fog: false }), mG = new THREE.MeshBasicMaterial({ color: 0x3bff7a, fog: false });
     const bx = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
     for (let i = 0; i < 3; i++) { const j = new THREE.Group(), a = new THREE.Group(); j.add(a);
       const f = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 16, 10), mF); f.rotation.z = Math.PI / 2; a.add(f);
       const nose = new THREE.Mesh(new THREE.SphereGeometry(.9, 10, 8), mF); nose.position.x = 8; nose.scale.x = 1.8; a.add(nose);
       a.add(bx(4, .25, 17, mW, .5, -.3, 0)); a.add(bx(2.2, 3.2, .3, mT, -7, 1.8, 0)); a.add(bx(1.6, .2, 6, mW, -7, .4, 0));
       [-3.5, 3.5].forEach(z => { const e = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 2.4, 8), mW); e.rotation.z = Math.PI / 2; e.position.set(1.5, -.9, z); a.add(e);
-        const c = bx(140, .7, .7, mC, -72, -.9, z); a.add(c); });   // two contrails streaming back from the engines
+        for (let q = 0; q < 4; q++) a.add(bx(180, .7 + q * .25, .7 + q * .25, q ? mC2[q - 1] : mC, -98 - q * 180, -.9, z)); });   // long contrails, spreading and fading behind   // two contrails streaming back from the engines
       const l1 = bx(.4, .4, .4, mR, .5, -.3, -8.6), l2 = bx(.4, .4, .4, mG, .5, -.3, 8.6); a.add(l1, l2); j.userData = { lights: [l1, l2] };
       jetG.add(j); jets.push(j); } }
   function jetPlace(j, first) { const dir = Math.random() < .5 ? 1 : -1; j.userData.dir = dir; j.userData.v = rnd(34, 46);
@@ -191,7 +191,7 @@ function build() {
   for (let i = 0; i < 0; i++) {}
   sx.fillStyle = gr; sx.fillRect(0, 0, 4, 256);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 16, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false })); sky.renderOrder = -10; skyG.add(sky);
-  scene.fog = new THREE.Fog(FOG, 50, 165);
+  scene.fog = new THREE.Fog(FOG, 70, 250);
   const cam = new THREE.PerspectiveCamera(65, 16 / 10, .1, 260);
   scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x3a3f5e, .75));
   const sun = new THREE.DirectionalLight(0xcfdcff, .95); sun.position.set(12, 22, -30); sun.castShadow = true;
@@ -335,7 +335,7 @@ function build() {
   const terr = pastel.map(c => [3, 4, 5, 7].map(f => { const t = facade(c, f); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0x806040, emissiveIntensity: .55, roughness: .85 }); }));
   const hutCols = [0xe8575a, 0x3aa6b9, 0xf2c14e, 0x7bc47f, 0xf28ab2, 0xffffff, 0x6a7fd6].map(c => col(c, .7));
   const mLamp = col(0x2a2f3a, .6, .5), mSail = col(0xffffff, .7), mHull = [col(0xd6483a), col(0x2d4f9e), col(0x222831), col(0xf2c14e)];
-  const SEG = 90, segs = [], LANE_E = -51.6, LANE_W = -47.4;   // the seafront road and the country road share one line, so traffic flows between them
+  const SEG = 90, NSEG = 6, DET_NEAR = 200, segs = [], LANE_E = -51.6, LANE_W = -47.4;   // the seafront road and the country road share one line, so traffic flows between them
   function farTurbine(x, z) { const g = new THREE.Group(); g.add(CY(.5, .8, 34, mWhite, 0, 17, 0, 8)); for (let k = 0; k < 3; k++) { const b = B(.5, 15, .2, mWhite, 0, 7.5, 0); const h = new THREE.Group(); h.add(b); h.rotation.z = k * 2.094 + Math.random(); h.position.set(0, 34, 1); g.add(h); } g.position.set(x, 0, z); return g; }
   // ---------- Traffic ----------
   const mTyre = col(0x15171c, .9), mGlass = col(0x25303f, .3, .4), mTail = new THREE.MeshBasicMaterial({ color: 0xff2a2a }), mHead = new THREE.MeshBasicMaterial({ color: 0xfff6c8 });
@@ -397,23 +397,40 @@ function build() {
     if (Math.random() < .5) { const by = new THREE.Group(); by.add(CY(.5, .7, 1.2, mBuoy, 0, .5, 0, 10)); by.add(CY(.08, .08, 1.4, mIron, 0, 1.8, 0, 6)); by.position.set(rnd(-60, 60), 0, rnd(-SEG / 2, SEG / 2)); g.add(by); }
     return g;
   }
+  // Inland Sussex laid out like real countryside: the country road with its lamps and roadside cottages; fields bounded by
+  // hedgerows that run on from one stretch to the next (on fixed lines, with gateways, broken where the cross road goes
+  // through); trees along the hedgerows; a farm, a hamlet or a copse in some fields; hills well out to the sides.
+  // Nothing is placed on a road or across a hedge. Small details (trunks, snow caps, lamps, lit windows) are marked "det":
+  // they are only shown on the nearer stretches, so the far distance is drawn in simple shapes behind the fog.
+  const HEDGE_X = [-124, -88, -16, 18, 52, 88, 124], CELLS = [[-106, 16], [35, 15], [70, 16], [106, 16]];
   function makeInland() {
-    const g = new THREE.Group();
+    const g = new THREE.Group(), det = o => { o.userData.det = true; return o; };
     g.add(SM(gBox, mLand, 0, 0, 0, 560, .8, SEG));
     g.add(SM(gBox, mRoad, -49.5, .42, 0, 6, .06, SEG));
     g.userData.cars = [];
-    const xr = SM(gBox, mRoad, 0, .42, rnd(-SEG / 2 + 10, SEG / 2 - 10), 560, .06, 5); xr.userData.clear = true; g.add(xr);   // cross road (kept off the runway)
-    for (let z = -SEG / 2 + 8; z < SEG / 2; z += 22) { g.add(SM(gBox, mLamp, -54, 2, z, .15, 3.6, .15)); const b = new THREE.Mesh(bulbG, mBulb); b.position.set(-54, 3.9, z); g.add(b); }
+    const xrz = rnd(-SEG / 2 + 14, SEG / 2 - 14);
+    const xr = SM(gBox, mRoad, 0, .42, xrz, 560, .06, 5); xr.userData.clear = true; g.add(xr);   // cross road (kept off the runway)
+    for (let z = -SEG / 2 + 8; z < SEG / 2; z += 22) { g.add(det(SM(gBox, mLamp, -54, 2, z, .15, 3.6, .15))); const bl = new THREE.Mesh(bulbG, mBulb); bl.position.set(-54, 3.9, z); g.add(det(bl)); }
     const k0 = g.children.length;
-    for (let i = 0; i < 4; i++) { const h = SM(gBox, mHedge, rnd(-140, 140), .7, rnd(-10, 10), 1.3, .8, SEG * rnd(.4, .9)); h.userData.clear = true; g.add(h); }   // hedges (kept off the runway)
-    for (let i = 0; i < 7; i++) { const x = sideX(24, 150), z = rnd(-SEG / 2 + 5, SEG / 2 - 5), w = rnd(5, 9), d = rnd(6, 10), h = rnd(3.5, 6);
-      g.add(SM(gBox, mHouse[i % mHouse.length], x, h / 2 + .4, z, w, h, d)); g.add(SM(gRoof, mRoofS, x, h + 1.9, z, w * .95, 3, d * .95)); g.add(SM(gBox, Math.random() < .7 ? mWinL : mSlate, x, h * .55 + .4, z + d / 2 + .02, w * .5, .9, .05)); }
-    for (let v = 0; v < 2; v++) { const x = sideX(42, 180); village(g, x, rnd(-SEG / 2 + 18, SEG / 2 - 18), 5 + Math.floor(Math.random() * 4)); }
-    for (let i = 0; i < 5; i++) g.add(redHouse(sideX(26, 200), rnd(-SEG / 2 + 5, SEG / 2 - 5)));
-    for (let i = 0; i < 16; i++) { const x = sideX(20, 170), z = rnd(-SEG / 2, SEG / 2), k = rnd(2.2, 4.2);
-      g.add(SM(gBox, mTrunk, x, 1, z, .5, 1.2, .5)); g.add(SM(gCone, mPine, x, 1.5 + k, z, k * .55, k * 2, k * .55)); g.add(SM(gCone, mSnowC, x, 1.5 + k * 1.75, z, k * .3, k * .7, k * .3)); }
-    for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(14, 26); g.add(SM(hillG, mHill, sideX(95, 170), top - r * .55, rnd(-SEG / 2, SEG / 2), r * 1.4, r * .55, r * 1.1)); }
-    g.children.slice(k0).forEach(c => { if (!c.userData.clear && Math.abs(c.position.x + 49.5) > 5) c.userData.clut = true; });   // houses, trees, villages and hills (not the road)
+    const hedge = (x0, x1, z0, z1) => { const w = x1 - x0, d = z1 - z0; if (w < 2.5 && d < 2.5) return; const h = SM(gBox, mHedge, (x0 + x1) / 2, .55, (z0 + z1) / 2, Math.max(w, 1.1), .75, Math.max(d, 1.1)); h.userData.clear = true; g.add(h); };
+    const tree = (x, z, k) => { g.add(det(SM(gBox, mTrunk, x, 1, z, .5, 1.2, .5))); g.add(SM(gCone, mPine, x, 1.5 + k, z, k * .55, k * 2, k * .55)); g.add(det(SM(gCone, mSnowC, x, 1.5 + k * 1.75, z, k * .3, k * .7, k * .3))); };
+    const cottage = (x, z, i) => { const w = rnd(5, 7), d = rnd(6, 8), h = rnd(3.5, 5);
+      g.add(SM(gBox, mHouse[i % mHouse.length], x, h / 2 + .4, z, w, h, d)); g.add(SM(gRoof, mRoofS, x, h + 1.9, z, w * .95, 3, d * .95)); g.add(det(SM(gBox, Math.random() < .7 ? mWinL : mSlate, x + (x < -49.5 ? w / 2 + .02 : -w / 2 - .02), h * .55 + .4, z, .05, .9, d * .5))); };
+    // hedgerows along the fixed lines, broken for the cross road; cross hedges at the end of the stretch, with a gateway
+    for (const x of HEDGE_X) { hedge(x - .55, x + .55, -SEG / 2, xrz - 4); hedge(x - .55, x + .55, xrz + 4, SEG / 2); }
+    for (let i = 0; i < HEDGE_X.length - 1; i++) { const a = HEDGE_X[i], b = HEDGE_X[i + 1]; if (a < -49.5 && b > -49.5) continue;   // the road strip has no cross hedges
+      if (Math.random() < .65) { const gate = rnd(a + 4, b - 9), z = -SEG / 2 + .6; hedge(a, gate, z - .55, z + .55); hedge(gate + 5, b, z - .55, z + .55); } }
+    // trees along the hedgerows
+    for (const x of HEDGE_X) for (let z = -SEG / 2 + 5; z < SEG / 2; z += 10) if (Math.random() < .3 && Math.abs(z - xrz) > 7) tree(x + rnd(-.4, .4), z, rnd(2.2, 3.8));
+    // cottages along both sides of the country road, facing it, clear of the cross road
+    let ci = 0; for (let z = -SEG / 2 + 7; z < SEG / 2 - 4; z += 13) { if (Math.abs(z - xrz) < 9) continue; if (Math.random() < .55) cottage(-63 - rnd(0, 3), z, ci++); if (Math.random() < .3) cottage(-37 + rnd(0, 3), z, ci++); }
+    // in each field: a farm, a hamlet, a copse, or open snowy field
+    for (const [cx, hw] of CELLS) { const r = Math.random(), zc = rnd(-SEG / 2 + 16, SEG / 2 - 16), zok = z => Math.abs(z - xrz) > 7;
+      if (r < .22) { for (let i = 0; i < 5; i++) { const z = Math.max(-SEG / 2 + 5, Math.min(SEG / 2 - 5, zc + rnd(-14, 14))); if (zok(z)) g.add(redHouse(cx + rnd(-hw + 6, hw - 6), z)); } }
+      else if (r < .5) { if (zok(zc)) { g.add(redHouse(cx - 3, zc)); g.add(SM(gBox, mBrick, cx + 6, 2.4, zc + 6, 6, 4, 9)); g.add(SM(gRoof, mRoofS, cx + 6, 5.8, zc + 6, 6.2, 2.6, 9.2)); } }
+      else if (r < .72) { for (let i = 0; i < 7; i++) { const z = zc + rnd(-10, 10); if (zok(z)) tree(cx + rnd(-hw + 4, hw - 4), z, rnd(2.4, 4.2)); } } }
+    for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(14, 26); g.add(SM(hillG, mHill, sideX(150, 200), top - r * .55, rnd(-SEG / 2, SEG / 2), r * 1.4, r * .55, r * 1.1)); }
+    g.children.slice(k0).forEach(c => { if (!c.userData.clear && Math.abs(c.position.x + 49.5) > 5) c.userData.clut = true; });   // houses, trees and hills (not the road)
     return g;
   }
   // Long strips (roads, beach, fields) are cut into 15 m pieces so they can follow a bend.
@@ -423,7 +440,7 @@ function build() {
       for (let k = 0; k < n; k++) for (let q = 0; q < w; q++) { const c = m.clone(); c.scale.z = m.scale.z / n; c.scale.x = m.scale.x / w; c.position.z = m.position.z - L / 2 + L / n * (k + .5); c.position.x = m.position.x - W / 2 + W / w * (q + .5); c.userData.strip = true; g.add(c); }
       g.remove(m); } }
   // Each stretch of coast carries its own sea, so the sea follows the bends too.
-  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(), o = makeOpenSea(); o.visible = false; s.add(c, n, o); containers.add(s).add(c).add(n).add(o).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, o, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, open: o, cars: c.userData.cars.slice(), terr: c.userData.terr, carsOn: true }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
+  for (let i = 0; i < NSEG; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(), o = makeOpenSea(); o.visible = false; s.add(c, n, o); containers.add(s).add(c).add(n).add(o).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, o, c.children[0]].forEach(splitLong); n.children.forEach(m => { if ((m.material === mRoad && Math.abs(m.position.x + 49.5) < 1) || Math.abs(m.position.x + 54) < .2) m.userData.rd = true; }); c.children[0].children.forEach(m => { if (m.material === mRoad && Math.abs(m.position.x + 33.5) < 1) m.userData.rd = true; }); s.userData = { coast: c, inland: n, open: o, cars: c.userData.cars.slice(), terr: c.userData.terr, carsOn: true }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
   // drifting clouds
   const clouds = [], mCloud = new THREE.MeshBasicMaterial({ color: 0x4a557f, transparent: true, opacity: .7, fog: true });
   for (let i = 0; i < 18; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), mCloud); s.position.set(k * 3.2 - 6, Math.random() * 1.2, Math.random() * 2); s.scale.y = .5; c.add(s); } c.position.set((Math.random() - .5) * 220, 30 + Math.random() * 18, -Math.random() * 300 + 20); world.add(c); clouds.push(c); }
@@ -650,7 +667,7 @@ function build() {
   const mShoulder = col(0x6d7380, .95), mAsphalt = col(0x22262e, .95), mRwyW = new THREE.MeshBasicMaterial({ color: 0xfff6e0 }), mRwyG = new THREE.MeshBasicMaterial({ color: 0x3dff7a }), mRwyR = new THREE.MeshBasicMaterial({ color: 0xff3030 }),
     mRwyAmb = new THREE.MeshBasicMaterial({ color: 0xffc04a }), mRwyStrobe = new THREE.MeshBasicMaterial({ color: 0xffffff }), mBeacon = new THREE.MeshBasicMaterial({ color: 0xffa000 }),
     mPlough = col(0xf07a12, .6), mBlade = col(0xffd02a, .5, .3), mCab = col(0x2b3240, .4, .2), mTyreP = col(0x1b1d22, .9);
-  const rwyFx = { ploughs: [], beacons: [], rabbit: [], spray: [] };
+  const rwyFx = { ploughs: [], beacons: [], rabbit: [], spray: [], chutes: [] };
   function flatText(txt, w, h) { const c = document.createElement("canvas"); c.width = 256; c.height = 360; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.font = "bold 300px Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 128, 190);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; }
   // a low-poly snow plough (orange truck, yellow blade, flashing amber beacons); one is a snow blower with a spout
@@ -659,13 +676,14 @@ function build() {
     v.add(B(3.6, 1.2, .3, mBlade, 0, .7, -4.2)); [-1, 1].forEach(k => { v.add(B(.2, .2, 1.2, mLead, k * .8, .9, -3.6)); });
     [[-1.2, -1.6], [1.2, -1.6], [-1.2, 1.8], [1.2, 1.8]].forEach(([x, z]) => { const w = CY(.55, .55, .45, mTyreP, x, .55, z, 10); w.rotation.z = Math.PI / 2; v.add(w); });
     [-.6, .6].forEach(x => { const b = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), mBeacon); b.position.set(x, 3.05, -2.1); v.add(b); rwyFx.beacons.push(b); });
-    if (blower) { const sp = CY(.25, .25, 2.2, mPlough, 1.2, 2.4, -3.4, 8); sp.rotation.z = -.9; v.add(sp);
-      for (let i = 0; i < 26; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(.22 + Math.random() * .2, 6, 4), mSnowC); f.userData.ph = Math.random(); v.add(f); rwyFx.spray.push(f); } }
+    if (blower) { const ch = new THREE.Group(); v.add(ch); rwyFx.chutes.push(ch); ch.userData.truck = v;   // the chute and its spray (turned to face away from the runway)
+      const sp = CY(.25, .25, 2.2, mPlough, 1.2, 2.4, -3.4, 8); sp.rotation.z = -.9; ch.add(sp);
+      for (let i = 0; i < 26; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(.22 + Math.random() * .2, 6, 4), mSnowC); f.userData.ph = Math.random(); ch.add(f); rwyFx.spray.push(f); } }
     return v; }
   function airfield() {
     // A proper runway, 26: Santa lines up at the threshold (z = +L/2 - 24) and takes off towards -z.
     const g = new THREE.Group(), L = RWY_L, W = 24, T0 = L / 2, Y = .52;
-    rwyFx.ploughs.length = rwyFx.beacons.length = rwyFx.rabbit.length = 0; rwyFx.spray = [];
+    rwyFx.ploughs.length = rwyFx.beacons.length = rwyFx.rabbit.length = rwyFx.chutes.length = 0; rwyFx.spray = [];
     g.add(B(W, .3, L, mAsphalt, 0, .5, 0));                                                  // asphalt
     [-1, 1].forEach(k => g.add(B(3, .3, L + 40, mShoulder, k * (W / 2 + 1.5), .48, 0)));      // ploughed shoulders
     g.add(B(W, .3, 60, mShoulder, 0, .48, T0 + 30));                                          // the ploughed area behind the threshold
@@ -768,7 +786,23 @@ function build() {
   const PRE = 2800, SEA_FROM = -PRE + 560, SEA_TO = -260, GLIDE_END = SEA_TO - 220, DESC = GLIDE_END - 900;
   const modeAt = d => { if (d < 0 && d > -PRE - 400) return d >= SEA_FROM && d < SEA_TO ? "sea" : "in"; d = ((d % LAP) + LAP) % LAP; return d < COAST_IN || d >= COAST_OUT ? "in" : "coast"; };
   const D2 = u => (u.D || 0) / 2;
-  const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); return o; };
+  // Fade in: anything that appears during the flight fades up from clear over about a second instead of popping in.
+  // Each object gets its own see-through copies of its materials while it fades, then its own materials back.
+  const fades = [];
+  function fadeIn(objs, dur = 1.2) { const map = new Map(), meshes = [];
+    for (const o of objs) o.traverse(m => { if (!m.isMesh || !m.material || Array.isArray(m.material) || m.userData.fadeOrig) return;
+      let c = map.get(m.material); if (!c) { c = m.material.clone(); c.userData.to = m.material.transparent ? m.material.opacity : 1; c.transparent = true; c.opacity = 0; map.set(m.material, c); }
+      m.userData.fadeOrig = m.material; m.material = c; meshes.push(m); });
+    if (meshes.length) fades.push({ meshes, mats: [...map.values()], t: 0, dur }); }
+  function runFades(dt) { for (let i = fades.length - 1; i >= 0; i--) { const f = fades[i]; f.t += dt; const k = Math.min(1, f.t / f.dur);
+      f.mats.forEach(m => { m.opacity = m.userData.to * k * k; });
+      if (k >= 1) { f.meshes.forEach(m => { if (m.userData.fadeOrig) { m.material = m.userData.fadeOrig; m.userData.fadeOrig = null; } }); f.mats.forEach(m => m.dispose()); fades.splice(i, 1); } } }
+  const _bb = new THREE.Box3();
+  function roadBlock(o) { o.updateMatrixWorld(true); let z0 = Infinity, z1 = -Infinity; const wz = o.getWorldPosition(new THREE.Vector3()).z;
+    o.traverse(m => { if (!m.isMesh) return; _bb.setFromObject(m); if (_bb.max.y < 1.2) return; const ox = world.position.x;
+      if (_bb.max.x - ox > -55 && _bb.min.x - ox < -44) { z0 = Math.min(z0, _bb.min.z - wz); z1 = Math.max(z1, _bb.max.z - wz); } });
+    if (z0 < z1) o.userData.road = [z0 - 5, z1 + 5]; }
+  const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); if (o.userData.kind === "lm") roadBlock(o); if (running && !tko) fadeIn([o]); return o; };
   const TL = [
     { at: 0, fn: z => add(stRichards(), 0, 0, z) },
     { at: 330, quiet: [250, 420], fn: z => add(cathedral(), -72, 0, z) },
@@ -822,13 +856,13 @@ function build() {
   function spawnTL() { while (lapS * LAP + TL[li].at - TL[li].ahead <= dist) { const e = TL[li]; e.fn(-(lapS * LAP + e.at - dist)); if (++li >= TL.length) { li = 0; lapS++; } } }
   // High-level wreaths (about 1,800 to 2,600 ft), worth more, sometimes finished with a golden wreath.
   function highSet(z) { const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-11, 11), y0 = rnd(15, 34), dx = rnd(-4, 4), dy = rnd(-1.5, 1.5);
-    for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(14.5, Math.min(37, y0 + dy * i)), z - i * 16); r.userData.high = true; }
-    if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(37, y0 + dy * n)), z - n * 16 - 10); }
+    for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(14.5, Math.min(MAXR - 1.5, y0 + dy * i)), z - i * 16); r.userData.high = true; }
+    if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(MAXR - 1.5, y0 + dy * n)), z - n * 16 - 10); }
   function spawn(lapD) {
     // cruising over the sea: wreaths up at Santa's height
     if (!tut && lapD < SEA_TO - 150) { if (py <= 42) return; const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-10, 10), cap = ceilAt(lapD + SPZ) - 2, y0 = Math.min(cap - 1, py + rnd(-5, 5)), dx = rnd(-4, 4), dy = rnd(-2, 2);
-      for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(40, Math.min(cap, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
-      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.max(40, Math.min(cap - 1, py + rnd(-3, 3))), -SPZ - n * 16 - 12);
+      for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(MAXR - 6, Math.min(ceilAt(lapD + SPZ + i * 16) - 2, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
+      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.max(MAXR - 6, Math.min(ceilAt(lapD + SPZ + n * 16 + 12) - 2, py + rnd(-3, 3))), -SPZ - n * 16 - 12);
       return; }
     const z = -SPZ, r = Math.random(), zone = zoneAt(lapD + SPZ), inl = modeAt(lapD + SPZ) === "in";
     if (zone && TL.some(e => e.calm && e.quiet && e.quiet === zone.quiet)) return;
@@ -872,23 +906,46 @@ function build() {
   // Traffic belongs to the road, not to a stretch of scenery: a car that reaches the end of its stretch carries on into the next
   // one (cars leaving behind the camera rejoin far ahead in the haze), so the road is one continuous road round every bend.
   function carHome(c, sg) { const g = sg.userData.coast.visible ? sg.userData.coast : sg.userData.inland; if (c.parent !== g) g.add(c); c.position.y = g === sg.userData.coast ? .25 : .45; c.visible = sg.userData.carsOn; }
+  // Where a landmark stands across the road, the road stops short of it (both sides) and the traffic turns round there,
+  // swinging across into the other lane, instead of driving through the building.
+  let closures = [];
+  function roadClose() {
+    closures = things.filter(o => o.userData.road && o.parent).map(o => [o.position.z + o.userData.road[0], o.position.z + o.userData.road[1]]);
+    const shut = z => closures.some(([a, b]) => z > a && z < b);
+    for (const s of segs) { const far = !!s.userData.far;
+      s.userData.inland.children.forEach(m => { if (m.userData.rd) m.visible = !shut(s.position.z + m.position.z) && !(m.userData.det && far); });
+      s.userData.coast.children[0].children.forEach(m => { if (m.userData.rd) m.visible = !shut(s.position.z + m.position.z); }); }
+  }
+  function uTurn(c) { const u = c.userData; if (u.turn) return; const east = u.v < 0;
+    u.turn = { t: 0, x0: c.position.x, x1: east ? LANE_W : LANE_E, r0: c.rotation.y, r1: c.rotation.y + Math.PI, v: east ? 15 : -12 }; }
   function traffic(dt) {
     for (const s of segs) for (const c of s.userData.cars.slice()) {
-      c.position.z += c.userData.v * dt; if (Math.abs(c.position.z) <= SEG / 2) continue;
+      const u = c.userData;
+      if (u.turn) { const T = u.turn; T.t = Math.min(1, T.t + dt / 1.6); const e = T.t * T.t * (3 - 2 * T.t);
+        c.position.x = T.x0 + (T.x1 - T.x0) * e; c.rotation.y = T.r0 + (T.r1 - T.r0) * e; c.position.z += Math.sin(T.t * Math.PI) * (u.v < 0 ? -2.5 : 2.5) * dt;
+        if (T.t >= 1) { u.v = T.v; c.rotation.y = T.r1 % (Math.PI * 2); u.turn = null; } continue; }
+      const nz = s.position.z + c.position.z + u.v * dt * 8;   // look a little ahead
+      const blk = closures.find(([a, b]) => nz > a && nz < b);
+      if (blk) { const wz = s.position.z + c.position.z; if (wz > blk[0] && wz < blk[1]) c.position.z = (u.v < 0 ? blk[1] + 1 : blk[0] - 1) - s.position.z;   // already inside (it appeared there): put it outside
+        uTurn(c); continue; }
+      c.position.z += u.v * dt; if (Math.abs(c.position.z) <= SEG / 2) continue;
       let wz = s.position.z + c.position.z, t = segs.find(q => Math.abs(wz - q.position.z) <= SEG / 2);
-      if (!t) { wz += wz > s.position.z ? -SEG * 4 : SEG * 4; t = segs.find(q => Math.abs(wz - q.position.z) <= SEG / 2); }
+      if (!t) { wz += wz > s.position.z ? -SEG * NSEG : SEG * NSEG; t = segs.find(q => Math.abs(wz - q.position.z) <= SEG / 2); }
       if (!t) continue; s.userData.cars.splice(s.userData.cars.indexOf(c), 1); t.userData.cars.push(c); c.position.z = wz - t.position.z; carHome(c, t);
     }
   }
   // Scenery is cleared round the landmarks so nothing is buried in hills, houses or trees.
   const LMX = [[0, 1], [330, 1], [1150, 1], [2500, 1], [2850, 1], [5120, 1], [6820, 1], [VIA, 2]];   // 1: clear the left side; 2: both sides
+  function applyVis(sg, fade) { const far = !!sg.userData.far, terr = sg.userData.terr, shown = [],
+      f = c => { const u = c.userData; if (u.v !== undefined || u.rd || terr.indexOf(c) >= 0) return; const v = !u.hideF && !u.hideL && !(u.det && far); if (v && !c.visible && fade) shown.push(c); c.visible = v; };
+    sg.userData.inland.children.forEach(f); sg.userData.coast.children[0].children.forEach(f); if (shown.length) fadeIn(shown, 1.4); }
   function setMode(sg) { const d = lapD - sg.position.z, md = modeAt(d), inl = md === "in"; sg.userData.open.visible = md === "sea"; if (md === "sea") { sg.userData.coast.visible = sg.userData.inland.visible = false; return; }
     // at Christmas Village Airfield the runway stays clear: no hedges or cross roads across it
-    const field = d > -PRE - 170 && d < -PRE + RWY_L + 40; sg.userData.inland.children.forEach(c => { if (c.userData.clear) c.visible = !field; });
+    const field = d > -PRE - 170 && d < -PRE + RWY_L + 40; sg.userData.inland.children.forEach(c => { if (c.userData.clear) c.userData.hideF = field; });
     const m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
     sg.userData.coast.visible = !inl; sg.userData.inland.visible = inl; sg.userData.terr.forEach(t => { t.visible = !open; });
-    const lm = d < -100 ? null : LMX.find(([a]) => Math.abs(m - a) < SEG / 2 + 90), clr = c => { if (c.userData.clut) c.visible = !(lm && (lm[1] === 2 || c.position.x < 0)); };
-    sg.userData.inland.children.forEach(clr); sg.userData.coast.children[0].children.forEach(clr);
+    const lm = d < -100 ? null : LMX.find(([a]) => Math.abs(m - a) < SEG / 2 + 90), clr = c => { if (c.userData.clut) c.userData.hideL = !!(lm && (lm[1] === 2 || c.position.x < 0)); };
+    sg.userData.inland.children.forEach(clr); sg.userData.coast.children[0].children.forEach(clr); applyVis(sg);
     sg.userData.carsOn = d >= SEA_TO;   // no traffic at Christmas Village: the cars start on the Sussex roads
     sg.userData.cars.forEach(c => carHome(c, sg)); }
   const keys = {};
@@ -1071,8 +1128,9 @@ function build() {
     }
     const mv = run ? speed : running ? Math.max(0, speed - dt * 40) : 0;
     boEl.style.width = Math.round(boost * 100) + "%";
-    segs.forEach(s => { s.position.z += mv * dt; if (s.position.z > 40 + SEG) { s.position.z -= SEG * 4; setMode(s); } });
-    traffic(dt);
+    segs.forEach(s => { s.position.z += mv * dt; if (s.position.z > 40 + SEG) { s.position.z -= SEG * NSEG; setMode(s); }
+      const far = s.position.z < -DET_NEAR; if (far !== s.userData.far) { s.userData.far = far; applyVis(s, true); } });   // detail fades in as a stretch comes closer
+    roadClose(); traffic(dt);
     { const hi = running && !tut && py * 120 > 12000; jetG.visible = hi; const far = py > 80 ? 860 : 260; if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); }
       if (hi) jets.forEach(j => { const u = j.userData; if (u.v === undefined) jetPlace(j, true); j.position.x += Math.cos(j.rotation.y) * u.v * dt; j.position.z -= Math.sin(j.rotation.y) * u.v * dt; j.position.z += mv * dt * .12; j.position.y = JETY;
         u.lights.forEach(l => { l.visible = Math.floor(t * 1.6 + j.id) % 2 === 0; }); if (Math.abs(j.position.x) > 540 || j.position.z > -420) jetPlace(j, false); }); }
@@ -1099,13 +1157,16 @@ function build() {
       rwyFx.beacons.forEach((b, i) => { b.visible = Math.floor(t * 4 + i) % 2 === 0; });
       const r = Math.floor(t * 18) % (rwyFx.rabbit.length + 4); rwyFx.rabbit.forEach((l, i) => { l.visible = rwyFx.rabbit.length - 1 - i === r; });
       rwyFx.ploughs.forEach(v => { const u = v.userData; v.position.z -= u.dir * dt * 4; if (Math.abs(v.position.z - u.z0) > 70) { u.dir = -u.dir; v.rotation.y = u.dir > 0 ? 0 : Math.PI; } });
+      rwyFx.chutes.forEach(ch => { const u = ch.userData.truck.userData; ch.scale.x = u.k * (u.dir > 0 ? 1 : -1); });   // local +x points outward, whichever way the truck faces
       rwyFx.spray.forEach(f => { const ph = (f.userData.ph + t * .7) % 1; f.position.set(1.8 + ph * 9, 3.2 + ph * 5 - ph * ph * 9, -3.6 - ph * 2); f.scale.setScalar(1 - ph * .5); });
     }
+    snow.visible = tut ? false : lapD >= SEA_TO - 40;   // the snowfall begins as Santa reaches the Sussex coast
+    runFades(dt);
     radEl.style.display = running ? "block" : "none"; if (running) drawRadar(dt);
     flirOn = null; if (running && !tko) { let best = 261; for (const o of things) { if (o.userData.kind !== "cap") continue; const lz = -o.position.z; if (lz > 6 && lz < best) { best = lz; flirOn = o; } } }
     flirEl.style.display = flirOn ? "block" : "none"; if (flirOn) flirEl.querySelector(".fr").textContent = "RNG " + Math.round(-flirOn.position.z) + " M";
     skyG.position.y = Math.max(0, py - 12);   // the sky, moon and stars stay above Santa however high he flies
-    scene.fog.far = 165 + Math.max(0, py - 30) * .8; scene.fog.near = 50 + Math.max(0, py - 30) * .3;
+    scene.fog.far = 250 + Math.max(0, py - 30) * .8; scene.fog.near = 70 + Math.max(0, py - 30) * .3;
     { const overSea = !tut && lapD > SEA_FROM - 60 && lapD < SEA_TO - 40; if (base.material !== (overSea ? sea.material : mLand)) base.material = overSea ? sea.material : mLand; }   // open water to the horizon over the sea if (cam.far < scene.fog.far + 20) { cam.far = scene.fog.far + 20; cam.updateProjectionMatrix(); }
     head.rotation.y = Math.sin(t * .9) * .12; head.rotation.x = Math.sin(t * 1.3) * .06;
     // Flying gallop, all four legs in one stride cycle: the front legs reach forward while the hind legs stretch back
