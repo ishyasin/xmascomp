@@ -18,7 +18,7 @@ const CSS = `#cfRoot body{padding-left:max(16px,env(safe-area-inset-left,0px));p
 #cfRoot .loc{position:absolute;left:14px;top:58px;font-weight:700;font-size:12.5px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);pointer-events:none;max-width:40%}
 #cfRoot .banner{position:absolute;left:50%;top:24%;transform:translate(-50%,-8px);opacity:0;transition:opacity .35s,transform .35s;background:rgba(10,24,60,.74);border:1px solid rgba(255,255,255,.35);padding:8px 18px;border-radius:999px;font-weight:800;font-size:clamp(14px,2.6vw,19px);color:#fff;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 #cfRoot .banner.on{opacity:1;transform:translate(-50%,0)}
-#cfRoot .ahi{position:absolute;right:14px;bottom:12px;width:min(118px,20vw);pointer-events:none;z-index:3;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+#cfRoot .ahi{position:absolute;right:14px;bottom:12px;width:min(118px,20vw);pointer-events:none;z-index:3;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45));border-radius:14px}.ahi.flash{animation:ahiF .6s ease-in-out 3}@keyframes ahiF{0%,100%{box-shadow:0 0 0 0 rgba(255,214,107,0);transform:scale(1)}50%{box-shadow:0 0 0 5px rgba(255,214,107,.95),0 0 28px 8px rgba(255,214,107,.7);transform:scale(1.08)}}
 #cfRoot .ahi svg{display:block;width:100%;height:auto}
 #cfRoot .ahi .ahn{font:700 6px system-ui,sans-serif;fill:#fff}
 #cfRoot .ahr{display:flex;justify-content:space-between;gap:6px;margin-top:3px;font:800 10.5px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}
@@ -169,6 +169,22 @@ function build() {
   const scene = new THREE.Scene();
   // world = everything on the ground; it swings round during a turn. skyG = sky, moon and stars; they keep the new heading after a turn.
   const world = new THREE.Group(), skyG = new THREE.Group(); scene.add(world, skyG);
+  const JETY = 33000 / 120;   // 33,000 ft (120 ft per unit)
+  // Airliners cruising at 33,000 ft with contrails: seen overhead once Santa climbs above 12,000 ft over the sea.
+  const jetG = new THREE.Group(); jetG.visible = false; scene.add(jetG); const jets = [];
+  { const mF = new THREE.MeshBasicMaterial({ color: 0xe9eef5, fog: false }), mW = new THREE.MeshBasicMaterial({ color: 0xb9c3d1, fog: false }), mT = new THREE.MeshBasicMaterial({ color: 0x1d4fa0, fog: false }),
+      mC = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, fog: false, depthWrite: false }), mR = new THREE.MeshBasicMaterial({ color: 0xff3b3b, fog: false }), mG = new THREE.MeshBasicMaterial({ color: 0x3bff7a, fog: false });
+    const bx = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
+    for (let i = 0; i < 3; i++) { const j = new THREE.Group(), a = new THREE.Group(); j.add(a);
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 16, 10), mF); f.rotation.z = Math.PI / 2; a.add(f);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(.9, 10, 8), mF); nose.position.x = 8; nose.scale.x = 1.8; a.add(nose);
+      a.add(bx(4, .25, 17, mW, .5, -.3, 0)); a.add(bx(2.2, 3.2, .3, mT, -7, 1.8, 0)); a.add(bx(1.6, .2, 6, mW, -7, .4, 0));
+      [-3.5, 3.5].forEach(z => { const e = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 2.4, 8), mW); e.rotation.z = Math.PI / 2; e.position.set(1.5, -.9, z); a.add(e);
+        const c = bx(140, .7, .7, mC, -72, -.9, z); a.add(c); });   // two contrails streaming back from the engines
+      const l1 = bx(.4, .4, .4, mR, .5, -.3, -8.6), l2 = bx(.4, .4, .4, mG, .5, -.3, 8.6); a.add(l1, l2); j.userData = { lights: [l1, l2] };
+      jetG.add(j); jets.push(j); } }
+  function jetPlace(j, first) { const dir = Math.random() < .5 ? 1 : -1; j.userData.dir = dir; j.userData.v = rnd(34, 46);
+    j.position.set(first ? rnd(-380, 380) : -dir * 520, JETY, rnd(-700, -540)); j.scale.setScalar(2.2); j.rotation.y = dir > 0 ? rnd(-.35, .35) : Math.PI + rnd(-.35, .35); }
   const FOG = 0x26305e;
   const skyC = document.createElement("canvas"); skyC.width = 4; skyC.height = 256; const sx = skyC.getContext("2d");
   const gr = sx.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#050a1f"); gr.addColorStop(.3, "#101a42"); gr.addColorStop(.45, "#2b3570"); gr.addColorStop(.5, "#26305e"); gr.addColorStop(1, "#26305e");
@@ -397,7 +413,7 @@ function build() {
     for (let i = 0; i < 16; i++) { const x = sideX(20, 170), z = rnd(-SEG / 2, SEG / 2), k = rnd(2.2, 4.2);
       g.add(SM(gBox, mTrunk, x, 1, z, .5, 1.2, .5)); g.add(SM(gCone, mPine, x, 1.5 + k, z, k * .55, k * 2, k * .55)); g.add(SM(gCone, mSnowC, x, 1.5 + k * 1.75, z, k * .3, k * .7, k * .3)); }
     for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(14, 26); g.add(SM(hillG, mHill, sideX(95, 170), top - r * .55, rnd(-SEG / 2, SEG / 2), r * 1.4, r * .55, r * 1.1)); }
-    g.children.slice(k0).forEach(c => { if (Math.abs(c.position.x + 49.5) > 5) c.userData.clut = true; });   // houses, trees, villages and hills (not the road)
+    g.children.slice(k0).forEach(c => { if (!c.userData.clear && Math.abs(c.position.x + 49.5) > 5) c.userData.clut = true; });   // houses, trees, villages and hills (not the road)
     return g;
   }
   // Long strips (roads, beach, fields) are cut into 15 m pieces so they can follow a bend.
@@ -755,8 +771,8 @@ function build() {
   // ---------- Spawning ----------
   const BX = 16, BYMIN = 1.6, BYMAX = 40;   // ceiling about 4,800 ft
   // Ceilings: up to about 12,600 ft over the village and the sea (cruise at 12,000 ft), then a 4,500 ft maximum from the coast on.
-  const CRUISE = 100, MAXR = 37.5;   // 12,000 ft and 4,500 ft (120 ft per unit)
-  const ceil = () => tut ? BYMAX : lapD < SEA_TO ? 105 : MAXR;
+  const CRUISE = 100, MAXR = 37.5, MAXH = 20000 / 120;   // 12,000 ft, 4,500 ft, 20,000 ft max, airliners at 33,000 ft (120 ft per unit)
+  const ceil = () => tut ? BYMAX : lapD < SEA_TO ? MAXH : MAXR;
   let lapOff = 0, li = 0, lapS = 0, pi = 0, lapNo = 1;
   const zoneAt = P => { P = ((P % LAP) + LAP) % LAP; return TL.find(e => e.quiet && P >= e.quiet[0] && P <= e.quiet[1]); };
   // landmarks come in on an absolute schedule so the next lap's St Richard's is already in place when a lap ends
@@ -767,9 +783,9 @@ function build() {
     if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(37, y0 + dy * n)), z - n * 16 - 10); }
   function spawn(lapD) {
     // cruising over the sea: wreaths up at Santa's height
-    if (!tut && lapD < SEA_TO - 150 && py > 42) { const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-10, 10), y0 = Math.min(103, py + rnd(-5, 5)), dx = rnd(-4, 4), dy = rnd(-2, 2);
-      for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(40, Math.min(104, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
-      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.min(103, py + rnd(-3, 3)), -SPZ - n * 16 - 12);
+    if (!tut && lapD < SEA_TO - 150) { if (py <= 42) return; const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-10, 10), y0 = Math.min(MAXH - 3, py + rnd(-5, 5)), dx = rnd(-4, 4), dy = rnd(-2, 2);
+      for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(40, Math.min(MAXH - 2, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
+      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.min(MAXH - 3, py + rnd(-3, 3)), -SPZ - n * 16 - 12);
       return; }
     const z = -SPZ, r = Math.random(), zone = zoneAt(lapD + SPZ), inl = modeAt(lapD + SPZ) === "in";
     if (zone && TL.some(e => e.calm && e.quiet && e.quiet === zone.quiet)) return;
@@ -796,7 +812,9 @@ function build() {
   try { best = +localStorage.getItem("cfbest") || 0; } catch (e) {}
   bestEl.textContent = "Best " + best;
   const heartsTxt = () => { hpEl.textContent = "\u2665".repeat(Math.max(0, hearts)) + "\u2661".repeat(Math.max(0, 3 - hearts)); };
-  function showBanner(txt) { bnEl.textContent = txt; bnEl.classList.add("on"); clearTimeout(bt); bt = setTimeout(() => bnEl.classList.remove("on"), 3000); }
+  const ahiEl = root.querySelector(".ahi"); let lvAPrev = 0, vInstr = "";
+  function altFlash() { ahiEl.classList.remove("flash"); void ahiEl.offsetWidth; ahiEl.classList.add("flash"); }
+  function showBanner(txt) { if (/climb|descend|\bdown to\b/i.test(txt) && !/\+\d/.test(txt)) altFlash(); bnEl.textContent = txt; bnEl.classList.add("on"); clearTimeout(bt); bt = setTimeout(() => bnEl.classList.remove("on"), 3000); }
   // A proper turn: the whole landscape swings 90° round as Santa banks hard and the camera leans into it, then a snow cloud
   // carries him onto the new heading. Things close by are cleared first so nothing can be hit while the view swings.
   function startTurn() { return;
@@ -992,6 +1010,7 @@ function build() {
       // landing guidance
       if (appr && !ldg) { const p = appr.p, cx = appr.o.position.x + (p.x0 + p.x1) / 2, ex = cx - px, ey = p.y + 1.4 - py;
         const arr = [ex < -1.5 ? "\u2190 LEFT" : ex > 1.5 ? "RIGHT \u2192" : "", ey < -.8 ? "DESCEND: \u2191/W" : ey > 1.6 ? "CLIMB: \u2193/S" : ""].filter(Boolean).join(" \u00b7 ");
+        { const vi = ey < -.8 ? "d" : ey > 1.6 ? "c" : ""; if (vi && vi !== vInstr) altFlash(); vInstr = vi; }
         landEl.innerHTML = "LAND ON " + esc(p.name).toUpperCase() + "<em>" + (arr || "\u2713") + "</em>"; landEl.style.display = "block"; }
       else if (ldg) { landEl.innerHTML = ldg.stage === "lift" ? "TAKE OFF" : "TOUCHDOWN"; landEl.style.display = "block"; }
       else landEl.style.display = "none";
@@ -1000,11 +1019,15 @@ function build() {
     boEl.style.width = Math.round(boost * 100) + "%";
     segs.forEach(s => { s.position.z += mv * dt; if (s.position.z > 40 + SEG) { s.position.z -= SEG * 4; setMode(s); } });
     traffic(dt);
+    { const hi = running && !tut && py * 120 > 12000; jetG.visible = hi; const far = py > 80 ? 860 : 260; if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); }
+      if (hi) jets.forEach(j => { const u = j.userData; if (u.v === undefined) jetPlace(j, true); j.position.x += Math.cos(j.rotation.y) * u.v * dt; j.position.z -= Math.sin(j.rotation.y) * u.v * dt; j.position.z += mv * dt * .12; j.position.y = JETY;
+        u.lights.forEach(l => { l.visible = Math.floor(t * 1.6 + j.id) % 2 === 0; }); if (Math.abs(j.position.x) > 540 || j.position.z > -420) jetPlace(j, false); }); }
     clouds.forEach(c => { c.position.z += mv * dt * .5; if (c.position.z > 40) { c.position.z = -280; c.position.x = (Math.random() - .5) * 220; } });
     seaT.offset.y += mv * dt / 11.25;
     // player
     px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0 || tko), pre = !tut && lapD < SEA_TO;
     const lvA = quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : (!tut && lapD >= DESC && py > MAXR + .3) ? 4 : (pre && cruise === 0 && lapD < DESC) ? 3 : 0;
+    if ((lvA === 3 || lvA === 4) && lvA !== lvAPrev && running) altFlash(); lvAPrev = lvA;
     gpws(dt, !quietW && terrainAhead(), lvA, running && alive);
     const vx = (tx - px), vy = (ty - py);
     player.position.set(px, py + (ldg || !running ? 0 : Math.sin(t * 3) * .12), 0);
