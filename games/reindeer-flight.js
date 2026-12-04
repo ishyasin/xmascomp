@@ -725,7 +725,9 @@ function build() {
   }
   function unbend() { for (let i = bent.length - 5; i >= 0; i -= 5) { const o = bent[i]; o.position.x = bent[i + 1]; o.position.z = bent[i + 2]; o.rotation.y = bent[i + 3]; o.scale.z = bent[i + 4]; } bent.length = 0; }
   // Before the first lap: Christmas Village (land), then open sea, then landfall on the Sussex coast near Chichester.
-  const PRE = 2000, SEA_FROM = -PRE + 360, SEA_TO = -260, DESC = SEA_TO - 450;   // DESC: where the descent to 4,500 ft starts
+  // A longer sea crossing, and a long gentle glide down to 4,500 ft that is finished well out to sea (GLIDE_END), so Santa is
+  // low before any land comes into view. DESC: where the glide starts.
+  const PRE = 2800, SEA_FROM = -PRE + 360, SEA_TO = -260, GLIDE_END = SEA_TO - 220, DESC = GLIDE_END - 900;
   const modeAt = d => { if (d < 0 && d > -PRE - 400) return d >= SEA_FROM && d < SEA_TO ? "sea" : "in"; d = ((d % LAP) + LAP) % LAP; return d < COAST_IN || d >= COAST_OUT ? "in" : "coast"; };
   const D2 = u => (u.D || 0) / 2;
   const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); return o; };
@@ -772,7 +774,10 @@ function build() {
   const BX = 16, BYMIN = 1.6, BYMAX = 40;   // ceiling about 4,800 ft
   // Ceilings: up to about 12,600 ft over the village and the sea (cruise at 12,000 ft), then a 4,500 ft maximum from the coast on.
   const CRUISE = 100, MAXR = 37.5, MAXH = 20000 / 120;   // 12,000 ft, 4,500 ft, 20,000 ft max, airliners at 33,000 ft (120 ft per unit)
-  const ceil = () => tut ? BYMAX : lapD < SEA_TO ? MAXH : MAXR;
+  // The ceiling over the sea: 20,000 ft, then a gentle straight glide slope from DESC down to 4,500 ft at GLIDE_END.
+  // Above the slope Santa is eased down along it (never dropped), so the descent is always gentle.
+  const ceilAt = d => d < DESC ? MAXH : d < GLIDE_END ? MAXH + (MAXR - MAXH) * (d - DESC) / (GLIDE_END - DESC) : MAXR;
+  const ceil = () => tut ? BYMAX : ceilAt(lapD);
   let lapOff = 0, li = 0, lapS = 0, pi = 0, lapNo = 1;
   const zoneAt = P => { P = ((P % LAP) + LAP) % LAP; return TL.find(e => e.quiet && P >= e.quiet[0] && P <= e.quiet[1]); };
   // landmarks come in on an absolute schedule so the next lap's St Richard's is already in place when a lap ends
@@ -783,9 +788,9 @@ function build() {
     if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(37, y0 + dy * n)), z - n * 16 - 10); }
   function spawn(lapD) {
     // cruising over the sea: wreaths up at Santa's height
-    if (!tut && lapD < SEA_TO - 150) { if (py <= 42) return; const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-10, 10), y0 = Math.min(MAXH - 3, py + rnd(-5, 5)), dx = rnd(-4, 4), dy = rnd(-2, 2);
-      for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(40, Math.min(MAXH - 2, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
-      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.min(MAXH - 3, py + rnd(-3, 3)), -SPZ - n * 16 - 12);
+    if (!tut && lapD < SEA_TO - 150) { if (py <= 42) return; const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-10, 10), cap = ceilAt(lapD + SPZ) - 2, y0 = Math.min(cap - 1, py + rnd(-5, 5)), dx = rnd(-4, 4), dy = rnd(-2, 2);
+      for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(40, Math.min(cap, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
+      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.max(40, Math.min(cap - 1, py + rnd(-3, 3))), -SPZ - n * 16 - 12);
       return; }
     const z = -SPZ, r = Math.random(), zone = zoneAt(lapD + SPZ), inl = modeAt(lapD + SPZ) === "in";
     if (zone && TL.some(e => e.calm && e.quiet && e.quiet === zone.quiet)) return;
@@ -821,7 +826,7 @@ function build() {
     for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
   // Takeoff from the village runway (real flight only): scripted, no steering until airborne.
   let tko = null, ppi = 0, cruise = 0;   // cruise: 0 climbing to 12,000 ft, 1 reached, 2 descent done
-  const PREP = [[SEA_FROM - 20, "Out over the sea"], [SEA_FROM + 500, "Keep going: Sussex is ahead"], [DESC, "Coast ahead: descend to 4,500 ft"], [SEA_TO - 40, "Land ahoy! The Sussex coast"], [-120, "Chichester ahead"]];
+  const PREP = [[SEA_FROM - 20, "Out over the sea"], [SEA_FROM + 500, "Keep going: Sussex is ahead"], [DESC, "Sussex ahead: begin a gentle descent to 4,500 ft"], [SEA_TO - 40, "Land ahoy! The Sussex coast"], [-120, "Chichester ahead"]];
   function reset() { tko = null; turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
@@ -972,7 +977,8 @@ function build() {
     if (run) {
       const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ky = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);   // like a plane joystick: down/S climbs, up/W dives
       if ((kx || ky) && !ldg && !tko) { tx = Math.max(-BX, Math.min(BX, tx + kx * dt * 20)); ty = Math.max(BYMIN, Math.min(ceil(), ty + ky * dt * 11)); }
-      if (ty > ceil()) ty = Math.max(ceil(), ty - dt * 9);   // over the coast while still too high: brought down to 4,500 ft
+      if (ty > ceil()) ty = Math.max(ceil(), ty - dt * 4);   // above the glide slope: eased gently down onto it
+      if (!tut && lapD >= DESC && lapD < GLIDE_END && ty > ceil() - .1) ty = ceil();   // on the slope: ride it down (the slope itself is gentle)
       let target = 30 + Math.min(22, Math.max(0, dist) / 60);
       if (tko) {
         // hold on the runway, "Cleared for takeoff", roll and speed up, lift off and climb, then hand over control
@@ -1026,7 +1032,7 @@ function build() {
     seaT.offset.y += mv * dt / 11.25;
     // player
     px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0 || tko), pre = !tut && lapD < SEA_TO;
-    const lvA = quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : (!tut && lapD >= DESC && py > MAXR + .3) ? 4 : (pre && cruise === 0 && lapD < DESC) ? 3 : 0;
+    const lvA = quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : (!tut && lapD >= DESC && py > ceil() + 3) ? 4 : (pre && cruise === 0 && lapD < DESC) ? 3 : 0;
     if ((lvA === 3 || lvA === 4) && lvA !== lvAPrev && running) altFlash(); lvAPrev = lvA;
     gpws(dt, !quietW && terrainAhead(), lvA, running && alive);
     const vx = (tx - px), vy = (ty - py);

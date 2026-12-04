@@ -32,18 +32,22 @@
   const panel = $("panel");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GAME = {
-    flight: { file: "games/reindeer-flight.js?v=2026-12-04-jets", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
+    flight: { file: "games/reindeer-flight.js?v=2026-12-04-glide", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland over the Royal Pavilion (climb over it for a bonus) to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Gift tags come along the belt.", "Press ← for Chichester & West, ↓ for Worthing & Coast, → for Horsham & North (or tap the sacks).", "Three wrong sacks ends a game.", "Play as many times as you like. Your best game counts."] },
     quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app, and questions can’t be copied.", "A short practice comes first (it doesn’t count, and your clock doesn’t start until the real quiz)."] }
   };
 
-  let R = XQ.run.get(), ev = null, timerId = null, watchId = null, pollId = null, deadline = 0, ending = false;
+  // Admin test (play.html?test=quiz inside the admin panel): exactly the live quiz screens, but questions come from the
+  // admin panel and answers are scored here in the browser with the server's sums. Nothing is saved.
+  const TEST = new URLSearchParams(location.search).get("test") === "quiz" && window.parent !== window ? (() => { try { return window.parent.__xmasQuizTest || null; } catch (e) { return null; } })() : null;
+  if (TEST) XQ.rpc = testRpc();
+  let R = TEST ? { step: 0, id: "test", token: "test", name: "Admin test" } : XQ.run.get(), ev = null, timerId = null, watchId = null, pollId = null, deadline = 0, ending = false;
   if (!R || !R.id) { location.replace("index.html"); return; }
   R.best = R.best || {};
   $("who").textContent = R.name || "";
-  const save = () => XQ.run.set(R);
+  const save = () => { if (!TEST) XQ.run.set(R); };
   const auth = () => ({ p_run: R.id, p_token: R.token });
 
   // ---- Helpers to build panels safely (no user text through innerHTML) ----
@@ -428,7 +432,7 @@
       el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, "Questions answered"), el("strong", {}, String(R.quizDone || 0)))),
       el("p", { class: "note" }, "Your quiz score is on your results at the end."),
       R.quizTyped ? el("p", { class: "note" }, "Plus " + R.quizTyped + " picture answer" + (R.quizTyped === 1 ? "" : "s") + ", marked after the competition closes. Any points will be added to your total then.") : "",
-      el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
+      TEST ? testSummary() : el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
   }
 
   // ---- Results: always the server's numbers ----
@@ -451,8 +455,59 @@
     if (shown) XQ.loadBoard(table, null, [], R.name);
   }
 
+  // ---- Admin test: a stand-in for the quiz functions on the server, using the same rules and sums ----
+  function testRpc() {
+    const qs = TEST.questions, served = {}, log = TEST.log = []; let ends = 0, at = 0;
+    const tilesShown = (secs, lim) => Math.min(20, 1 + Math.floor(19 * Math.max(0, secs) / lim));
+    const imgPts = (pts, shown) => Math.max(Math.ceil(pts * .1), Math.round(pts * (20 - shown) / 19));
+    const spdPts = (pts, secs, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, secs - 2) / Math.max(1, lim - 2)))));
+    const norm = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const age = q => (Date.now() - served[q.id].at) / 1000;
+    const record = (q, row) => { served[q.id].done = true; log.push(Object.assign({ q }, row)); };
+    const api = {
+      start_round() { if (!ends) ends = Date.now() + TEST.roundSeconds * 1000; return [{ ends_at: new Date(ends).toISOString(), server_now: new Date().toISOString() }]; },
+      next_question() {
+        if (Date.now() > ends) throw new Error("Time is up for this round.");
+        while (at < qs.length) { const q = qs[at], sv = served[q.id];
+          if (!sv) { const perm = q.kind === "image" ? [] : q.options.map((_, i) => i).sort(() => Math.random() - .5);
+            const order = Array.from({ length: 20 }, (_, i) => i).sort(() => Math.random() - .5);
+            served[q.id] = { at: Date.now(), perm, order, tiles: null }; break; }
+          if (!sv.done && age(q) <= q.time_limit + 2) break;
+          if (!sv.done) record(q, { timedOut: true, pts: 0 });
+          at++; }
+        if (at >= qs.length) return [];
+        const q = qs[at], sv = served[q.id];
+        return [{ id: q.id, kind: q.kind, question: q.question, points: q.points, number: at + 1, total: qs.length, time_limit: q.time_limit,
+          seconds_left: Math.max(0, q.time_limit - age(q)), options: sv.perm.map((k, i) => ({ i, text: q.options[k] })) }];
+      },
+      submit_quiz_answer(a) { const q = qs.find(x => x.id === a.p_question), sv = served[q.id]; if (sv.done) return [{ timed_out: false }];
+        const secs = age(q), tout = secs > q.time_limit + 2 || a.p_choice == null, ch = tout ? null : sv.perm[a.p_choice], ok = ch === q.correct_index;
+        record(q, { choice: ch == null ? null : q.options[ch], ok, pts: ok ? spdPts(q.points, secs, q.time_limit) : 0, secs, timedOut: tout }); at++; return [{ timed_out: tout }]; },
+      submit_quiz_text(a) { const q = qs.find(x => x.id === a.p_question), sv = served[q.id]; if (sv.done) return [{ timed_out: false, potential: 0 }];
+        const secs = age(q), tout = secs > q.time_limit + 2, pot = imgPts(q.points, tilesShown(secs, q.time_limit)), match = !tout && !!norm(a.p_text) && norm(a.p_text) === norm(q.answer);
+        record(q, { typed: a.p_text, ok: match, pending: !match && !tout, pts: match ? pot : 0, potential: pot, secs, timedOut: tout }); at++; return [{ timed_out: tout, potential: pot }]; },
+      async quiz_tiles(a) { const q = qs.find(x => x.id === a.p_question), sv = served[q.id];
+        if (!sv.tiles) { try { sv.tiles = await TEST.tiles(q.id) || []; } catch (e) { sv.tiles = []; } }
+        const n = sv.done ? 20 : tilesShown(age(q), q.time_limit), show = sv.order.slice(0, n);
+        return sv.tiles.filter(t => show.indexOf(t.idx) >= 0 && (a.p_have || []).indexOf(t.idx) < 0); },
+      end_round() { return []; }
+    };
+    return async (name, args) => { const f = api[name]; if (!f) return []; return f(args || {}); };
+  }
+  function testSummary() {
+    const log = TEST.log || [], tot = log.reduce((n, r) => n + (r.pts || 0), 0);
+    const rows = log.map(r => el("tr", {}, el("td", {}, r.q.question || "Picture"), el("td", {}, r.timedOut ? "Time ran out" : r.typed != null ? "“" + r.typed + "”" : r.choice || "—"),
+      el("td", {}, r.q.kind === "image" ? (r.q.answer || "") : r.q.options[r.q.correct_index]),
+      el("td", { class: "num" }, r.timedOut ? "0" : r.pending ? "up to " + r.potential + " if you accept it" : String(r.pts)), el("td", { class: "num" }, r.secs != null ? r.secs.toFixed(1) + "s" : "")));
+    return el("div", { class: "testsum" }, el("h2", {}, "Admin check (players don’t see this)"),
+      el("p", { class: "note" }, "What the server would have scored: " + tot + " points. Typed picture answers that exactly match your answer are counted here; anything else is accepted or rejected in Picture answers."),
+      el("div", { class: "board" }, el("table", { class: "compact" }, el("thead", {}, el("tr", {}, el("th", {}, "Question"), el("th", {}, "Your answer"), el("th", {}, "Right answer"), el("th", { class: "num" }, "Points"), el("th", { class: "num" }, "Time"))), el("tbody", {}, rows))),
+      el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => TEST.close() }, "Close test"), el("button", { class: "btn ghost", type: "button", onclick: () => TEST.again() }, "Test again")));
+  }
+
   // ---- Start ----
   (async function init() {
+    if (TEST) { ev = { rounds: ["quiz"], roundSeconds: TEST.roundSeconds }; $("who").textContent = "Admin test · nothing is saved"; if (!TEST.questions.length) return render(el("h1", {}, "The Christmas Quiz"), el("p", {}, "No questions are in the quiz yet. Add some in the Quiz questions tab."), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => TEST.close() }, "Close test"))); return intro(); }
     try { ev = await XQ.getEvent(); } catch (e) { return errorPanel(e.message); }
     R.step = R.step || 0;
     if (R.finished || R.step >= ev.rounds.length) return finish();

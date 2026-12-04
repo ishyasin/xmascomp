@@ -674,7 +674,7 @@
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-04-jets", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-04-glide", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
@@ -700,75 +700,21 @@
       if (!window.__pdOpen) { clearInterval(watch); if (tGame === key) { tGame = null; tStop(); $("testMsg").textContent = "Test finished. Best score this test: " + best.toLocaleString("en-GB") + " (not saved)."; } } }, 400);
     window[g.global].open(key === "flight" ? { canSkip: true } : undefined);   // admins can skip the tutorial
   }
+  // The quiz test is the live quiz itself: play.html runs full screen in test mode, with your questions,
+  // the practice, the live look and rules, and an admin check of the answers at the end. Nothing is saved.
   async function testQuiz() {
-    const box = $("testQuiz"); $("testMsg").textContent = "";
-    let qs; try { qs = (await rpc("admin_list_questions") || []).filter(q => q.active); } catch (e) { $("testMsg").textContent = e.message; return; }
-    box.hidden = false; box.textContent = "";
-    const h = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
-    if (!qs.length) { box.append(h("h1", "", "The Christmas Quiz"), h("p", "", "No questions are in the quiz yet. Add some in the Quiz questions tab.")); return; }
-    let i = 0, right = 0, pts = 0, done = false;
-    const finish = () => { if (done) return; done = true; tStop(); stopQ(); box.textContent = "";
-      const close = h("button", "btn", "Close"); close.type = "button"; close.addEventListener("click", () => { box.hidden = true; });
-      box.append(h("h1", "", "Test quiz finished"), h("p", "", right + " of " + qs.length + " right, " + pts.toLocaleString("en-GB") + " points (not saved)."), (() => { const a = h("div", "actions"); a.appendChild(close); return a; })()); close.focus(); };
-    tStart(finish);
-    let qt = [];
-    const stopQ = () => { qt.forEach(clearInterval); qt = []; };
-    const show = async () => {
-      if (done) return; stopQ(); const q = qs[i]; box.textContent = "";
-      const order = [0, 1, 2, 3].sort(() => Math.random() - .5), fb = h("p", "feedback"), next = h("div", "actions"); fb.setAttribute("role", "status");
-      const t0 = performance.now(), lim = q.time_limit, el = () => (performance.now() - t0) / 1000; let answered = false;
-      const shownAt = s => Math.min(20, 1 + Math.floor(19 * Math.max(0, s) / lim)), worth = s => Math.max(Math.ceil(q.points * .1), Math.round(q.points * (20 - shownAt(s)) / 19)),
-        speed = s => Math.max(Math.ceil(q.points * .25), Math.round(q.points * (1 - .75 * Math.min(1, Math.max(0, s - 2) / Math.max(1, lim - 2)))));   // as the server: faster scores more
-      const head = h("div", "qhead"), wEl = h("span", "", q.points + " points"); head.append(h("span", "", "Test · " + (q.kind === "image" ? "picture · " : "") + "question " + (i + 1) + " of " + qs.length), wEl);
-      const track = h("div", "track"), bar = h("i"), secs = h("span", "qsecs"), clock = h("div", "qtime"); track.appendChild(bar); clock.append(track, secs);
-      let pic = null, covers = [], tiles = [], tileOrder = [];
-      if (q.kind === "image") {
-        const cv = document.createElement("canvas"); cv.width = 800; cv.height = 500; const cx = cv.getContext("2d"), cov = h("div", "covers");
-        for (let k = 0; k < 20; k++) { const c = h("span", "", "?"); covers.push(c); cov.appendChild(c); }
-        pic = h("div", "pic"); pic.append(cv, cov);
-        try { tiles = await rpc("admin_question_tiles", { p_id: q.id }) || []; } catch (e) { tiles = []; }
-        tiles.forEach(t => { const im = new Image(); im.onload = () => cx.drawImage(im, (t.idx % 5) * 160, Math.floor(t.idx / 5) * 125, 160, 125); im.src = t.data; });
-        tileOrder = Array.from({ length: 20 }, (_, k) => k).sort(() => Math.random() - .5);
-      }
-      const reveal = n => tileOrder.slice(0, n).forEach(k => covers[k] && covers[k].classList.add("gone"));
-      const mark = k => {
-        if (answered) return; answered = true; stopQ(); opts.forEach(x => { x.disabled = true; });
-        if (q.kind === "image") {
-          typedForm.querySelectorAll("input, button").forEach(x => { x.disabled = true; }); reveal(20); wEl.textContent = q.points + " points";
-          const t = k === "text" ? typedIn.value.trim() : "", match = t && norm(t) === norm(q.answer), got = match ? worth(el()) : 0; if (match) { right++; pts += got; }
-          fb.className = "feedback " + (match ? "ok" : "no");
-          fb.textContent = !t ? "Time's up. The answer was: " + q.answer : "You typed “" + t + "”. The answer is “" + q.answer + "”. " + (match ? "Exact match, worth " + got + " points (players are marked by you after the competition closes)." : "Not an exact match: you'd decide when marking. Worth " + worth(el()) + " points if accepted.");
-          const last = i === qs.length - 1, nb = h("button", "btn", last ? "Finish the quiz" : "Next question"); nb.type = "button";
-          nb.addEventListener("click", () => { if (last) finish(); else { i++; show(); } }); next.appendChild(nb); nb.focus(); return;
-        }
-        const ok = k === q.correct_index, got = ok ? (q.kind === "image" ? worth(el()) : speed(el())) : 0; if (ok) { right++; pts += got; }
-        if (k != null && !ok) opts[order.indexOf(k)].classList.add("wrong");
-        opts[order.indexOf(q.correct_index)].classList.add("right"); reveal(20); wEl.textContent = q.points + " points";
-        fb.className = "feedback " + (ok ? "ok" : "no"); fb.textContent = ok ? "Correct! +" + got + " points" : (k == null ? "Time's up. " : "Not quite. ") + "The answer was: " + q.options[q.correct_index];
-        const last = i === qs.length - 1, nb = h("button", "btn", last ? "Finish the quiz" : "Next question"); nb.type = "button";
-        nb.addEventListener("click", () => { if (last) finish(); else { i++; show(); } }); next.appendChild(nb); nb.focus();
-      };
-      // as for players: pick an answer (and change it), then Submit; when time runs out the picked answer is sent
-      let picked = null; const sub = h("button", "btn", "Submit answer"); sub.type = "button"; sub.disabled = true;
-      const opts = q.kind === "image" ? [] : order.map(k => { const b = h("button", "opt", q.options[k]); b.type = "button";
-        b.addEventListener("click", () => { if (answered) return; picked = k; opts.forEach(x => x.classList.toggle("picked", x === b)); sub.disabled = false; }); return b; });
-      sub.addEventListener("click", () => { if (picked != null) { sub.style.display = "none"; opts.forEach(x => x.classList.remove("picked")); mark(picked); } });
-      let typedIn = null, typedForm = null;
-      if (q.kind === "image") {   // players type their answer; here the test shows whether it matches the answer you set
-        typedIn = h("input"); typedIn.type = "text"; typedIn.maxLength = 80; typedIn.placeholder = "Type your answer"; typedIn.id = "tqTyped";
-        const send = h("button", "btn", "Submit answer"); send.type = "submit"; const lab = h("label", "", "What is it?"); lab.htmlFor = "tqTyped";
-        const row = h("div", "row"); row.append(typedIn, send); typedForm = h("form", "typed"); typedForm.append(lab, row);
-        typedForm.addEventListener("submit", e => { e.preventDefault(); if (typedIn.value.trim()) mark("text"); });
-      }
-      const tick = () => { if (answered || done) return; const left = Math.max(0, lim - el());
-        bar.style.width = (left / lim * 100) + "%"; clock.classList.toggle("warn", left <= 5); secs.textContent = Math.ceil(left) + "s";
-        if (q.kind === "image") { reveal(shownAt(el())); wEl.textContent = "Worth " + worth(el()) + " points now"; } else wEl.textContent = "Worth " + speed(el()) + " points now";
-        if (left <= 0) { sub.style.display = "none"; opts.forEach(x => x.classList.remove("picked")); mark(typedIn ? (typedIn.value.trim() ? "text" : null) : picked); } };
-      qt.push(setInterval(tick, 100)); tick();
-      const o = h("div", "opts"); o.append(...opts); box.append(head, clock, h("h1", "qtext", q.question)); if (pic) box.append(pic); const sr = h("div", "actions submitrow"); sr.append(sub); box.append(typedForm || o, q.kind === "image" ? "" : sr, fb, next); (typedIn || opts[0]).focus();
-    };
-    show(); box.scrollIntoView({ behavior: "smooth", block: "start" });
+    $("testMsg").textContent = ""; $("testQuiz").hidden = true;
+    let qs; try { qs = (await rpc("admin_list_questions") || []).filter(q => q.active).sort((x, y) => (x.sort_order - y.sort_order) || (x.id - y.id)); }
+    catch (e) { $("testMsg").textContent = e.message; return; }
+    const wrap = document.createElement("div"); wrap.className = "qtestwrap"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", "Quiz test");
+    const fr = document.createElement("iframe"); fr.title = "Quiz test, as players see it"; fr.src = "play.html?test=quiz";
+    const x = document.createElement("button"); x.type = "button"; x.className = "btn ghost qtestx"; x.textContent = "Close test";
+    const close = () => { wrap.remove(); delete window.__xmasQuizTest; document.body.style.overflow = ""; $("testMsg").textContent = "Quiz test closed (nothing was saved)."; };
+    x.addEventListener("click", close); wrap.append(fr, x); document.body.appendChild(wrap); document.body.style.overflow = "hidden";
+    window.__xmasQuizTest = { questions: qs, roundSeconds: roundSecs(), tiles: id => rpc("admin_question_tiles", { p_id: id }), close,
+      again: () => { window.__xmasQuizTest.log = []; fr.src = "play.html?test=quiz&t=" + Date.now(); } };
   }
+
   document.querySelectorAll("[data-test]").forEach(b => b.addEventListener("click", () => (b.dataset.test === "quiz" ? testQuiz() : testGame(b.dataset.test))));
 
   // ---------- Picture answers: marking ----------
