@@ -36,7 +36,7 @@
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland over the Royal Pavilion (climb over it for a bonus) to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Gift tags come along the belt.", "Press ← for Chichester & West, ↓ for Worthing & Coast, → for Horsham & North (or tap the sacks).", "Three wrong sacks ends a game.", "Play as many times as you like. Your best game counts."] },
-    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app, and questions can’t be copied.", "A short practice comes first (it doesn’t count, and your clock doesn’t start until the real quiz)."] }
+    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short practice comes first (it doesn’t count, and your clock doesn’t start until the real quiz)."] }
   };
 
   // Admin test (play.html?test=quiz inside the admin panel): exactly the live quiz screens, but questions come from the
@@ -57,7 +57,7 @@
     kids.flat().forEach(k => e.append(k && k.nodeType ? k : String(k == null ? "" : k)));
     return e;
   }
-  function render(...kids) { panel.textContent = ""; panel.classList.remove("noCopy"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
+  function render(...kids) { panel.textContent = ""; panel.classList.remove("noCopy", "advent"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
   function steps() { return el("ol", { class: "steps", "aria-label": "Progress" }, ev.rounds.map((r, i) => el("li", { class: i < R.step ? "done" : i === R.step ? "now" : "", "aria-label": XQ.ROUNDS[r].name + (i < R.step ? ", done" : i === R.step ? ", now" : "") }))); }
   function errorPanel(msg) { render(el("h1", {}, "Something went wrong"), el("p", {}, msg), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Try again"), el("a", { class: "btn ghost", href: "index.html" }, "Homepage"))); }
   const best = k => (R.best[k] || 0).toLocaleString("en-GB");
@@ -197,17 +197,27 @@
       el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
   }
 
-  ["contextmenu", "selectstart", "dragstart"].forEach(t => panel.addEventListener(t, e => {
-    if (panel.classList.contains("noCopy") && !(e.target.closest && e.target.closest("input"))) e.preventDefault();
-  }));
-  // Anyone who still manages to copy a question (keyboard, select-all, dev tools) gets this on their clipboard instead.
-  const CHEAT_MSG = "I told you not to cheat and try to use google or chatgpt!!!";
+  // Players can select and copy as normal, but whatever they copy or drag out of a question becomes this message.
+  const CHEAT_MSG = "Hmmm, looks like someone is on the naughty list👀 … Stop trying to Google the answers or use ChatGPT. Santa won't be happy!!";
+  panel.addEventListener("dragstart", e => { if (!panel.classList.contains("noCopy") || !e.dataTransfer) return; e.dataTransfer.clearData(); e.dataTransfer.setData("text/plain", CHEAT_MSG); });
   ["copy", "cut"].forEach(t => document.addEventListener(t, e => {
     if (!panel.classList.contains("noCopy")) return;
     const a = document.activeElement; if (a && a.tagName === "INPUT" && a.selectionStart !== a.selectionEnd) return;   // copying from their own answer box is fine
     if (e.clipboardData) { e.clipboardData.setData("text/plain", CHEAT_MSG); e.clipboardData.setData("text/html", CHEAT_MSG); }
     e.preventDefault();
   }, true));
+  // ---- Advent calendar look for quiz questions: progress doors, answers as doors that swing open when submitted ----
+  function advent(n, total) {
+    panel.classList.add("advent"); document.body.classList.add("quizmode");
+    const st = panel.querySelector(".steps"); if (st) st.remove();
+    const doors = el("div", { class: "adoors", "aria-hidden": "true" }); for (let k = 1; k <= total; k++) doors.appendChild(el("b", { class: k < n ? "done" : k === n ? "now" : "" }, k < n ? "\u2605" : String(k)));
+    panel.insertBefore(doors, panel.firstChild);
+    panel.querySelectorAll(".opt").forEach((b, i) => { const t = b.textContent; b.textContent = "";
+      b.append(el("span", { class: "aback" }, el("small", {}, "Saved"), t), el("span", { class: "aface" }, el("span", { class: "k" }, "ABCDEF"[i] || ""), el("span", { class: "t" }, t), el("i", { class: "knob" }))); });
+    panel.querySelectorAll(".covers span").forEach((c, i) => { c.textContent = String(i + 1); });
+    const area = el("div", { class: "aarea" }), pic = panel.querySelector(".pic"), box = panel.querySelector(".typed") || panel.querySelector(".mcbox");
+    if (box) { panel.insertBefore(area, box); if (pic) area.appendChild(pic); area.appendChild(box); area.classList.toggle("haspic", !!pic); }
+  }
   // ---- Quiz: one question at a time from the server ----
   async function quiz() {
     try { await beginRound("quiz"); } catch (e) { return errorPanel(e.message); }
@@ -266,7 +276,7 @@
     if (P.kind !== "image") { opts = P.opts.map((o, i) => { const b = el("button", { class: "opt", type: "button", "aria-pressed": "false" }, o);
       b.addEventListener("click", () => { if (done) return; picked = i; opts.forEach(x => { x.classList.toggle("picked", x === b); x.setAttribute("aria-pressed", x === b); }); sub.disabled = false; }); return b; });
       sub.addEventListener("click", () => { if (picked >= 0) finish(picked, opts[picked]); }); }
-    const mcBox = P.kind === "image" ? null : el("div", {}, el("div", { class: "opts" }, opts), el("div", { class: "actions submitrow" }, sub, el("span", { class: "hint" }, "Change your mind? Tap another answer. When the time runs out, your picked answer is sent.")));
+    const mcBox = P.kind === "image" ? null : el("div", { class: "mcbox" }, el("div", { class: "opts" }, opts), el("div", { class: "actions submitrow" }, sub, el("span", { class: "hint" }, "Change your mind? Tap another answer. When the time runs out, your picked answer is sent.")));
     function finish(i, btn) {
       if (done) return; done = true; clearInterval(tid);
       const late = elapsed() > P.lim + 1, got = late ? 0 : now();
@@ -298,7 +308,7 @@
     document.addEventListener("visibilitychange", onVis); qClean.push(() => document.removeEventListener("visibilitychange", onVis));
     render(steps(), el("div", { class: "qhead" }, el("span", {}, "Practice " + (n + 1) + " of " + PRAC.length + (P.kind === "image" ? " · picture" : "")), worth),
       clock, el("h1", { class: "qtext" }, P.q), pic || "", form || mcBox, fb, next);
-    panel.classList.add("noCopy");
+    panel.classList.add("noCopy"); advent(n + 1, PRAC.length);
     tick(); if (typed) typed.focus();
   }
   function pracDone() {
@@ -332,7 +342,7 @@
     const opts = q.options.map(o => { const b = el("button", { class: "opt", type: "button", "aria-pressed": "false" }, o.text); b.dataset.i = o.i;
       b.addEventListener("click", () => { if (answered) return; picked = b; opts.forEach(x => { x.classList.toggle("picked", x === b); x.setAttribute("aria-pressed", x === b); }); submitBtn.disabled = false; }); return b; });
     submitBtn.addEventListener("click", () => { if (picked) answer(Number(picked.dataset.i), picked); });
-    const mcBox = el("div", {}, el("div", { class: "opts" }, opts), el("div", { class: "actions submitrow" }, submitBtn, el("span", { class: "hint" }, "You can change your answer until you submit. If time runs out, your picked answer is sent.")));
+    const mcBox = el("div", { class: "mcbox" }, el("div", { class: "opts" }, opts), el("div", { class: "actions submitrow" }, submitBtn, el("span", { class: "hint" }, "You can change your answer until you submit. If time runs out, your picked answer is sent.")));
     // picture questions are answered by typing; an admin marks them after the competition closes
     let typed = null, typedForm = null;
     if (q.kind === "image") {
@@ -420,7 +430,7 @@
     }
     render(steps(), el("div", { class: "qhead" }, el("span", {}, (q.kind === "image" ? "Picture round · " : "") + "Question " + q.number + " of " + q.total), worth),
       clock, el("h1", { class: "qtext" }, q.question), pic || "", typedForm || mcBox, fb, next);
-    panel.classList.add("noCopy");
+    panel.classList.add("noCopy"); advent(q.number, q.total);
     if (typed) typed.focus();
   }
   async function quizOver() {

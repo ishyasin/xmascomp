@@ -621,12 +621,62 @@ svg.town .win { fill: #ffd66b; animation: vflick 4s ease-in-out infinite; }
 .sgbar i { display: block; width: var(--w); min-width: 3.5em; font-style: normal; font-size: 12px; font-weight: 800; color: #10233f; padding: 3px 8px; border-radius: 6px; background: linear-gradient(90deg, #4caf50, #f2c14e); }
 .opt.picked { border-color: var(--gold); background: rgba(232, 184, 48, .16); box-shadow: 0 0 0 2px rgba(232, 184, 48, .55) inset; }
 .submitrow { align-items: center; flex-wrap: wrap; } .submitrow .hint { color: var(--soft); font-size: 14px; }
-/* quiz questions can't be selected or copied (answer boxes still can be typed in) */
-.noCopy { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.noCopy input { -webkit-user-select: text; user-select: text; }
 /* Admin quiz test: the live quiz, full screen */
 .qtestwrap { position: fixed; inset: 0; z-index: 9000; background: #0b1424; }
 .qtestwrap iframe { width: 100%; height: 100%; border: 0; display: block; }
 .qtestx { position: absolute; top: 10px; right: 12px; z-index: 1; background: rgba(11,20,36,.85); }
 .testsum { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line2); }
 .testsum h2 { font-size: 18px; margin: 0 0 6px; }
+
+/* ===== Quiz questions: classic green advent calendar, filling the screen with no scrolling =====
+   The board is deep green in a gold frame. Progress is a row of numbered doors (answered ones show a star, the current one
+   glows). Answers are cream doors; the picked one glows gold, and on Submit it swings open. Picture tiles are numbered doors. */
+body.quizmode { overflow: hidden; }
+body.quizmode .stage { min-height: 0; height: calc(100vh - 63px); height: calc(100dvh - 63px); padding: 8px; display: block; }
+.panel.advent { max-width: none; height: 100%; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto; gap: clamp(6px, 1.3vh, 12px);
+  padding: clamp(12px, 2.2vh, 24px) clamp(12px, 3vw, 40px); border: 0; border-radius: 16px; overflow: hidden; position: relative;
+  background: radial-gradient(2px 2px at 10% 20%, #fff6, transparent), radial-gradient(2px 2px at 70% 12%, #fff5, transparent), radial-gradient(1.5px 1.5px at 40% 60%, #fff4, transparent), radial-gradient(2px 2px at 88% 70%, #fff5, transparent), linear-gradient(#26502f, #1b3524);
+  box-shadow: inset 0 0 0 5px #c9a24b, 0 18px 50px rgba(0, 0, 0, .3); color: #f7f1e1; }
+.advent .adoors { display: grid; grid-template-columns: repeat(auto-fit, minmax(28px, 1fr)); gap: clamp(4px, .8vw, 10px); }
+.advent .adoors b { height: clamp(28px, 6vh, 58px); display: grid; place-items: center; border-radius: 7px; background: #f2e6c8; color: #7a1d1d; font: 700 clamp(15px, 2.6vh, 26px) "Mountains of Christmas", Georgia, serif; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14); }
+.advent .adoors b.done { background: #c9a24b; color: #1b3524; }
+.advent .adoors b.now { background: #b3202c; color: #fff; box-shadow: 0 0 0 3px #f3c14b, 0 0 18px #f3c14b; }
+.advent .qhead { color: #e8d6a5; font-weight: 800; font-size: clamp(13px, 1.9vh, 16px); }
+.advent .qtime .track { background: rgba(255, 255, 255, .15); height: 8px; } .advent .qtime .track i { background: #f3c14b; }
+.advent .qtime .qsecs { color: #f7f1e1; } .advent .qtime.warn .track i { background: #e85b6b; } .advent .qtime.warn .qsecs { color: #ffb3bd; }
+.panel.advent h1.qtext { margin: 0; color: #f7f1e1; font-size: clamp(20px, 4.2vh, 40px); line-height: 1.15; font-weight: 800; text-align: center; text-wrap: balance; }
+.advent .aarea { min-height: 0; }
+.advent .mcbox { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(8px, 1.4vh, 14px); }
+.advent .opts { height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: clamp(8px, 1.6vh, 16px); perspective: 1200px; }
+.advent .opt { position: relative; border: 0; padding: 0; min-height: 48px; border-radius: 10px; background: #0f2416; color: #f7f1e1; box-shadow: inset 0 4px 14px rgba(0, 0, 0, .35); }
+.advent .opt .aback { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 2px; font-weight: 800; font-size: clamp(15px, 2.4vh, 22px); padding: 8px; }
+.advent .opt .aback small { font: 700 clamp(16px, 3vh, 30px) "Mountains of Christmas", Georgia, serif; color: #f3c14b; }
+.advent .opt .aface { position: absolute; inset: 0; display: flex; align-items: center; gap: clamp(10px, 1.5vw, 18px); padding: 0 clamp(12px, 2vw, 26px); border-radius: inherit; background: #f2e6c8; color: #2b1d12;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .08), 0 5px 0 #b99a5a; transform-origin: left center; transition: transform .7s cubic-bezier(.3, .7, .2, 1), opacity .3s, box-shadow .2s; backface-visibility: hidden; text-align: left; }
+.advent .opt .k { flex: none; display: grid; place-items: center; width: clamp(36px, 6vh, 58px); height: clamp(36px, 6vh, 58px); border-radius: 8px; background: #7a1d1d; color: #f2e6c8; font: 700 clamp(20px, 3.6vh, 34px) "Mountains of Christmas", Georgia, serif; }
+.advent .opt .t { font-weight: 800; font-size: clamp(17px, 3vh, 28px); line-height: 1.15; }
+.advent .opt .knob { position: absolute; right: 14px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #c9a24b; }
+.advent .opt:hover:not([disabled]) .aface { transform: rotateY(-8deg); }
+.advent .opt.picked .aface { box-shadow: inset 0 0 0 3px #b3202c, 0 0 0 4px #f3c14b, 0 0 22px rgba(243, 193, 75, .7); }
+.advent .opt.chosen .aface { transform: rotateY(-104deg); }
+.advent .opt .aback { visibility: hidden; } .advent .opt.chosen .aback { visibility: visible; }
+.advent .opt[disabled]:not(.chosen) .aface { filter: brightness(.72) saturate(.6); }
+.advent .opt.right .aface { filter: none; box-shadow: inset 0 0 0 3px #2e8b57, 0 0 0 4px #7ee2a8; }
+.advent .opt.right.chosen .aback small { color: #7ee2a8; }
+.advent .submitrow { margin: 0; } .advent .submitrow .hint { color: #e8d6a5; }
+.advent .btn { background: #b3202c; color: #fff; border-color: #b3202c; } .advent .btn[disabled] { opacity: .5; }
+.advent .aarea.haspic { height: 100%; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr); gap: clamp(10px, 2vw, 24px); align-items: center; }
+.advent .pic { height: 100%; max-height: 100%; width: auto; max-width: 100%; aspect-ratio: 8 / 5; justify-self: center; border: 0; box-shadow: 0 0 0 4px #c9a24b; background: #0f2416; }
+.advent .pic .covers { gap: 3px; padding: 3px; perspective: 500px; }
+.advent .pic .covers span, .advent .pic .covers span:nth-child(odd) { background: #f2e6c8; color: #7a1d1d; border-radius: 4px; font: 700 clamp(12px, 2.2vh, 20px) "Mountains of Christmas", Georgia, serif; transform-origin: left center; transition: transform .7s, opacity .7s; }
+.advent .pic .covers span.gone { transform: rotateY(-100deg); opacity: 0; }
+.advent .typed { margin: 0; } .advent .typed label { color: #e8d6a5; font: 700 clamp(18px, 3vh, 28px) "Mountains of Christmas", Georgia, serif; }
+.advent .typed input { background: #f2e6c8; color: #2b1d12; border-color: #c9a24b; } .advent .typed .hint { color: #e8d6a5; }
+.advent .feedback { color: #f3c14b; min-height: 0; } .advent .feedback.ok { color: #7ee2a8; } .advent .feedback.no { color: #ffb3bd; }
+.advent .actions:empty { display: none; }
+@media (max-width: 700px) {
+  .advent .aarea.haspic { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
+  .advent .pic { width: 100%; height: 100%; aspect-ratio: auto; } .advent .typed label, .advent .typed .hint, .advent .submitrow .hint { display: none; }
+  .advent .opt .k { width: 34px; height: 34px; font-size: 20px; } .advent .opt .knob { display: none; } .advent .adoors b { height: 30px; font-size: 15px; } }
+@media (max-height: 560px) { .advent .adoors b { height: 24px; font-size: 13px; } .advent .typed .hint, .advent .submitrow .hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .advent .opt .aface, .advent .pic .covers span { transition: none; } }
