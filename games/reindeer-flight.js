@@ -89,6 +89,8 @@ function build() {
   altEl.style.cssText = "position:absolute;right:22px;bottom:178px;padding:6px 14px;border:2px solid #ffb020;border-radius:6px;background:rgba(40,24,0,.88);color:#ffc040;font:800 20px/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.1em;text-align:center;pointer-events:none;display:none;z-index:5;text-shadow:0 0 10px rgba(255,170,30,.6)";
   bnEl.parentNode.appendChild(gpEl); bnEl.parentNode.appendChild(altEl);
   const ALT = ["", "ALTITUDE<br><span style='font-size:13px;letter-spacing:.04em'>BELOW 400 FT MINIMUM</span>", "ALTITUDE &middot; TOO LOW<br><span style='font-size:26px'>CLIMB</span>"];
+  ALT[3] = "CLIMB TO 12,000 FT<br><span style='font-size:13px;letter-spacing:.04em'>HOLD &darr; OR S</span>";
+  ALT[4] = "ALTITUDE &middot; MAX 4,500 FT<br><span style='font-size:22px'>DESCEND &uarr;/W</span>";
   let gpT = 0, gpSay = 0, gpOn = false, altT = 0, altLv = 0, altSay = 0, altOff = 9, altSaid = false;
   // ahead: terrain on the flight path; lv: altitude level (0 fine, 1 below the minimum, 2 too low)
   function gpws(dt, ahead, lv, run) {
@@ -99,10 +101,12 @@ function build() {
     gpOn = on;
     altT = lv && run ? altT + dt : 0; altOff = lv && run ? 0 : altOff + dt; if (altOff > 1.5) altSaid = false;
     const a = altT > (lv === 2 ? .3 : .25) ? lv : 0;
-    if (a !== altLv) { altEl.innerHTML = ALT[a]; altEl.style.display = a ? "block" : "none"; altEl.style.borderWidth = a === 2 ? "3px" : "2px"; altEl.style.fontSize = a === 2 ? "24px" : "20px";
+    if (a !== altLv) { altEl.innerHTML = ALT[a]; altEl.style.display = a ? "block" : "none"; altEl.style.borderWidth = a >= 2 ? "3px" : "2px"; altEl.style.fontSize = a === 2 ? "24px" : "20px";
+      altEl.style.borderColor = a === 3 ? "#7fd8ff" : "#ffb020"; altEl.style.color = a === 3 ? "#bfeaff" : "#ffc040"; altEl.style.background = a === 3 ? "rgba(0,24,40,.85)" : "rgba(40,24,0,.88)";
+      if (a === 4) { altSay = 0; try { AU.alert(); } catch (e) {} }
       if (a === 1 && altLv === 0 && !altSaid) { altSaid = true; try { AU.alert(); } catch (e) {} }
       if (a === 2) altSay = 0; altLv = a; }
-    if (a === 2) { altEl.style.opacity = (Math.floor(performance.now() / 300) % 2) ? "1" : ".65"; if (altSay <= 0 && !on) { try { AU.low(); } catch (e) {} altSay = .7; } }
+    if (a === 2 || a === 4) { altEl.style.opacity = (Math.floor(performance.now() / 300) % 2) ? "1" : ".65"; if (altSay <= 0 && !on) { try { AU.low(); } catch (e) {} altSay = a === 4 ? 1.4 : .7; } }
     else altEl.style.opacity = "1"; }
   // Forward-looking terrain check: anything solid on the current flight path within about 1.6 seconds.
   function terrainAhead() {
@@ -337,9 +341,13 @@ function build() {
   function makeInland() {
     const g = new THREE.Group();
     g.add(SM(gBox, mLand, 0, 0, 0, 560, .8, SEG));
-    g.add(SM(gBox, mRoad, -34, .42, 0, 6, .06, SEG)); g.add(SM(gBox, mRoad, 0, .42, rnd(-SEG / 2 + 10, SEG / 2 - 10), 560, .06, 5));
+    g.add(SM(gBox, mRoad, -34, .42, 0, 6, .06, SEG));
+    g.userData.cars = [];   // traffic on the country road, both ways
+    for (const out of [true, false]) for (let k = 0; k < 3; k++) { const c = car(k === 1 ? "van" : "car"); c.position.set(out ? -35.4 : -32.6, .45, -SEG / 2 + k * SEG / 3 + rnd(0, 12)); if (!out) c.rotation.y = Math.PI;
+      c.userData = { v: out ? -13 : 15, z0: c.position.z }; g.add(c); g.userData.cars.push(c); }
+    const xr = SM(gBox, mRoad, 0, .42, rnd(-SEG / 2 + 10, SEG / 2 - 10), 560, .06, 5); xr.userData.clear = true; g.add(xr);   // cross road (kept off the runway)
     for (let z = -SEG / 2 + 8; z < SEG / 2; z += 22) { g.add(SM(gBox, mLamp, -38, 2, z, .15, 3.6, .15)); const b = new THREE.Mesh(bulbG, mBulb); b.position.set(-38, 3.9, z); g.add(b); }
-    for (let i = 0; i < 4; i++) g.add(SM(gBox, mHedge, rnd(-140, 140), .7, rnd(-10, 10), 1.3, .8, SEG * rnd(.4, .9)));
+    for (let i = 0; i < 4; i++) { const h = SM(gBox, mHedge, rnd(-140, 140), .7, rnd(-10, 10), 1.3, .8, SEG * rnd(.4, .9)); h.userData.clear = true; g.add(h); }   // hedges (kept off the runway)
     for (let i = 0; i < 7; i++) { const x = sideX(24, 150), z = rnd(-SEG / 2 + 5, SEG / 2 - 5), w = rnd(5, 9), d = rnd(6, 10), h = rnd(3.5, 6);
       g.add(SM(gBox, mHouse[i % mHouse.length], x, h / 2 + .4, z, w, h, d)); g.add(SM(gRoof, mRoofS, x, h + 1.9, z, w * .95, 3, d * .95)); g.add(SM(gBox, Math.random() < .7 ? mWinL : mSlate, x, h * .55 + .4, z + d / 2 + .02, w * .5, .9, .05)); }
     for (let v = 0; v < 2; v++) { const x = sideX(42, 180); village(g, x, rnd(-SEG / 2 + 18, SEG / 2 - 18), 5 + Math.floor(Math.random() * 4)); }
@@ -352,11 +360,11 @@ function build() {
   // Long strips (roads, beach, fields) are cut into 15 m pieces so they can follow a bend.
   const containers = new Set();
   function splitLong(g) { for (const m of g.children.slice()) { if (!m.isMesh || !m.geometry.parameters) continue; const L = (m.geometry.parameters.depth || 0) * m.scale.z, W = (m.geometry.parameters.width || 0) * m.scale.x; if (L < 30 || m.rotation.y) continue;
-      const n = Math.ceil(L / 15), w = W > 60 ? Math.ceil(W / 56) : 1;   // wide fields are also cut across, so the outside of a bend stays covered
+      const n = Math.ceil(L / (W <= 20 ? 6 : 15)), w = W > 60 ? Math.ceil(W / 56) : 1;   // narrow strips (roads, kerbs, prom) in 6 m pieces   // wide fields are also cut across, so the outside of a bend stays covered
       for (let k = 0; k < n; k++) for (let q = 0; q < w; q++) { const c = m.clone(); c.scale.z = m.scale.z / n; c.scale.x = m.scale.x / w; c.position.z = m.position.z - L / 2 + L / n * (k + .5); c.position.x = m.position.x - W / 2 + W / w * (q + .5); c.userData.strip = true; g.add(c); }
       g.remove(m); } }
   // Each stretch of coast carries its own sea, so the sea follows the bends too.
-  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(), o = makeOpenSea(); o.visible = false; s.add(c, n, o); containers.add(s).add(c).add(n).add(o).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, o, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, open: o, cars: c.userData.cars, terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
+  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(), o = makeOpenSea(); o.visible = false; s.add(c, n, o); containers.add(s).add(c).add(n).add(o).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, o, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, open: o, cars: c.userData.cars.concat(n.userData.cars), terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
   // drifting clouds
   const clouds = [], mCloud = new THREE.MeshBasicMaterial({ color: 0x4a557f, transparent: true, opacity: .7, fog: true });
   for (let i = 0; i < 18; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), mCloud); s.position.set(k * 3.2 - 6, Math.random() * 1.2, Math.random() * 2); s.scale.y = .5; c.add(s); } c.position.set((Math.random() - .5) * 220, 30 + Math.random() * 18, -Math.random() * 300 + 20); world.add(c); clouds.push(c); }
@@ -626,7 +634,8 @@ function build() {
     const s = -(oz + o.position.z), lx = ox + o.position.x + (coast ? kemp(dist + s) : 0), f = Math.max(0, Math.min(RSN - 1.001, (s - RS0) / RSD)), i = Math.floor(f), u = f - i;
     const th = bTh[i] + (bTh[i + 1] - bTh[i]) * u, cx = bX[i] + (bX[i + 1] - bX[i]) * u, cz = bZ[i] + (bZ[i + 1] - bZ[i]) * u;
     bent.push(o, o.position.x, o.position.z, o.rotation.y, o.scale.z);
-    o.position.x = cx + lx * Math.cos(th) - ox; o.position.z = cz - lx * Math.sin(th) - oz; o.rotation.y += th;
+    let yaw = th; if (coast) { const k = (kemp(dist + s + 3) - kemp(dist + s - 3)) / 6; if (k) { yaw -= Math.atan(k); if (o.userData.strip) o.scale.z *= Math.sqrt(1 + k * k); } }   // the seafront's sideways slide past Kemp Town
+    o.position.x = cx + lx * Math.cos(th) - ox; o.position.z = cz - lx * Math.sin(th) - oz; o.rotation.y += yaw;
     if (o.userData.strip) { const k = (bTh[i + 1] - bTh[i]) / RSD; if (k) o.scale.z *= Math.max(.05, 1 + lx * k) * 1.08; } }
   function bendIn(g, ox, oz, coast) { for (const c of g.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, ox + c.position.x, oz + c.position.z, coast || !!c.userData.terr); else bendOne(c, ox, oz, coast); } }
   function bend() {
@@ -640,7 +649,7 @@ function build() {
     for (const c of world.children) { if (!c.visible) continue; if (containers.has(c)) bendIn(c, c.position.x, c.position.z); else bendOne(c, 0, 0); } }
   function unbend() { for (let i = bent.length - 5; i >= 0; i -= 5) { const o = bent[i]; o.position.x = bent[i + 1]; o.position.z = bent[i + 2]; o.rotation.y = bent[i + 3]; o.scale.z = bent[i + 4]; } bent.length = 0; }
   // Before the first lap: Christmas Village (land), then open sea, then landfall on the Sussex coast near Chichester.
-  const PRE = 1500, SEA_FROM = -PRE + 360, SEA_TO = -260;
+  const PRE = 2000, SEA_FROM = -PRE + 360, SEA_TO = -260, DESC = SEA_TO - 450;   // DESC: where the descent to 4,500 ft starts
   const modeAt = d => { if (d < 0 && d > -PRE - 400) return d >= SEA_FROM && d < SEA_TO ? "sea" : "in"; d = ((d % LAP) + LAP) % LAP; return d < COAST_IN || d >= COAST_OUT ? "in" : "coast"; };
   const D2 = u => (u.D || 0) / 2;
   const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); return o; };
@@ -683,7 +692,9 @@ function build() {
 
   // ---------- Spawning ----------
   const BX = 16, BYMIN = 1.6, BYMAX = 40;   // ceiling about 4,800 ft
-  const ceil = () => BYMAX;
+  // Ceilings: up to about 12,600 ft over the village and the sea (cruise at 12,000 ft), then a 4,500 ft maximum from the coast on.
+  const CRUISE = 100, MAXR = 37.5;   // 12,000 ft and 4,500 ft (120 ft per unit)
+  const ceil = () => tut ? BYMAX : lapD < SEA_TO ? 105 : MAXR;
   let lapOff = 0, li = 0, lapS = 0, pi = 0, lapNo = 1;
   const zoneAt = P => { P = ((P % LAP) + LAP) % LAP; return TL.find(e => e.quiet && P >= e.quiet[0] && P <= e.quiet[1]); };
   // landmarks come in on an absolute schedule so the next lap's St Richard's is already in place when a lap ends
@@ -693,6 +704,11 @@ function build() {
     for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(14.5, Math.min(37, y0 + dy * i)), z - i * 16); r.userData.high = true; }
     if (Math.random() < .35) add(goldRing(), Math.max(-9, Math.min(9, x0 + dx * n)), Math.max(15, Math.min(37, y0 + dy * n)), z - n * 16 - 10); }
   function spawn(lapD) {
+    // cruising over the sea: wreaths up at Santa's height
+    if (!tut && lapD < SEA_TO - 150 && py > 42) { const n = 2 + Math.floor(Math.random() * 3), x0 = rnd(-10, 10), y0 = Math.min(103, py + rnd(-5, 5)), dx = rnd(-4, 4), dy = rnd(-2, 2);
+      for (let i = 0; i < n; i++) { const r = add(ring(), Math.max(-BX + 2, Math.min(BX - 2, x0 + dx * i)), Math.max(40, Math.min(104, y0 + dy * i)), -SPZ - i * 16); r.userData.high = true; }
+      if (Math.random() < .3) add(goldRing(), rnd(-8, 8), Math.min(103, py + rnd(-3, 3)), -SPZ - n * 16 - 12); else if (Math.random() < .3) add(capsule(), rnd(-10, 10), Math.min(103, py + rnd(-4, 4)), -SPZ - 30);
+      return; }
     const z = -SPZ, r = Math.random(), zone = zoneAt(lapD + SPZ), inl = modeAt(lapD + SPZ) === "in";
     if (zone && TL.some(e => e.calm && e.quiet && e.quiet === zone.quiet)) return;
     if (Math.random() < .3) highSet(-SPZ - 30);
@@ -724,13 +740,16 @@ function build() {
   function startTurn() { return;
     for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
   // Takeoff from the village runway (real flight only): scripted, no steering until airborne.
-  let tko = null, ppi = 0;
-  const PREP = [[SEA_FROM - 20, "Out over the sea"], [SEA_FROM + 500, "Keep going: Sussex is ahead"], [SEA_TO - 40, "Land ahoy! The Sussex coast"], [-120, "Chichester ahead"]];
+  let tko = null, ppi = 0, cruise = 0;   // cruise: 0 climbing to 12,000 ft, 1 reached, 2 descent done
+  const PREP = [[SEA_FROM - 20, "Out over the sea"], [SEA_FROM + 500, "Keep going: Sussex is ahead"], [DESC, "Coast ahead: descend to 4,500 ft"], [SEA_TO - 40, "Land ahoy! The Sussex coast"], [-120, "Chichester ahead"]];
   function reset() { tko = null; turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
   const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3770, 4100]];   // seafront terraces hidden here (Kemp Town: Santa is inland)
-  function setMode(sg) { const d = lapD - sg.position.z, md = modeAt(d), inl = md === "in"; sg.userData.open.visible = md === "sea"; if (md === "sea") { sg.userData.coast.visible = sg.userData.inland.visible = false; return; } const m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
+  function setMode(sg) { const d = lapD - sg.position.z, md = modeAt(d), inl = md === "in"; sg.userData.open.visible = md === "sea"; if (md === "sea") { sg.userData.coast.visible = sg.userData.inland.visible = false; return; }
+    // at Christmas Village Airfield the runway stays clear: no hedges or cross roads across it
+    const field = d > -PRE - 170 && d < -PRE + 290; sg.userData.inland.children.forEach(c => { if (c.userData.clear) c.visible = !field; });
+    const m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
     sg.userData.coast.visible = !inl; sg.userData.inland.visible = inl; sg.userData.terr.forEach(t => { t.visible = !open; }); }
   const keys = {};
   // Keyboard only: no mouse or touch steering.
@@ -856,7 +875,7 @@ function build() {
     if (run) {
       const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ky = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);   // like a plane joystick: down/S climbs, up/W dives
       if ((kx || ky) && !ldg && !tko) { tx = Math.max(-BX, Math.min(BX, tx + kx * dt * 20)); ty = Math.max(BYMIN, Math.min(ceil(), ty + ky * dt * 11)); }
-      if (ty > ceil()) ty = Math.max(ceil(), ty - dt * 4);
+      if (ty > ceil()) ty = Math.max(ceil(), ty - dt * 9);   // over the coast while still too high: brought down to 4,500 ft
       let target = 30 + Math.min(22, Math.max(0, dist) / 60);
       if (tko) {
         // hold on the runway, "Cleared for takeoff", roll and speed up, lift off and climb, then hand over control
@@ -864,7 +883,7 @@ function build() {
         if (T > 1.4 && !tko.said) { tko.said = true; showBanner("Cleared for takeoff"); AU.boost(); }
         speed = T < 1.4 ? 0 : Math.min(34, (T - 1.4) * 9);
         const up = Math.max(0, Math.min(1, (T - 4.2) / 2.6)), e = up * up * (3 - 2 * up); ty = 1.45 + e * 5.8; tx = 0;
-        if (T > 7) { tko = null; ty = py; nextAt = 60; showBanner(tut ? "You have control" : "You have control \u00b7 head for Chichester"); }
+        if (T > 7) { tko = null; ty = py; nextAt = 60; showBanner(tut ? "You have control" : "You have control \u00b7 climb to 12,000 ft"); }
       } else if (ldg) {
         // touchdown: stop on the pad, deliver, then lift straight up before flying on
         ldg.t += dt;
@@ -885,7 +904,9 @@ function build() {
         while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) startTurn(); showBanner((lapNo === 1 && p.text1 || p.text) + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
         if (nextAt <= 0 && turnT <= 0 && !tko) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
         let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (lapD < 0) ln = lapD < SEA_FROM ? "Christmas Village" : lapD < SEA_TO ? "Over the sea" : "Sussex coast, near Chichester";
-        while (ppi < PREP.length && lapD >= PREP[ppi][0]) showBanner(PREP[ppi++][1]); if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
+        while (ppi < PREP.length && lapD >= PREP[ppi][0]) showBanner(PREP[ppi++][1]);
+        if (!tko && cruise === 0 && py * 120 >= 11900) { cruise = 1; bonus = (bonus || 0) + 100; AU.bonus(); showBanner("Cruising at 12,000 ft +100"); }
+        if (cruise < 2 && lapD >= DESC && lapD < SEA_TO && py <= MAXR + .2) { cruise = 2; bonus = (bonus || 0) + 100; AU.bonus(); showBanner("Down to 4,500 ft for the coast +100"); } if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
         rdot.style.left = (Math.max(0, lapD) / LAP * 100) + "%";
         score = Math.floor(Math.max(0, dist + PRE) / 4) + (bonus || 0); scEl.textContent = score; alEl.textContent = Math.floor(Math.max(0, dist + PRE));
       }
@@ -902,7 +923,9 @@ function build() {
     clouds.forEach(c => { c.position.z += mv * dt * .5; if (c.position.z > 40) { c.position.z = -280; c.position.x = (Math.random() - .5) * 220; } });
     seaT.offset.y += mv * dt / 11.25;
     // player
-    px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0 || tko); gpws(dt, !quietW && terrainAhead(), quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : 0, running && alive);
+    px += (tx - px) * Math.min(1, dt * 7); py += (ty - py) * Math.min(1, dt * 7); const quietW = !!(appr || ldg || turnT > 0 || tko), pre = !tut && lapD < SEA_TO;
+    const lvA = quietW ? 0 : py < 2.3 ? 2 : py < 3.34 ? 1 : (!tut && lapD >= DESC && py > MAXR + .3) ? 4 : (pre && cruise === 0 && lapD < DESC) ? 3 : 0;
+    gpws(dt, !quietW && terrainAhead(), lvA, running && alive);
     const vx = (tx - px), vy = (ty - py);
     player.position.set(px, py + (ldg || !running ? 0 : Math.sin(t * 3) * .12), 0);
     // turns are real bends in the route (see bend): Santa banks and the camera leans as the road curves round
@@ -915,6 +938,9 @@ function build() {
       ahG.setAttribute("transform", "rotate(" + bankDeg.toFixed(1) + ") translate(0 " + (pitchDeg * 1.2).toFixed(1) + ")");
       if ((ahN = (ahN + 1) % 6) === 0) { ahS.textContent = Math.round(speed * 2.2) + " mph"; ahA.textContent = Math.round(py * 120) + " ft"; } }
     { const k = .55 + .45 * Math.abs(Math.sin(t * 3)); mEdgeL.color.setRGB(1, .84 * k + .1, .42 * k); }   // airfield lights pulse
+    skyG.position.y = Math.max(0, py - 12);   // the sky, moon and stars stay above Santa however high he flies
+    scene.fog.far = 240 + Math.max(0, py - 30) * 1.0; scene.fog.near = 90 + Math.max(0, py - 30) * .4;
+    { const overSea = !tut && lapD > SEA_FROM - 60 && lapD < SEA_TO - 40; if (base.material !== (overSea ? sea.material : mLand)) base.material = overSea ? sea.material : mLand; }   // open water to the horizon over the sea if (cam.far < scene.fog.far + 20) { cam.far = scene.fog.far + 20; cam.updateProjectionMatrix(); }
     head.rotation.y = Math.sin(t * .9) * .12; head.rotation.x = Math.sin(t * 1.3) * .06;
     // Flying gallop, all four legs in one stride cycle: the front legs reach forward while the hind legs stretch back
     // (extended), then both pairs gather under the body. Each leg folds at its joint as it swings back into place:
@@ -985,13 +1011,13 @@ function build() {
   // Line up on the runway at Christmas Village Airfield, stationary, before the route to Chichester.
   function onRunway(quiet) {
     things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0;   // nothing from the route yet: St Richard's comes into view as he nears Chichester
-    ppi = 0; dist = -PRE; lapD = -PRE; speed = 0; tx = px = 0; ty = py = 1.45; player.position.set(0, py, 0); nextAt = 1e9; tko = { t: 0, said: false }; segs.forEach(sg => setMode(sg));
+    ppi = 0; cruise = 0; dist = -PRE; lapD = -PRE; speed = 0; tx = px = 0; ty = py = 1.45; player.position.set(0, py, 0); nextAt = 1e9; tko = { t: 0, said: false }; segs.forEach(sg => setMode(sg));
     add(airfield(), 0, 0, -96); locNow = ""; if (!quiet) showBanner("Christmas Village Airfield");
   }
   // The real flight. Straight after the tutorial Santa is already airborne over the village and flies on to Chichester;
   // otherwise (tutorial skipped in admin testing, or a player who has done it before) he takes off from the runway first.
   function startReal(afterTut) { AU.init(); tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => world.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
-    if (afterTut === true) { things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0; ppi = 0; dist = lapD = -PRE + 140; speed = 30; tx = px = 0; ty = py = 7; player.position.set(0, py, 0); nextAt = 80;
+    if (afterTut === true) { things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0; ppi = 0; cruise = 0; dist = lapD = -PRE + 140; speed = 30; tx = px = 0; ty = py = 7; player.position.set(0, py, 0); nextAt = 80;
       segs.forEach(sg => setMode(sg)); locNow = ""; showBanner("The real flight starts now \u00b7 head for Chichester"); }
     else onRunway();
     try { window.__xmasGameStart && window.__xmasGameStart("flight"); } catch (e) {} }
