@@ -319,17 +319,17 @@ function build() {
   const terr = pastel.map(c => [3, 4, 5, 7].map(f => { const t = facade(c, f); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0x806040, emissiveIntensity: .55, roughness: .85 }); }));
   const hutCols = [0xe8575a, 0x3aa6b9, 0xf2c14e, 0x7bc47f, 0xf28ab2, 0xffffff, 0x6a7fd6].map(c => col(c, .7));
   const mLamp = col(0x2a2f3a, .6, .5), mSail = col(0xffffff, .7), mHull = [col(0xd6483a), col(0x2d4f9e), col(0x222831), col(0xf2c14e)];
-  const SEG = 90, segs = [];
+  const SEG = 90, segs = [], LANE_E = -51.6, LANE_W = -47.4;   // the seafront road and the country road share one line, so traffic flows between them
   function farTurbine(x, z) { const g = new THREE.Group(); g.add(CY(.5, .8, 34, mWhite, 0, 17, 0, 8)); for (let k = 0; k < 3; k++) { const b = B(.5, 15, .2, mWhite, 0, 7.5, 0); const h = new THREE.Group(); h.add(b); h.rotation.z = k * 2.094 + Math.random(); h.position.set(0, 34, 1); g.add(h); } g.position.set(x, 0, z); return g; }
   // ---------- Traffic ----------
   const mTyre = col(0x15171c, .9), mGlass = col(0x25303f, .3, .4), mTail = new THREE.MeshBasicMaterial({ color: 0xff2a2a }), mHead = new THREE.MeshBasicMaterial({ color: 0xfff6c8 });
   const carCols = [0xc0392b, 0x2d4f9e, 0xf2f2f2, 0x222831, 0x8d99a6, 0xf2c14e, 0x3a8f5a, 0xd9d9d9, 0x7a3b8f].map(c => col(c, .35, .3));
-  const mBus = col(0xd9253a, .5, .2), mBus2 = col(0x1d3f8f, .5, .2);
+  const busCols = [0x1d4fa0, 0x2e8b57, 0xf2f2f2].map(c => col(c, .5, .2)), mBusStripe = col(0xff7a1a, .5, .2);
   const wheelG = new THREE.CylinderGeometry(.36, .36, .28, 12);
   function car(kind) {
     const g = new THREE.Group();
     if (kind === "bus") {
-      const m = Math.random() < .5 ? mBus : mBus2; g.add(B(2.5, 4.6, 10.5, m, 0, 2.7, 0)); g.add(B(2.52, .9, 10.4, mGlass, 0, 2.2, 0)); g.add(B(2.52, .9, 10.4, mGlass, 0, 4.1, 0));
+      const m = busCols[Math.floor(Math.random() * busCols.length)]; g.add(B(2.5, 4.6, 10.5, m, 0, 2.7, 0)); g.add(B(2.54, .32, 10.54, mBusStripe, 0, 1.45, 0)); g.add(B(2.52, .9, 10.4, mGlass, 0, 2.2, 0)); g.add(B(2.52, .9, 10.4, mGlass, 0, 4.1, 0));
       [[-1.1, -5.3], [1.1, -5.3]].forEach(([x, z]) => g.add(B(.4, .25, .05, mHead, x, 1.1, z))); [-1.1, 1.1].forEach(x => g.add(B(.4, .25, .05, mTail, x, 1.1, 5.3)));
       [[-1.25, -3.3], [1.25, -3.3], [-1.25, 3.2], [1.25, 3.2]].forEach(([x, z]) => { const w = new THREE.Mesh(wheelG, mTyre); w.rotation.z = Math.PI / 2; w.position.set(x, .5, z); w.scale.set(1.4, 1, 1.4); g.add(w); });
     } else {
@@ -355,14 +355,16 @@ function build() {
       const fl = Math.random() < .12 ? 3 : Math.floor(Math.random() * 3), floors = [3, 4, 5, 7][fl], h = floors * 4.2, ci = Math.floor(Math.random() * 6), bw = 9.6, zz = z + rnd(-.4, .4);
       const t1 = B(10, h, bw, terr[ci][fl], -44, h / 2 + .3, zz), t2 = B(10.4, .5, bw + .1, mSlate, -44, h + .55, zz); land.add(t1, t2); tl.push(t1, t2);
     }
+    const k0 = land.children.length;
     village(land, rnd(-80, -130), rnd(-SEG / 2 + 18, SEG / 2 - 18), 6, tl); for (let i = 0; i < 3; i++) { const h = redHouse(rnd(-62, -150), rnd(-SEG / 2 + 5, SEG / 2 - 5)); land.add(h); tl.push(h); }
     for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(16, 28), sy = .55, h = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10), mHill); h.scale.set(1.4, sy, 1.1); h.position.set(rnd(-170, -118), top - r * sy, rnd(-SEG / 2, SEG / 2)); land.add(h); }
+    land.children.slice(k0).forEach(c => { c.userData.clut = true; });
     // traffic: eastbound (same way as GRAEMe) on the left lane, westbound on the right
     g.userData.cars = [];
-    for (const east of [true, false]) { const sp = (east ? -1 : 1) * (east ? 12 : 15); for (let k = 0; k < 6; k++) {
-      const kind = k === 2 ? "bus" : k % 3 === 1 ? "van" : "car", c = car(kind);
-      c.position.set(-16 + (east ? -35.6 : -31.4), .25, -SEG / 2 + k * SEG / 6 + rnd(-3, 3)); if (!east) c.rotation.y = Math.PI;
-      c.userData = { v: sp, z0: c.position.z }; g.add(c); g.userData.cars.push(c); } }
+    for (const east of [true, false]) { const sp = east ? -12 : 15; for (let k = 0; k < 4; k++) {
+      const kind = k === 2 ? "bus" : k === 1 ? "van" : "car", c = car(kind);
+      c.position.set(east ? LANE_E : LANE_W, .25, -SEG / 2 + (k + .5) * SEG / 4 + rnd(-3, 3)); if (!east) c.rotation.y = Math.PI;
+      c.userData = { v: sp }; g.add(c); g.userData.cars.push(c); } }
     for (let i = 0; i < 2; i++) { const bt = new THREE.Group(); bt.add(B(1.4, .6, 4, mHull[Math.floor(Math.random() * 4)], 0, .3, 0)); bt.add(CY(.05, .05, 5, mSail, 0, 3, -.2, 6)); const sl = B(.06, 4.2, 2.4, mSail, 0, 3, .9); bt.add(sl); bt.position.set(rnd(-14, 70), 0, rnd(-SEG / 2, SEG / 2)); bt.rotation.y = rnd(-.4, .4); g.add(bt); }
     for (let i = 0; i < 3; i++) g.add(farTurbine(rnd(85, 160), rnd(-SEG / 2, SEG / 2)));
     return g;
@@ -382,12 +384,11 @@ function build() {
   function makeInland() {
     const g = new THREE.Group();
     g.add(SM(gBox, mLand, 0, 0, 0, 560, .8, SEG));
-    g.add(SM(gBox, mRoad, -34, .42, 0, 6, .06, SEG));
-    g.userData.cars = [];   // traffic on the country road, both ways
-    for (const out of [true, false]) for (let k = 0; k < 3; k++) { const c = car(k === 1 ? "van" : "car"); c.position.set(out ? -35.4 : -32.6, .45, -SEG / 2 + k * SEG / 3 + rnd(0, 12)); if (!out) c.rotation.y = Math.PI;
-      c.userData = { v: out ? -13 : 15, z0: c.position.z }; g.add(c); g.userData.cars.push(c); }
+    g.add(SM(gBox, mRoad, -49.5, .42, 0, 6, .06, SEG));
+    g.userData.cars = [];
     const xr = SM(gBox, mRoad, 0, .42, rnd(-SEG / 2 + 10, SEG / 2 - 10), 560, .06, 5); xr.userData.clear = true; g.add(xr);   // cross road (kept off the runway)
-    for (let z = -SEG / 2 + 8; z < SEG / 2; z += 22) { g.add(SM(gBox, mLamp, -38, 2, z, .15, 3.6, .15)); const b = new THREE.Mesh(bulbG, mBulb); b.position.set(-38, 3.9, z); g.add(b); }
+    for (let z = -SEG / 2 + 8; z < SEG / 2; z += 22) { g.add(SM(gBox, mLamp, -54, 2, z, .15, 3.6, .15)); const b = new THREE.Mesh(bulbG, mBulb); b.position.set(-54, 3.9, z); g.add(b); }
+    const k0 = g.children.length;
     for (let i = 0; i < 4; i++) { const h = SM(gBox, mHedge, rnd(-140, 140), .7, rnd(-10, 10), 1.3, .8, SEG * rnd(.4, .9)); h.userData.clear = true; g.add(h); }   // hedges (kept off the runway)
     for (let i = 0; i < 7; i++) { const x = sideX(24, 150), z = rnd(-SEG / 2 + 5, SEG / 2 - 5), w = rnd(5, 9), d = rnd(6, 10), h = rnd(3.5, 6);
       g.add(SM(gBox, mHouse[i % mHouse.length], x, h / 2 + .4, z, w, h, d)); g.add(SM(gRoof, mRoofS, x, h + 1.9, z, w * .95, 3, d * .95)); g.add(SM(gBox, Math.random() < .7 ? mWinL : mSlate, x, h * .55 + .4, z + d / 2 + .02, w * .5, .9, .05)); }
@@ -396,6 +397,7 @@ function build() {
     for (let i = 0; i < 16; i++) { const x = sideX(20, 170), z = rnd(-SEG / 2, SEG / 2), k = rnd(2.2, 4.2);
       g.add(SM(gBox, mTrunk, x, 1, z, .5, 1.2, .5)); g.add(SM(gCone, mPine, x, 1.5 + k, z, k * .55, k * 2, k * .55)); g.add(SM(gCone, mSnowC, x, 1.5 + k * 1.75, z, k * .3, k * .7, k * .3)); }
     for (let i = 0; i < 3; i++) { const r = rnd(30, 48), top = rnd(14, 26); g.add(SM(hillG, mHill, sideX(95, 170), top - r * .55, rnd(-SEG / 2, SEG / 2), r * 1.4, r * .55, r * 1.1)); }
+    g.children.slice(k0).forEach(c => { if (Math.abs(c.position.x + 49.5) > 5) c.userData.clut = true; });   // houses, trees, villages and hills (not the road)
     return g;
   }
   // Long strips (roads, beach, fields) are cut into 15 m pieces so they can follow a bend.
@@ -405,7 +407,7 @@ function build() {
       for (let k = 0; k < n; k++) for (let q = 0; q < w; q++) { const c = m.clone(); c.scale.z = m.scale.z / n; c.scale.x = m.scale.x / w; c.position.z = m.position.z - L / 2 + L / n * (k + .5); c.position.x = m.position.x - W / 2 + W / w * (q + .5); c.userData.strip = true; g.add(c); }
       g.remove(m); } }
   // Each stretch of coast carries its own sea, so the sea follows the bends too.
-  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(), o = makeOpenSea(); o.visible = false; s.add(c, n, o); containers.add(s).add(c).add(n).add(o).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, o, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, open: o, cars: c.userData.cars.concat(n.userData.cars), terr: c.userData.terr }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
+  for (let i = 0; i < 4; i++) { const s = new THREE.Group(), c = makeSeg(), n = makeInland(), o = makeOpenSea(); o.visible = false; s.add(c, n, o); containers.add(s).add(c).add(n).add(o).add(c.children[0]); c.add(B(420, .1, SEG, sea.material, 180, 0, 0)); [c, n, o, c.children[0]].forEach(splitLong); s.userData = { coast: c, inland: n, open: o, cars: c.userData.cars.slice(), terr: c.userData.terr, carsOn: true }; s.position.z = 40 - i * SEG; world.add(s); segs.push(s); }
   // drifting clouds
   const clouds = [], mCloud = new THREE.MeshBasicMaterial({ color: 0x4a557f, transparent: true, opacity: .7, fog: true });
   for (let i = 0; i < 18; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), mCloud); s.position.set(k * 3.2 - 6, Math.random() * 1.2, Math.random() * 2); s.scale.y = .5; c.add(s); } c.position.set((Math.random() - .5) * 220, 30 + Math.random() * 18, -Math.random() * 300 + 20); world.add(c); clouds.push(c); }
@@ -584,7 +586,12 @@ function build() {
   // Ouse Valley Viaduct: brick arches across the flight path. Fly through an arch (the deck is too high to clear).
   function viaduct() {
     const g = new THREE.Group(), br = col(0xa0553f, .85), st = col(0xd9cdb5, .8), H = 10.5, D = 4;
-    g.add(SM(hillG, mHill, -95, -14, 0, 40, 20, 30)); g.add(SM(hillG, mHill, 95, -14, 0, 40, 20, 30));
+    [-1, 1].forEach(k => {
+      g.add(B(5, H + 3, D + 1.2, st, k * 77, (H + 3) / 2, 0));                 // stone abutment where the arches start and finish
+      g.add(B(62, H + 3, D + 12, mHill, k * 110, (H + 3) / 2, 0));             // snowy embankment carrying the line on to the valley side
+      g.add(B(62, .3, 3, col(0x5a5048, .9), k * 110, H + 3.15, 0));            // ballast and track on top
+      g.add(SM(hillG, mHill, k * 158, -10, 0, 48, H + 13, 46));                // the valley side the embankment runs into
+    });
     g.add(B(150, 3, D, br, 0, H + 1.5, 0, true)); g.add(B(150.4, .6, D + .6, st, 0, H + 3.3, 0));
     for (let x = -73; x <= 73; x += 1.6) g.add(B(.25, 1, .25, st, x, H + 4.1, D / 2));
     g.add(B(150, .2, .2, st, 0, H + 4.6, D / 2));
@@ -801,11 +808,28 @@ function build() {
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
   const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3770, 4100]];   // seafront terraces hidden here (Kemp Town: Santa is inland)
+  // Traffic belongs to the road, not to a stretch of scenery: a car that reaches the end of its stretch carries on into the next
+  // one (cars leaving behind the camera rejoin far ahead in the haze), so the road is one continuous road round every bend.
+  function carHome(c, sg) { const g = sg.userData.coast.visible ? sg.userData.coast : sg.userData.inland; if (c.parent !== g) g.add(c); c.position.y = g === sg.userData.coast ? .25 : .45; c.visible = sg.userData.carsOn; }
+  function traffic(dt) {
+    for (const s of segs) for (const c of s.userData.cars.slice()) {
+      c.position.z += c.userData.v * dt; if (Math.abs(c.position.z) <= SEG / 2) continue;
+      let wz = s.position.z + c.position.z, t = segs.find(q => Math.abs(wz - q.position.z) <= SEG / 2);
+      if (!t) { wz += wz > s.position.z ? -SEG * 4 : SEG * 4; t = segs.find(q => Math.abs(wz - q.position.z) <= SEG / 2); }
+      if (!t) continue; s.userData.cars.splice(s.userData.cars.indexOf(c), 1); t.userData.cars.push(c); c.position.z = wz - t.position.z; carHome(c, t);
+    }
+  }
+  // Scenery is cleared round the landmarks so nothing is buried in hills, houses or trees.
+  const LMX = [[0, 1], [330, 1], [1150, 1], [2500, 1], [2850, 1], [5120, 1], [6820, 1], [VIA, 2]];   // 1: clear the left side; 2: both sides
   function setMode(sg) { const d = lapD - sg.position.z, md = modeAt(d), inl = md === "in"; sg.userData.open.visible = md === "sea"; if (md === "sea") { sg.userData.coast.visible = sg.userData.inland.visible = false; return; }
     // at Christmas Village Airfield the runway stays clear: no hedges or cross roads across it
     const field = d > -PRE - 170 && d < -PRE + 290; sg.userData.inland.children.forEach(c => { if (c.userData.clear) c.visible = !field; });
     const m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
-    sg.userData.coast.visible = !inl; sg.userData.inland.visible = inl; sg.userData.terr.forEach(t => { t.visible = !open; }); }
+    sg.userData.coast.visible = !inl; sg.userData.inland.visible = inl; sg.userData.terr.forEach(t => { t.visible = !open; });
+    const lm = d < -100 ? null : LMX.find(([a]) => Math.abs(m - a) < SEG / 2 + 90), clr = c => { if (c.userData.clut) c.visible = !(lm && (lm[1] === 2 || c.position.x < 0)); };
+    sg.userData.inland.children.forEach(clr); sg.userData.coast.children[0].children.forEach(clr);
+    sg.userData.carsOn = d >= SEA_TO;   // no traffic at Christmas Village: the cars start on the Sussex roads
+    sg.userData.cars.forEach(c => carHome(c, sg)); }
   const keys = {};
   // Keyboard only: no mouse or touch steering.
   const keyVis = (k, v) => keyEls.forEach(el => { if (el.dataset.k === k) el.classList.toggle("on", v); });
@@ -974,7 +998,8 @@ function build() {
     }
     const mv = run ? speed : running ? Math.max(0, speed - dt * 40) : 0;
     boEl.style.width = Math.round(boost * 100) + "%";
-    segs.forEach(s => { s.position.z += mv * dt; s.userData.cars.forEach(c => { c.position.z += c.userData.v * dt; }); if (s.position.z > 40 + SEG) { s.position.z -= SEG * 4; s.userData.cars.forEach(c => { c.position.z = c.userData.z0; }); setMode(s); } });
+    segs.forEach(s => { s.position.z += mv * dt; if (s.position.z > 40 + SEG) { s.position.z -= SEG * 4; setMode(s); } });
+    traffic(dt);
     clouds.forEach(c => { c.position.z += mv * dt * .5; if (c.position.z > 40) { c.position.z = -280; c.position.x = (Math.random() - .5) * 220; } });
     seaT.offset.y += mv * dt / 11.25;
     // player
@@ -993,7 +1018,7 @@ function build() {
       ahG.setAttribute("transform", "rotate(" + bankDeg.toFixed(1) + ") translate(0 " + (pitchDeg * 1.2).toFixed(1) + ")");
       if ((ahN = (ahN + 1) % 6) === 0) { ahS.textContent = Math.round(speed * 2.2) + " mph"; ahA.textContent = Math.round(py * 120) + " ft"; } }
     { const k = .55 + .45 * Math.abs(Math.sin(t * 3)); mEdgeL.color.setRGB(1, .84 * k + .1, .42 * k); }   // airfield lights pulse
-    drawRadar(dt);
+    radEl.style.display = running ? "block" : "none"; if (running) drawRadar(dt);
     flirOn = null; if (running && !tko) { let best = 261; for (const o of things) { if (o.userData.kind !== "cap") continue; const lz = -o.position.z; if (lz > 6 && lz < best) { best = lz; flirOn = o; } } }
     flirEl.style.display = flirOn ? "block" : "none"; if (flirOn) flirEl.querySelector(".fr").textContent = "RNG " + Math.round(-flirOn.position.z) + " M";
     skyG.position.y = Math.max(0, py - 12);   // the sky, moon and stars stay above Santa however high he flies
