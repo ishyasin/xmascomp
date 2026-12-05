@@ -1,14 +1,14 @@
 /* Sleigh Flight (The Pharmacy Christmas Competition 2026). Self-contained 3D game: Santa, already in the air over
    St Richard's Hospital, Chichester, flies out to the coast, past Worthing Pier, the West Pier and the i360, then turns
    left inland over the Royal Pavilion and on over the Downs to the Princess Royal Hospital, Haywards Heath.
-   Keyboard only, like a plane joystick: down arrow / S climbs, up arrow / W dives, left/right or A/D steer, Space boosts.
+   Keyboard or touch. With flight-stick keyboard controls, down arrow / S climbs, up arrow / W dives, left/right or A/D steer, Space boosts.
    The tutorial is compulsory; open({ canSkip: true }) lets it be skipped (admin testing, or a player who has done it).
    three.js r128 is in vendor/. */
 (function () {
 "use strict";
 if (window.XmasSleigh) return;
 let root = null, stopFn = null, loading = false;
-const CSS = `#cfRoot body{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px}
+const CSS = `
 #cfRoot .cfg{position:relative;width:100%;aspect-ratio:16/10;max-height:72vh;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 18px 40px -20px #000;touch-action:none;user-select:none;cursor:default}
 #cfRoot canvas{display:block;width:100%;height:100%}
 #cfRoot .hud{position:absolute;left:14px;right:14px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-weight:800;font-size:17px;text-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none;color:#fff}
@@ -70,8 +70,25 @@ const CSS = `#cfRoot body{padding-left:max(16px,env(safe-area-inset-left,0px));p
 #cfRoot .tut small{display:block;margin-top:6px;font-size:11px;color:#c9d6f5}
 #cfRoot .land{position:absolute;left:50%;top:12%;transform:translateX(-50%);background:rgba(0,48,30,.85);border:2px solid #7dff8a;border-radius:10px;padding:6px 16px;color:#d9ffe0;font-weight:800;font-size:clamp(13px,2.2vw,17px);pointer-events:none;white-space:nowrap;display:none;z-index:4}
 #cfRoot .land em{font-style:normal;color:#fff;font-size:1.35em;margin-left:10px;letter-spacing:.1em}
+#cfRoot{color-scheme:dark}
+#cfRoot .hud{z-index:2}
+#cfRoot .hud>div{background:#09182ded;border:1px solid #718bb079;border-radius:12px;padding:7px 12px}
+#cfRoot .hud>div:nth-child(2){color:#ffd7ca}
+#cfRoot .loc{top:83px;background:#09182ded;border-radius:8px;padding:6px 9px}
+#cfRoot .ov{z-index:7;overflow:auto;box-sizing:border-box;background:radial-gradient(ellipse at 50% 38%,#101b3d 0%,#101b3dec 43%,#060d22a8 100%);gap:15px}
+#cfRoot .ov h2{font:700 clamp(40px,7vw,96px)/.95 Georgia,serif;letter-spacing:-.045em;color:#fff3dc}
+#cfRoot .ov button:not(.ghost){background:#ffdc91;color:#18233c}
+#cfRoot button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cfRoot .ov .sub{line-height:1.5}
+#cfRoot .masthead{position:absolute;left:16px;top:18px;font:700 14px system-ui;letter-spacing:.1em;color:#ffdc91}
+#cfRoot .touch{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;display:none;justify-content:space-between;align-items:end;pointer-events:none}
+#cfRoot .touch button{pointer-events:auto;touch-action:none;padding:9px 13px;background:#0d213cec;border:1px solid #a5bdda;min-width:44px;min-height:44px}
+#cfRoot .touch button:active{background:#247286}
+#cfRoot [hidden]{display:none!important}
+@media (pointer:coarse){#cfRoot .touch:not([hidden]){display:flex}#cfRoot .touchpad-hide,#cfRoot .route,#cfRoot .ahi{display:none!important}#cfRoot .tut{bottom:68px}#cfRoot .kb{display:none}}
+@media (max-width:600px){#cfRoot .touchpad-hide,#cfRoot .route{display:none!important}#cfRoot .ov{padding:14px;gap:9px}#cfRoot .ov .keys{max-width:33ch}#cfRoot .land{top:25%;white-space:normal;text-align:center}#cfRoot .banner{white-space:normal;width:max-content;box-sizing:border-box;text-align:center}}
 `;
-const HTML = `<button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Flight is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg><div class="ahr"><span id="cfahs">0 kt</span><span id="cfaha">0 ft</span></div></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><div class="brand">ED&amp;G&trade;</div><div class="rule"><span></span><span></span><span></span></div><h2>Sleigh Flight</h2><div class="sub">Take off from the runway at Christmas Village, fly out across the sea to the Sussex coast and St Richard's in Chichester, then out along the coast, past Worthing Pier, the West Pier and the i360, then left inland over the Royal Pavilion and on to the Princess Royal in Haywards Heath. Wreaths for points, presents for boost, a golden wreath for an aileron roll. A short tutorial comes first.<br><b class="fun">Just for fun: the Sleigh Flight is not part of your competition score.</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
+const HTML = `<div class="masthead">SLEIGH FLIGHT</div><button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>Score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="touch" id="cftouch" hidden><div><button data-control="arrowleft" aria-label="Steer left">←</button> <button data-control="arrowright" aria-label="Steer right">→</button></div><div><button data-control="arrowdown" aria-label="Climb">Climb</button> <button data-control="arrowup" aria-label="Dive">Dive</button> <button data-control=" " aria-label="Take off or boost">Boost</button></div></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Flight is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg><div class="ahr"><span id="cfahs">0 kt</span><span id="cfaha">0 ft</span></div></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><h2>Sleigh Flight</h2><div class="sub">Take off from Christmas Village and fly the Sussex coast, from St Richard’s past Worthing Pier and Brighton to the Princess Royal. Fly through wreaths to build a streak, collect presents to refill boost, and hit a golden wreath to roll.<br><b class="fun">Bonus game · separate from the competition score</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
 function build() {
   const $ = id => root.querySelector("#cf" + id);
   const stage = root.querySelector(".cfg"), ov = $("ov");
@@ -90,12 +107,14 @@ function build() {
   bnEl.parentNode.appendChild(gpEl); bnEl.parentNode.appendChild(altEl);
   gpEl.style.bottom = "262px";   // the terrain warning sits just above the radar
   // AESA-style array radar, bottom left: a 120-degree sector 500 m ahead, with an electronically scanned beam sweeping
-  // across it. Presents are gold diamonds, wreaths green rings, golden wreaths gold rings, hazards red, landmarks white.
+  // across it. Presents are gold diamonds, hazards red, landmarks white.
   // Small arrows show whether a contact is above or below Santa.
   const radEl = document.createElement("div"); radEl.setAttribute("aria-hidden", "true");
   radEl.style.cssText = "position:absolute;left:16px;bottom:16px;width:240px;height:186px;border:1px solid rgba(90,255,170,.45);border-radius:10px;background:rgba(2,16,12,.78);box-shadow:0 0 24px rgba(0,0,0,.4);z-index:4;overflow:hidden";
   radEl.innerHTML = "<canvas width='480' height='372' style='width:240px;height:186px;display:block'></canvas><div style='position:absolute;left:8px;top:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#5dffae;letter-spacing:.12em'>AESA RADAR</div><div style='position:absolute;right:8px;top:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#5dffae;letter-spacing:.08em'>RNG 500 M</div>";
   bnEl.parentNode.appendChild(radEl);
+  radEl.classList.add("touchpad-hide");
+  gpEl.classList.add("touchpad-hide");
   const rc = radEl.querySelector("canvas").getContext("2d");
   let radT = 0;
   function drawRadar(dt) {
@@ -107,10 +126,9 @@ function build() {
     [-half / 2, 0, half / 2].forEach(a => { rc.beginPath(); rc.moveTo(ox, oy); rc.lineTo(ox + Math.sin(a) * R, oy - Math.cos(a) * R); rc.stroke(); });
     const sw = Math.sin(radT * 1.7) * half, dir = Math.cos(radT * 1.7) > 0 ? 1 : -1;   // the scanning beam, with a fading wedge behind it
     for (let k = 0; k < 10; k++) { const a = sw - dir * k * .03; rc.strokeStyle = "rgba(93,255,174," + (.5 - k * .05) + ")"; rc.beginPath(); rc.moveTo(ox, oy); rc.lineTo(ox + Math.sin(a) * R, oy - Math.cos(a) * R); rc.stroke(); }
-    for (const o of things) { const u = o.userData, lz = -o.position.z, dx = o.position.x - px; if (lz < 2 || lz > RNG) continue;
+    for (const o of things) { const u = o.userData, lz = -o.position.z, dx = o.position.x - px; if (u.kind === "ring" || u.kind === "gold" || lz < 2 || lz > RNG) continue;
       const a = Math.atan2(dx, lz); if (Math.abs(a) > half) continue; const x = ox + dx * sc, y = oy - lz * sc, dy = o.position.y - py, k = u.kind;
       if (k === "cap") { const pul = 6 + Math.sin(radT * 8) * 2; rc.fillStyle = "#ffd66b"; rc.beginPath(); rc.moveTo(x, y - pul - 2); rc.lineTo(x + pul, y); rc.lineTo(x, y + pul + 2); rc.lineTo(x - pul, y); rc.closePath(); rc.fill(); }
-      else if (k === "ring" || k === "gold") { rc.strokeStyle = k === "gold" ? "#ffd66b" : "#5dffae"; rc.lineWidth = 2.5; rc.beginPath(); rc.arc(x, y, 5, 0, 6.29); rc.stroke(); rc.lineWidth = 2; }
       else if (k === "heart") { rc.fillStyle = "#ff7a9a"; rc.beginPath(); rc.arc(x, y, 4, 0, 6.29); rc.fill(); }
       else if (k === "lm") { rc.fillStyle = "rgba(235,245,255,.85)"; rc.fillRect(x - 5, y - 5, 10, 10); }
       else { rc.fillStyle = "#ff5a4a"; rc.fillRect(x - 3.5, y - 3.5, 7, 7); }
@@ -127,6 +145,7 @@ function build() {
     "<div style='position:absolute;left:50%;top:50%;width:1px;height:20px;margin:-10px 0 0 0;background:rgba(255,255,255,.7)'></div><div style='position:absolute;left:50%;top:50%;width:20px;height:1px;margin:0 0 0 -10px;background:rgba(255,255,255,.7)'></div>" +
     "<div style='position:absolute;left:8px;bottom:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:#e8eef8;letter-spacing:.1em'>TGT PRESENT &middot; TRK</div>";
   bnEl.parentNode.appendChild(flirEl);
+  flirEl.classList.add("touchpad-hide");
   const flirCam = new THREE.PerspectiveCamera(8, 248 / 170, .5, 600), flirCold = new THREE.MeshBasicMaterial({ color: 0x2c2c2c }), flirHot = new THREE.MeshBasicMaterial({ color: 0xffffff }), flirBg = new THREE.Color(0x0b0b0b), tv = new THREE.Vector3();
   let flirOn = null;
   const ALT = ["", "ALTITUDE<br><span style='font-size:13px;letter-spacing:.04em'>BELOW 400 FT MINIMUM</span>", "ALTITUDE &middot; TOO LOW<br><span style='font-size:26px'>CLIMB</span>"];
@@ -164,6 +183,7 @@ function build() {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; renderer.outputEncoding = THREE.sRGBEncoding;
   stage.insertBefore(renderer.domElement, stage.firstChild);
   const scene = new THREE.Scene();
@@ -185,23 +205,80 @@ function build() {
       jetG.add(j); jets.push(j); } }
   function jetPlace(j, first) { const dir = Math.random() < .5 ? 1 : -1; j.userData.dir = dir; j.userData.v = rnd(34, 46);
     j.position.set(first ? rnd(-380, 380) : -dir * 520, JETY, rnd(-700, -540)); j.scale.setScalar(2.2); j.rotation.y = dir > 0 ? rnd(-.35, .35) : Math.PI + rnd(-.35, .35); }
-  const FOG = 0x26305e;
-  const skyC = document.createElement("canvas"); skyC.width = 4; skyC.height = 256; const sx = skyC.getContext("2d");
-  const gr = sx.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#050a1f"); gr.addColorStop(.3, "#101a42"); gr.addColorStop(.45, "#2b3570"); gr.addColorStop(.5, "#26305e"); gr.addColorStop(1, "#26305e");
-  for (let i = 0; i < 0; i++) {}
-  sx.fillStyle = gr; sx.fillRect(0, 0, 4, 256);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 16, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false })); sky.renderOrder = -10; skyG.add(sky);
+  const FOG = 0x304664;
+  const skyC = document.createElement("canvas");
+  skyC.width = 1024;
+  skyC.height = 512;
+  const sx = skyC.getContext("2d");
+  const skyGradient = sx.createLinearGradient(0, 0, 0, skyC.height);
+  skyGradient.addColorStop(0, "#040613");
+  skyGradient.addColorStop(.30, "#101d3c");
+  skyGradient.addColorStop(.45, "#1b3458");
+  skyGradient.addColorStop(.51, "#304664");
+  skyGradient.addColorStop(1, "#304664");
+  sx.fillStyle = skyGradient;
+  sx.fillRect(0, 0, skyC.width, skyC.height);
+
+  // Paint seamless aurora curtains into the sky dome texture.
+  for (let x = 0; x < skyC.width; x++) {
+    const angle = x / skyC.width * Math.PI * 2;
+    const fold = .55 + .45 * Math.sin(angle * 24 + 3 * Math.sin(angle * 3));
+    const strength = (.55 + .45 * Math.cos(angle * 3 + .5)) * (.5 + .5 * fold);
+    const lower = 206 + 12 * Math.sin(angle * 3) + 7 * Math.cos(angle * 5);
+    const upper = lower - 49 - 25 * fold;
+    const curtain = sx.createLinearGradient(0, upper, 0, lower + 13);
+    curtain.addColorStop(0, "rgba(104,89,236,0)");
+    curtain.addColorStop(.44, "rgba(146,100,240," + .24 * strength + ")");
+    curtain.addColorStop(.77, "rgba(94,243,201," + .76 * strength + ")");
+    curtain.addColorStop(1, "rgba(43,219,182,0)");
+    sx.fillStyle = curtain;
+    sx.fillRect(x, upper, 1, lower + 13 - upper);
+  }
+  const skyMap = new THREE.CanvasTexture(skyC);
+  skyMap.encoding = THREE.sRGBEncoding;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 24),
+    new THREE.MeshBasicMaterial({ map: skyMap, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false, toneMapped: false }));
+  sky.renderOrder = -10;
+  skyG.add(sky);
   scene.fog = new THREE.Fog(FOG, 70, 250);
   const cam = new THREE.PerspectiveCamera(65, 16 / 10, .1, 260);
-  scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x3a3f5e, .75));
-  const sun = new THREE.DirectionalLight(0xcfdcff, .95); sun.position.set(12, 22, -30); sun.castShadow = true;
+  scene.add(new THREE.HemisphereLight(0xa8cdff, 0x476067, .82));
+  const sun = new THREE.DirectionalLight(0xcfe5ff, 1.08); sun.position.set(12, 22, -30); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, far: 120 }); scene.add(sun); scene.add(sun.target);
-  const SUNP = [34, 17, -225];
-  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: 0xf4f6ff, fog: false })); sunDisc.position.set(...SUNP); skyG.add(sunDisc);
-  const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(38, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb8c8ff, transparent: true, opacity: .18, fog: false, depthWrite: false })); sunGlow.position.set(...SUNP); skyG.add(sunGlow);
+  const moonCanvas = document.createElement("canvas");
+  moonCanvas.width = moonCanvas.height = 256;
+  const mx = moonCanvas.getContext("2d");
+  const halo = mx.createRadialGradient(128, 128, 32, 128, 128, 128);
+  halo.addColorStop(0, "rgba(205,226,255,.66)");
+  halo.addColorStop(.34, "rgba(149,200,255,.19)");
+  halo.addColorStop(1, "rgba(107,165,255,0)");
+  mx.fillStyle = halo;
+  mx.fillRect(0, 0, 256, 256);
+  mx.save();
+  mx.beginPath();
+  mx.arc(128, 128, 34, 0, 2 * Math.PI);
+  mx.clip();
+  const moonlight = mx.createLinearGradient(100, 98, 155, 159);
+  moonlight.addColorStop(0, "#fff7e7");
+  moonlight.addColorStop(1, "#a6bedd");
+  mx.fillStyle = moonlight;
+  mx.fillRect(94, 94, 68, 68);
+  for (const [x, y, radius] of [[111,118,8],[132,113,10],[119,137,6],[144,141,12],[135,128,3],[156,121,5]]) {
+    const crater = mx.createRadialGradient(x, y, 0, x, y, radius);
+    crater.addColorStop(0, "rgba(85,110,145,.32)");
+    crater.addColorStop(1, "rgba(85,110,145,0)");
+    mx.fillStyle = crater;
+    mx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  mx.restore();
+  const moonMap = new THREE.CanvasTexture(moonCanvas);
+  moonMap.encoding = THREE.sRGBEncoding;
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonMap, fog: false, depthWrite: false, toneMapped: false }));
+  moon.position.set(59, 31, -170);
+  moon.scale.set(75, 75, 1);
+  skyG.add(moon);
 
-
-  { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * .42; p[i * 3] = 170 * Math.sin(ph) * Math.cos(th); p[i * 3 + 1] = 170 * Math.cos(ph); p[i * 3 + 2] = 170 * Math.sin(ph) * Math.sin(th); }
+  { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * .52; p[i * 3] = 170 * Math.sin(ph) * Math.cos(th); p[i * 3 + 1] = 170 * Math.cos(ph); p[i * 3 + 2] = 170 * Math.sin(ph) * Math.sin(th); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .9, sizeAttenuation: true, fog: false, depthWrite: false })); st.renderOrder = -9; skyG.add(st); }
   // ---------- GRAEMe ----------
   const M = {
@@ -217,7 +294,7 @@ function build() {
   // ---------- Reindeer pulling a small sleigh (faces -z, away from the camera) ----------
   const R = { fur: new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: .85 }), furD: new THREE.MeshStandardMaterial({ color: 0x5e3b22, roughness: .9 }), cream: new THREE.MeshStandardMaterial({ color: 0xf1e3c8, roughness: .9 }),
     antler: new THREE.MeshStandardMaterial({ color: 0xd9c19a, roughness: .7 }), hoof: new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .6 }), eye: new THREE.MeshStandardMaterial({ color: 0x101010, roughness: .2 }),
-    nose: new THREE.MeshStandardMaterial({ color: 0xff2020, emissive: 0xff1010, emissiveIntensity: 2.2, roughness: .3 }), red: new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: .5 }),
+    nose: new THREE.MeshStandardMaterial({ color: 0xff2020, emissive: 0xff1010, emissiveIntensity: 2.2, roughness: .3 }), red: new THREE.MeshStandardMaterial({ color: 0xba1532, roughness: .26, metalness: .12 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xe8b830, metalness: .7, roughness: .3, emissive: 0x6a4a00, emissiveIntensity: .4 }), green: new THREE.MeshStandardMaterial({ color: 0x1f7a3a, roughness: .6 }) };
   const robot = new THREE.Group(), bodyG = new THREE.Group(); robot.add(bodyG); robot.scale.setScalar(.8);
   const deer = new THREE.Group(); deer.position.set(0, .1, -1.9); bodyG.add(deer);
@@ -249,6 +326,18 @@ function build() {
   sl.add(S(new THREE.BoxGeometry(1.76, .08, 1.86), R.gold, 0, .42, 0)); sl.add(S(new THREE.BoxGeometry(1.76, .08, .26), R.gold, 0, 1.06, .85));
   [-.72, .72].forEach(x => { sl.add(S(new THREE.BoxGeometry(.09, .09, 2.3), R.gold, x, -.45, -.15)); const c = S(new THREE.TorusGeometry(.26, .045, 8, 16, Math.PI), R.gold, x, -.2, -1.3); c.rotation.y = Math.PI / 2; c.rotation.z = Math.PI; sl.add(c);
     [.55, -.55].forEach(z => sl.add(S(new THREE.CylinderGeometry(.035, .035, .5, 6), R.gold, x, -.2, z))); });
+  // Gold relief on the backboard, visible from the chase camera.
+  const backTrim = new THREE.Mesh(new THREE.TorusGeometry(.24, .026, 8, 24), R.gold);
+  backTrim.position.set(0, .58, .967);
+  sl.add(backTrim);
+  for (const angle of [0, Math.PI / 3, Math.PI * 2 / 3]) {
+    const spoke = S(new THREE.BoxGeometry(.025, .40, .025), R.gold, 0, .58, .982);
+    spoke.rotation.z = angle;
+    sl.add(spoke);
+  }
+  for (const x of [-.68, .68]) {
+    for (const y of [.32, .82]) sl.add(S(sph, R.gold, x, y, .971, .054, .054, .021));
+  }
   // sack of presents behind Santa
   sl.add(S(sph, R.furD, 0, .75, .45, .55, .5, .4));
   [[-.4, .95, .35, 0xffd34d], [.35, 1.0, .4, 0x2a5bd7], [0, 1.22, .5, 0x1f7a3a], [.15, .9, .1, 0xb620c9]].forEach(([x, y, z, c]) => { const b = S(new THREE.BoxGeometry(.34, .32, .34), new THREE.MeshStandardMaterial({ color: c, roughness: .5 }), x, y, z); b.rotation.y = x * 2; sl.add(b); b.add(S(new THREE.BoxGeometry(.36, .34, .06), R.gold)); });
@@ -300,7 +389,7 @@ function build() {
       for (let i = 0; i < n; i++) { a[i * 3] = cl.r; a[i * 3 + 1] = cl.g; a[i * 3 + 2] = cl.b; } g.setAttribute("color", new THREE.BufferAttribute(a, 3)); g.deleteAttribute("uv"); g.deleteAttribute("normal"); return g; };
     const box = new THREE.BoxGeometry(1, 1, 1), roof = new THREE.ConeGeometry(.75, 1, 4); roof.rotateY(Math.PI / 4);
     for (let v = 0; v < 6; v++) {
-      const ps = [part(box, walls[v], 1, 1, 1, 0, .5, 0), part(roof, roofs[v % 3], 1.02, .62, 1.02, 0, 1.31, 0), part(box, 0x6b3a2c, .12, .34, .12, .24, 1.42, .14),
+      const ps = [part(box, walls[v], 1, 1, 1, 0, .5, 0), part(roof, roofs[v % 3], 1.02, .62, 1.02, 0, 1.31, 0), part(roof, 0xe2efff, .86, .55, .86, 0, 1.40, 0), part(box, 0x6b3a2c, .12, .34, .12, .24, 1.42, .14),
         part(box, 0x5a3a28, .16, .42, .03, 0, .21, .505), part(box, 0xffd98a, .16, .16, .03, -.28, .58, .505), part(box, 0xffd98a, .16, .16, .03, .28, .58, .505), part(box, 0xffd98a, .03, .16, .16, .505, .58, 0)];
       const len = ps.reduce((a, g) => a + g.attributes.position.count, 0), P = new Float32Array(len * 3), C = new Float32Array(len * 3); let o = 0;
       ps.forEach(g => { P.set(g.attributes.position.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; });
@@ -323,7 +412,7 @@ function build() {
     for (let i = 0; i < 320; i++) { const px = Math.random() * 230, py = Math.random() * 256, l = 8 + Math.random() * 24; x.strokeStyle = Math.random() < .5 ? "rgba(200,215,255,.28)" : "rgba(10,20,45,.45)"; x.lineWidth = 1 + Math.random() * 1.6; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + l / 2, py - 3, px + l, py); x.stroke(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(36, 64); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t; }
   const seaT = seaTex();
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(520, 720), new THREE.MeshPhongMaterial({ color: 0x5577a0, map: seaT, specular: 0x000000, shininess: 1 }));
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(520, 720), new THREE.MeshPhongMaterial({ color: 0x5577a0, map: seaT, specular: 0x3a596b, shininess: 16 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(60, 0, -210); sea.receiveShadow = true;
   const base = SM(gBox, mLand, 0, -.5, -100, 3000, .2, 3000); scene.add(base);   // snow under everything, so a bend never shows a gap
   // ---------- Shore ----------
@@ -736,7 +825,7 @@ function build() {
   }
 
   // ---------- Route (distance along one journey: St Richard's, the coast, Worthing, Brighton, inland to Haywards Heath) ----------
-  const LAP = 7020, SPZ = 190, COAST_IN = 700, COAST_OUT = 4100, TURN = 4100, PAV = 4370, VIA = 6320, TURN2 = 6420;
+  const LAP = 7020, SPZ = 190, COAST_IN = 700, COAST_OUT = 4100, TURN = 4100, PAV = 3712, VIA = 6320, TURN2 = 6420;
   // ---------- The route in 3D ----------
   // Three left turns of 90 degrees (Middleton-on-Sea, Brighton, the viaduct), each a smooth bend about 340 m long centred on
   // its waypoint. Hd(d) is Santa's heading after d metres. Before each frame is drawn, everything on the ground is placed along
@@ -748,7 +837,7 @@ function build() {
   const Hd = x => { const k = Math.max(0, Math.floor(x / LAP)); if (x < 0) return 0; return k * TURNS.length * Math.PI / 2 + Hlap(x - k * LAP); };
   const RS0 = -120, RSN = 141, RSD = 4, bTh = new Float32Array(RSN), bX = new Float32Array(RSN), bZ = new Float32Array(RSN), bent = [];
   // After the Palace Pier Santa heads slightly inland over Kemp Town to the RSCH: the seafront slides away to his right.
-  const KEMP0 = 3740, KEMPW = 56;
+  const KEMP0 = 3570, KEMPW = 56;   // the seafront slides 56 m south from just after the i360, so from the Palace Pier on Santa flies inland along Eastern Road
   const kemp = d => { const m = ((d % LAP) + LAP) % LAP; return m < KEMP0 || m > COAST_OUT + 100 ? 0 : KEMPW * sm((m - KEMP0) / 90); };
   function bendOne(o, ox, oz, coast) {   // o's route position (ox + its x, oz + its z) -> its place on the curve
     const s = -(oz + o.position.z), lx = ox + o.position.x + (coast ? kemp(dist + s) : 0), f = Math.max(0, Math.min(RSN - 1.001, (s - RS0) / RSD)), i = Math.floor(f), u = f - i;
@@ -799,7 +888,8 @@ function build() {
       if (k >= 1) { f.meshes.forEach(m => { if (m.userData.fadeOrig) { m.material = m.userData.fadeOrig; m.userData.fadeOrig = null; } }); f.mats.forEach(m => m.dispose()); fades.splice(i, 1); } } }
   const _bb = new THREE.Box3();
   function roadBlock(o) { o.updateMatrixWorld(true); let z0 = Infinity, z1 = -Infinity; const wz = o.getWorldPosition(new THREE.Vector3()).z;
-    o.traverse(m => { if (!m.isMesh) return; _bb.setFromObject(m); if (_bb.max.y < 1.2) return; const ox = world.position.x;
+    const d = dist - o.position.z, rk = modeAt(d) === "coast" ? kemp(d) : 0;   // where the road actually is here
+    o.traverse(m => { if (!m.isMesh) return; _bb.setFromObject(m); if (_bb.max.y < 1.2) return; const ox = world.position.x + rk;
       if (_bb.max.x - ox > -55 && _bb.min.x - ox < -44) { z0 = Math.min(z0, _bb.min.z - wz); z1 = Math.max(z1, _bb.max.z - wz); } });
     if (z0 < z1) o.userData.road = [z0 - 5, z1 + 5]; }
   const add = (o, x, y, z) => { o.position.set(x, y, z); world.add(o); things.push(o); if (o.userData.kind === "lm") roadBlock(o); if (running && !tko) fadeIn([o]); return o; };
@@ -812,9 +902,9 @@ function build() {
     { at: 2850, fn: z => add(shoreham(), -40, 0, z) },
     { at: 3400, quiet: [3330, 3580], fn: z => add(westPier(), 0, 0, z) },
     { at: 3520, quiet: [3330, 3580], fn: z => add(i360(), 0, 0, z) },
-    { at: 3700, quiet: [3640, 3760], fn: z => add(pier({ name: "b", xe: 32, Dd: 5 }), 0, 0, z) },
+    { at: 3700, quiet: [3630, 3790], fn: z => add(pier({ name: "b", xe: 32, Dd: 5 }), KEMPW + 14, 0, z) },   // the pier runs out to sea south of Santa (on his right)
     { at: 3880, quiet: [3800, 3980], fn: z => add(rsch(lapS === 0), 0, 0, z) },
-    { at: PAV, ahead: 230, quiet: [4100, 4450], fn: z => add(pavilion(.85), 0, 0, z) },
+    { at: PAV, quiet: [3630, 3790], fn: z => add(pavilion(), -37, 0, z) },   // the Royal Pavilion just north of the pier, across the Old Steine (on his left)
     { at: 5120, fn: z => add(windmills(), -62, 0, z) },
     { at: VIA, ahead: 230, quiet: [6120, 6440], fn: z => add(viaduct(), 0, 0, z) },
     { at: 6820, quiet: [6690, 6920], fn: z => add(prh(), -40, 0, z) }
@@ -827,16 +917,16 @@ function build() {
   const PASS = [
     { at: 0, text: "St Richard's Hospital, Chichester" }, { at: 330, text: "Chichester Cathedral" }, { at: 700, text: "Middleton-on-Sea", turn: true },
     { at: 1150, text: "Littlehampton · Arundel Castle to the north" }, { at: 1500, text: "Rustington and East Preston" }, { at: 1850, text: "Worthing" }, { at: 2000, text: "Worthing Pier" },
-    { at: 2500, text: "Lancing College Chapel" }, { at: 2850, text: "Shoreham-by-Sea" }, { at: 3150, text: "Hove seafront" }, { at: 3400, text: "West Pier (ruins)" }, { at: 3520, text: "The i360" }, { at: 3700, text: "Brighton Palace Pier" },
+    { at: 2500, text: "Lancing College Chapel" }, { at: 2850, text: "Shoreham-by-Sea" }, { at: 3150, text: "Hove seafront" }, { at: 3400, text: "West Pier (ruins)" }, { at: 3520, text: "The i360" }, { at: 3690, text: "Between the Palace Pier and the Royal Pavilion" },
     { at: 3730, text: "Royal Sussex County Hospital, Kemp Town", text1: "Land on the helipad at the Royal Sussex County Hospital!" },
-    { at: TURN, text: "Brighton", turn: true }, { at: PAV - 200, text: "Climb over the Royal Pavilion!" }, { at: 4770, text: "Falmer" },
+    { at: TURN, text: "Brighton", turn: true }, { at: 4770, text: "Falmer" },
     { at: 5120, text: "Jack and Jill windmills over to the west" }, { at: 5370, text: "Past Ditchling Beacon" }, { at: 5670, text: "Wivelsfield" }, { at: 5920, text: "Scaynes Hill" },
     { at: VIA - 220, text: "Ouse Valley Viaduct ahead · fly through an arch!" }, { at: TURN2, text: "Haywards Heath", turn: true },
     { at: 6820, text: "Princess Royal Hospital, Haywards Heath · journey complete +250", bonus: 250 }, { at: 6960, text: "Back to Chichester for another lap" }
   ];
   const LOC = [[0, "Chichester"], [700, "Middleton-on-Sea"], [1050, "Littlehampton"], [1450, "Rustington"], [1800, "Worthing"], [2350, "Lancing"], [2750, "Shoreham-by-Sea"], [3100, "Hove"], [3350, "Brighton"], [3790, "Kemp Town"], [3990, "Brighton"],
     [4720, "Falmer"], [5270, "Ditchling"], [5620, "Wivelsfield"], [5870, "Scaynes Hill"], [6170, "Ouse Valley"], [6470, "Haywards Heath"]];
-  const STOPS = [[0, "St Richard's"], [2000, "Worthing Pier"], [3880, "RSCH"], [PAV, "Pavilion"], [VIA, "Viaduct"], [6820, "Princess Royal"]];
+  const STOPS = [[0, "St Richard's"], [2000, "Worthing Pier"], [PAV, "Pavilion"], [3880, "RSCH"], [VIA, "Viaduct"], [6820, "Princess Royal"]];
   STOPS.forEach((s, i) => { const b = document.createElement("b"), u = document.createElement("u"); b.style.left = u.style.left = (s[0] / LAP * 100) + "%"; u.textContent = s[1]; if (i % 2) u.className = "up"; $("route").append(b, u); });
   const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   function loadBoard() { const el = $("board"); if (!el || typeof sb === "undefined") return; try { Promise.resolve(sb.rpc("get_coast_weekly", { p_weeks_ago: 0 })).then(r => { const d = (r && r.data) || []; if (dead || !el.isConnected) return;
@@ -902,7 +992,7 @@ function build() {
   function reset() { tko = null; turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
-  const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3770, 4100]];   // seafront terraces hidden here (Kemp Town: Santa is inland)
+  const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3560, 4100]];   // seafront terraces hidden here (from the Palace Pier through Kemp Town Santa is inland)
   // Traffic belongs to the road, not to a stretch of scenery: a car that reaches the end of its stretch carries on into the next
   // one (cars leaving behind the camera rejoin far ahead in the haze), so the road is one continuous road round every bend.
   function carHome(c, sg) { const g = sg.userData.coast.visible ? sg.userData.coast : sg.userData.inland; if (c.parent !== g) g.add(c); c.position.y = g === sg.userData.coast ? .25 : .45; c.visible = sg.userData.carsOn; }
@@ -935,7 +1025,7 @@ function build() {
     }
   }
   // Scenery is cleared round the landmarks so nothing is buried in hills, houses or trees.
-  const LMX = [[0, 1], [330, 1], [1150, 1], [2500, 1], [2850, 1], [5120, 1], [6820, 1], [VIA, 2]];   // 1: clear the left side; 2: both sides
+  const LMX = [[0, 1], [330, 1], [1150, 1], [2500, 1], [2850, 1], [PAV, 1], [5120, 1], [6820, 1], [VIA, 2]];   // 1: clear the left side; 2: both sides
   function applyVis(sg, fade) { const far = !!sg.userData.far, terr = sg.userData.terr, shown = [],
       f = c => { const u = c.userData; if (u.v !== undefined || u.rd || terr.indexOf(c) >= 0) return; const v = !u.hideF && !u.hideL && !(u.det && far); if (v && !c.visible && fade) shown.push(c); c.visible = v; };
     sg.userData.inland.children.forEach(f); sg.userData.coast.children[0].children.forEach(f); if (shown.length) fadeIn(shown, 1.4); }
@@ -949,17 +1039,51 @@ function build() {
     sg.userData.carsOn = d >= SEA_TO;   // no traffic at Christmas Village: the cars start on the Sussex roads
     sg.userData.cars.forEach(c => carHome(c, sg)); }
   const keys = {};
-  // Keyboard only: no mouse or touch steering.
+  const touchEl = $("touch");
   const keyVis = (k, v) => keyEls.forEach(el => { if (el.dataset.k === k) el.classList.toggle("on", v); });
-  on(window, "keydown", e => { const k = e.key.toLowerCase(); keys[k] = true; keyVis(k, true);
-    if (k === " " || k === "enter") { e.preventDefault(); if (e.repeat && !ov.hidden) return;
-      if (!ov.hidden) { if (!tutGo.hidden && (k === " " || $("go").hidden)) tutGo.click(); else $("go").click(); return; }
+  function setControl(k, pressed, repeat = false) {
+    keys[k] = pressed;
+    keyVis(k, pressed);
+    if (k !== " ") return;
+    if (!pressed) { boosting = false; return; }
+    if (tko && !tko.go) {
+      if (tko.said && running && !repeat) {
+        tko.go = tko.t;
+        AU.boost();
+        bnEl.classList.remove("on");
+      }
+      return;
+    }
+    boosting = true;
+  }
+  on(window, "keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === " " || k === "enter") {
+      if (!ov.hidden && e.target instanceof HTMLButtonElement && root && root.contains(e.target)) return;   // a focused button in the game itself; a button on the host page (e.g. the one that opened the game) must not swallow Enter/Space
+      e.preventDefault();
+      if (!ov.hidden) {
+        if (!e.repeat) (!tutGo.hidden && (k === " " || $("go").hidden) ? tutGo : $("go")).click();
+        return;
+      }
       if (k === "enter" && tut && OPTS.canSkip) { startReal(false); return; }
-      if (k === " " && tko && !tko.go) { if (tko.said && running && !e.repeat) { tko.go = tko.t; AU.boost(); bnEl.classList.remove("on"); } return; }   // one press: take off
-      if (k === " ") boosting = true; }
-    if (k.startsWith("arrow")) e.preventDefault(); });
-  on(window, "keyup", e => { const k = e.key.toLowerCase(); keys[k] = false; keyVis(k, false); if (k === " ") boosting = false; });
-  on(window, "blur", () => { for (const k in keys) keys[k] = false; boosting = false; keyEls.forEach(el => el.classList.remove("on")); });
+    }
+    if (k.startsWith("arrow")) e.preventDefault();
+    setControl(k, true, e.repeat);
+  });
+  on(window, "keyup", e => setControl(e.key.toLowerCase(), false));
+  on(window, "blur", () => Object.keys(keys).forEach(k => setControl(k, false)));
+  for (const button of touchEl.querySelectorAll("button")) {
+    const k = button.dataset.control;
+    on(button, "pointerdown", e => {
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      setControl(k, true);
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      on(button, event, () => setControl(k, false));
+    }
+  }
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   on(window, "resize", resize); resize();
   // ---------- Sound (Web Audio, no files). M or the Sound button mutes; the choice is remembered. ----------
@@ -1026,8 +1150,8 @@ function build() {
     if (tut) { AU.hit(); invul = 1; shake = .4; showBanner("Ouch! In the real flight that costs a heart"); return; }
     AU.hit(); hearts--; invul = 1.6; shake = .5; combo = 0; heartsTxt();
     if (hearts <= 0) { alive = false; AU.over(); const total = score; if (total > best) { best = total; try { localStorage.setItem("cfbest", best); } catch (e) {} bestEl.textContent = "Best " + best; }
-      ov.querySelector("h2").textContent = "Score " + total.toLocaleString("en-GB"); ov.querySelector(".sub").innerHTML = Math.floor(dist) + " m flown. Santa needs a cup of tea.<br><b class=\"fun\">Just for fun: not part of your competition score.</b>"; $("go").textContent = "Fly again (Enter)"; $("go").classList.remove("ghost"); tutGo.hidden = true; landEl.style.display = "none"; ov.hidden = false; $("board").innerHTML = "";
-      if (total > 0 && typeof sb !== "undefined") { try { Promise.resolve(sb.rpc("submit_coast_score", { p_score: total, p_metres: Math.floor(dist) })).then(() => { if (!dead) loadBoard(); }).catch(() => {}); } catch (e) {} } else loadBoard(); }
+      ov.querySelector("h2").textContent = "Score " + total.toLocaleString("en-GB"); ov.querySelector(".sub").innerHTML = Math.floor(Math.max(0, dist + PRE)) + " m flown. Santa needs a cup of tea.<br><b class=\"fun\">Just for fun: not part of your competition score.</b>"; $("go").textContent = "Fly again (Enter)"; $("go").hidden = false; $("go").classList.remove("ghost"); tutGo.hidden = true; landEl.style.display = "none"; ov.hidden = false; $("board").innerHTML = "";
+      if (total > 0 && typeof sb !== "undefined") { try { Promise.resolve(sb.rpc("submit_coast_score", { p_score: total, p_metres: Math.floor(Math.max(0, dist + PRE)) })).then(() => { if (!dead) loadBoard(); }).catch(() => {}); } catch (e) {} } else loadBoard(); }
   }
   function burst() {
     if (sparks) { scene.remove(sparks.p); }
@@ -1040,9 +1164,9 @@ function build() {
   // ---------- Tutorial (practice flight before the real one; nothing is scored) ----------
   const STEER = ["a", "d", "arrowleft", "arrowright"], PITCH = ["w", "s", "arrowup", "arrowdown"];
   const TUT = [
-    { txt: "Steer left and right: \u2190 \u2192 or A D", keys: STEER, need: { l: .45, r: .45 } },
-    { txt: "Climb with \u2193 or S, dive with \u2191 or W (like a plane joystick)", keys: PITCH, need: { u: .45, d: .45 } },
-    { txt: "Hold SPACE to boost", keys: [" "], need: { b: 1 } },
+    { txt: "Steer left and right with the touch arrows or \u2190 \u2192 or A D", keys: STEER, need: { l: .45, r: .45 } },
+    { txt: "Use Climb or Dive on touch. On the keyboard, S or ↓ climbs and W or ↑ dives.", keys: PITCH, need: { u: .45, d: .45 } },
+    { txt: "Hold Space or the Boost button", keys: [" "], need: { b: 1 } },
     { txt: "Fly through the wreath", keys: STEER.concat(PITCH), spawn: "ring" },
     { txt: "Golden wreath: aileron roll and a speed surge", keys: STEER.concat(PITCH), spawn: "gold" },
     { txt: "Dodge pylons and gulls. Amber ALTITUDE: below 400 ft, flashing TOO LOW below 275 ft. Red TERRAIN AHEAD, PULL UP: about to hit something", keys: STEER.concat(PITCH), spawn: "hazard", wait: 5 },
@@ -1071,6 +1195,7 @@ function build() {
     if (dead) return; raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const run = running && alive;
+    touchEl.hidden = !run;
     if (run) {
       const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ky = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);   // like a plane joystick: down/S climbs, up/W dives
       if ((kx || ky) && !ldg && !tko) { tx = Math.max(-BX, Math.min(BX, tx + kx * dt * 20)); ty = Math.max(BYMIN, Math.min(ceil(), ty + ky * dt * 11)); }
@@ -1084,13 +1209,13 @@ function build() {
         if (!tko.go) {
           speed = 0; ty = 1.45; tx = 0;
           if (tko.t > .8 && !tko.said) { tko.said = true; clearTimeout(bt); bnEl.classList.add("on");
-            bnEl.innerHTML = "Tower to Santa, cleared for immediate takeoff, runway Two-Six<br><small style='display:block;text-align:center;margin-top:6px;font-size:.72em;opacity:.9;animation:cfPulse 1s ease-in-out infinite'>Press SPACE to take off</small>"; }
+            bnEl.innerHTML = "Tower to Santa, runway Two-Six, cleared for immediate takeoff.<br><small style='display:block;text-align:center;margin-top:6px;font-size:.72em;opacity:.9;animation:cfPulse 1s ease-in-out infinite'>Press Space or tap Boost to take off</small>"; }
         } else {
           const T = tko.t - tko.go;
           speed = Math.min(34, T * 9);
           const up = Math.max(0, Math.min(1, (T - 2.8) / 2.6)), e = up * up * (3 - 2 * up); ty = 1.45 + e * 5.8; tx = 0;
           if (T > 5.6) { tko = null; ty = py; nextAt = 60; showBanner("Tower to Santa, you\u2019re airborne. Merry Christmas!"); AU.bonus();
-            const after = tut ? "You have control" : "You have control \u00b7 climb to 12,000 ft"; setTimeout(() => { if (running) showBanner(after); }, 3200); }
+            const after = tut ? "You have control" : "You have control \u00b7 climb to 12,000 ft"; setTimeout(() => { if (running && alive && !dead) showBanner(after); }, 3200); }
         }
       } else if (ldg) {
         // touchdown: stop on the pad, deliver, then lift straight up before flying on
@@ -1195,10 +1320,11 @@ function build() {
       if (o.position.z - (u.D || 0) / 2 > 14) { world.remove(o); things.splice(i, 1); continue; }
       if (!run) continue;
       const dx = o.position.x - px, dy = o.position.y - py, dz = Math.abs(o.position.z);
-      if (u.kind === "ring") { if (dz < 1.2 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 2.4) { combo++; bonus = (bonus || 0) + 10 + Math.min(combo, 10) * 5 + (u.high ? 15 : 0); mRing.emissiveIntensity = 3; setTimeout(() => mRing.emissiveIntensity = 1.3, 150); AU.ring(combo); world.remove(o); things.splice(i, 1); if (u.tut) { showBanner("Great, through the wreath!"); tutNext(); } } else { combo = 0; AU.miss(); if (u.tut) tutRetry(); } } }
-      else if (u.kind === "gold") { if (dz < 1.4 && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 3.3) { startTrick(); world.remove(o); things.splice(i, 1); if (u.tut) { tutNext(); tut.after = 1.3; } } else if (u.tut) tutRetry(); } }
-      else if (u.kind === "cap") { if (dz < 1.4 && Math.hypot(dx, dy) < 2) { boost = Math.min(1, boost + .4); bonus = (bonus || 0) + 75; AU.cap(); showBanner("Present collected +75"); world.remove(o); things.splice(i, 1); } }
-      else if (u.kind === "heart") { if (dz < 1.4 && Math.hypot(dx, dy) < 1.8) { hearts = Math.min(3, hearts + 1); heartsTxt(); AU.heart(); world.remove(o); things.splice(i, 1); } }
+      const crossed = o.position.z >= 0 && o.position.z - mv * dt < 0;
+      if (u.kind === "ring") { if (crossed && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 2.4) { combo++; const points = 10 + Math.min(combo, 10) * 5 + (u.high ? 15 : 0); bonus += points; mRing.emissiveIntensity = 3; setTimeout(() => mRing.emissiveIntensity = 1.3, 150); AU.ring(combo); world.remove(o); things.splice(i, 1); if (u.tut) { showBanner("Great, through the wreath!"); tutNext(); } } else { combo = 0; AU.miss(); if (u.tut) tutRetry(); } } }
+      else if (u.kind === "gold") { if (crossed && !u.done) { u.done = true; if (Math.hypot(dx, dy) < 3.3) { startTrick(); world.remove(o); things.splice(i, 1); if (u.tut) { tutNext(); tut.after = 1.3; } } else if (u.tut) tutRetry(); } }
+      else if (u.kind === "cap") { if ((dz < 1.4 || crossed) && Math.hypot(dx, dy) < 2) { boost = Math.min(1, boost + .4); bonus = (bonus || 0) + 75; AU.cap(); showBanner("Present collected +75"); world.remove(o); things.splice(i, 1); } }
+      else if (u.kind === "heart") { if ((dz < 1.4 || crossed) && Math.hypot(dx, dy) < 1.8) { hearts = Math.min(3, hearts + 1); heartsTxt(); AU.heart(); world.remove(o); things.splice(i, 1); } }
       else if (u.kind === "turb") { if (dz < 1.7) { if (Math.abs(dx) < 1.3 && py < u.h + .4) hurt(); else if (Math.hypot(dx, dy - u.h) < 3.3) hurt(); } }
       else if (u.kind === "gull") { if (dz < 1.5 && Math.hypot(dx, dy * 1.5) < 2.0) hurt(); }
       else if (u.kind === "lm") {
@@ -1231,7 +1357,10 @@ function build() {
     cam.position.set(px * .9 + turnK * 3.2 + (shake ? (Math.random() - .5) * shake : 0), py + 4.6 + (shake ? (Math.random() - .5) * shake : 0), 12.5);
     cam.lookAt(px * .9, py - 1.8, -16); if (turnK) { cam.rotateY(turnK * .32); cam.rotateZ(turnK * .2); }   // look into the turn and lean with it
     sky.position.x = cam.position.x;
-    bend(); renderer.render(scene, cam); if (flirOn) flirRender(); unbend();
+    bend();
+    renderer.render(scene, cam);
+    if (flirOn && flirEl.getClientRects().length) flirRender();
+    unbend();
   }
   window.__xmasLive = () => (running && alive && !tut ? score : 0);
   // The real flight (and the competition clock) starts here.
@@ -1276,7 +1405,7 @@ function open(opts) {
   root.innerHTML = HTML; document.body.appendChild(root);
   root.querySelector(".cfx").addEventListener("click", closeGame);
   window.addEventListener("keydown", onKeyEsc, true);
-  ensureThree(() => { loading = false; if (!root) return; try { stopFn = build(); } catch (e) { closeGame(); } }, () => { loading = false; closeGame(); });
+  ensureThree(() => { loading = false; if (!root) return; try { stopFn = build(); } catch (e) { closeGame(); if (OPTS.onError) OPTS.onError(e); } }, () => { loading = false; closeGame(); if (OPTS.onError) OPTS.onError(); });
 }
 function closeGame() {
   window.removeEventListener("keydown", onKeyEsc, true);
