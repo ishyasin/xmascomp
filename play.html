@@ -34,8 +34,8 @@
   const GAME = {
     flight: { file: "games/reindeer-flight.js?v=2026-12-04-brighton", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
-    grotto: { file: "games/grotto-dash.js", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
-      how: ["Gift tags come along the belt.", "Press ← for Chichester & West, ↓ for Worthing & Coast, → for Horsham & North (or tap the sacks).", "Three wrong sacks ends a game.", "Play as many times as you like. Your best game counts."] },
+    grotto: { file: "games/grotto-dash.js?v=2026-12-05-disp", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
+      how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
     quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short practice comes first (it doesn’t count, and your clock doesn’t start until the real quiz)."] }
   };
 
@@ -57,7 +57,7 @@
     kids.flat().forEach(k => e.append(k && k.nodeType ? k : String(k == null ? "" : k)));
     return e;
   }
-  function render(...kids) { panel.textContent = ""; panel.classList.remove("noCopy", "advent"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
+  function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
   function steps() { return el("ol", { class: "steps", "aria-label": "Progress" }, ev.rounds.map((r, i) => el("li", { class: i < R.step ? "done" : i === R.step ? "now" : "", "aria-label": XQ.ROUNDS[r].name + (i < R.step ? ", done" : i === R.step ? ", now" : "") }))); }
   function errorPanel(msg) { render(el("h1", {}, "Something went wrong"), el("p", {}, msg), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Try again"), el("a", { class: "btn ghost", href: "index.html" }, "Homepage"))); }
   const best = k => (R.best[k] || 0).toLocaleString("en-GB");
@@ -199,12 +199,15 @@
 
   // Players can select and copy as normal, but whatever they copy or drag out of a question becomes this message.
   const CHEAT_MSG = "Hmmm, looks like someone is on the naughty list👀 … Stop trying to Google the answers or use ChatGPT. Santa won't be happy!!";
-  panel.addEventListener("dragstart", e => { if (!panel.classList.contains("noCopy") || !e.dataTransfer) return; e.dataTransfer.clearData(); e.dataTransfer.setData("text/plain", CHEAT_MSG); });
+  // Copying (or dragging out) a real quiz question also flags the entry for the admin, once per question. Not in the practice.
+  let liveQ = null; const flaggedQ = new Set();
+  const flagCopy = () => { if (!liveQ || flaggedQ.has(liveQ)) return; flaggedQ.add(liveQ); XQ.rpc("flag_quiz_copy", Object.assign(auth(), { p_question: liveQ })).catch(() => {}); };
+  panel.addEventListener("dragstart", e => { if (!panel.classList.contains("noCopy") || !e.dataTransfer) return; e.dataTransfer.clearData(); e.dataTransfer.setData("text/plain", CHEAT_MSG); flagCopy(); });
   ["copy", "cut"].forEach(t => document.addEventListener(t, e => {
     if (!panel.classList.contains("noCopy")) return;
     const a = document.activeElement; if (a && a.tagName === "INPUT" && a.selectionStart !== a.selectionEnd) return;   // copying from their own answer box is fine
     if (e.clipboardData) { e.clipboardData.setData("text/plain", CHEAT_MSG); e.clipboardData.setData("text/html", CHEAT_MSG); }
-    e.preventDefault();
+    e.preventDefault(); flagCopy();
   }, true));
   // ---- Advent calendar look for quiz questions: progress doors, answers as doors that swing open when submitted ----
   function advent(n, total) {
@@ -437,7 +440,7 @@
     }
     render(steps(), el("div", { class: "qhead" }, el("span", {}, (q.kind === "image" ? "Picture round · " : "") + "Question " + q.number + " of " + q.total), worth),
       clock, el("h1", { class: "qtext" }, q.question), pic || "", typedForm || mcBox, fb, next);
-    panel.classList.add("noCopy"); advent(q.number, q.total);
+    panel.classList.add("noCopy"); liveQ = q.id; advent(q.number, q.total);
     if (typed) typed.focus();
   }
   async function quizOver() {
@@ -474,7 +477,7 @@
 
   // ---- Admin test: a stand-in for the quiz functions on the server, using the same rules and sums ----
   function testRpc() {
-    const qs = TEST.questions, served = {}, log = TEST.log = []; let ends = 0, at = 0;
+    const qs = TEST.questions.slice().sort(() => Math.random() - .5), served = {}, log = TEST.log = []; let ends = 0, at = 0;   // shuffled, as each player gets them
     const tilesShown = (secs, lim) => Math.min(20, 1 + Math.floor(19 * Math.max(0, secs) / lim));
     const imgPts = (pts, shown) => Math.max(Math.ceil(pts * .1), Math.round(pts * (20 - shown) / 19));
     const spdPts = (pts, secs, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, secs - 2) / Math.max(1, lim - 2)))));

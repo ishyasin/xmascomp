@@ -120,7 +120,8 @@
         <div><span>Finished</span><strong id="sDone">0</strong></div>
         <div><span>In progress or abandoned</span><strong id="sLive">0</strong></div>
         <div><span>Emails still held</span><strong id="sEmail">0</strong></div>
-        <div><span>Entries with refused scores</span><strong id="sFlag">0</strong></div>
+        <div><span>Entries flagged</span><strong id="sFlag">0</strong></div>
+        <div><span>Copied a quiz question</span><strong id="sCopy">0</strong></div>
       </div>
       <div class="toolbar">
         <label for="search" class="sr-only">Search entries</label>
@@ -154,7 +155,7 @@
         <div><span>Hidden</span><strong id="qOff">0</strong></div>
         <div><span>Total points available</span><strong id="qPts">0</strong></div>
       </div>
-      <p class="qnote">Questions and answers are stored only in the database. Players get one question at a time, with the 4 options in a different order for each player and nothing that shows which is right. The server marks each answer.</p>
+      <p class="qnote">Questions and answers are stored only in the database. Players get one question at a time, with the questions in a different random order for each player (so people sitting together aren’t on the same question), the 4 options in a different order for each player, and nothing that shows which is right. The order of the list below is only for your own tidiness. The server marks each answer.</p>
       <div class="grid2">
         <form class="box" id="qForm" novalidate>
           <h2 id="qfTitle">Add a question</h2>
@@ -211,7 +212,7 @@
       <p class="qnote">Play any round as a player would, with your round length. Test plays aren't saved: no access code, no entry, no email, and nothing goes on the leaderboard. Works whether the competition is open or closed.</p>
       <div class="cards">
         <article class="card"><div class="body"><span class="tag">Round</span><h3>Reindeer Flight</h3><p>Just for fun: not counted in the total. Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
-        <article class="card"><div class="body"><span class="tag">Round</span><h3>Grotto Dash</h3><p>The clock starts when you press start in the game.</p><button class="btn" type="button" data-test="grotto">Play test</button></div></article>
+        <article class="card"><div class="body"><span class="tag">Round</span><h3>Dispensary Dash</h3><p>The clock starts when you press start in the game.</p><button class="btn" type="button" data-test="grotto">Play test</button></div></article>
         <article class="card"><div class="body"><span class="tag">Round</span><h3>The Christmas Quiz</h3><p>Every question that's in the quiz, in order, with the options shuffled as players see them.</p><button class="btn" type="button" data-test="quiz">Play test</button></div></article>
       </div>
       <p class="okmsg" id="testMsg" role="status" style="margin-top:16px"></p>
@@ -241,7 +242,7 @@
   <!-- Flags for an entry -->
   <dialog id="flagsDlg" aria-labelledby="fgTitle">
     <form method="dialog" novalidate>
-      <h2 id="fgTitle">Refused scores</h2>
+      <h2 id="fgTitle">Flags</h2>
       <p style="margin:0;font-size:14px;color:#c9d3e6" id="fgWho"></p>
       <ul class="log" id="fgList"></ul>
       <div class="inline"><button class="btn" type="submit">Close</button></div>
@@ -269,7 +270,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const C = window.XMAS_CONFIG || {};
-  const NAMES = { flight: "Reindeer Flight", grotto: "Grotto Dash", quiz: "The Christmas Quiz" };
+  const NAMES = { flight: "Reindeer Flight", grotto: "Dispensary Dash", quiz: "The Christmas Quiz" };
   const db = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: "xmasAdminAuth", autoRefreshToken: true } });
   let settings = null, comps = [], entries = [], editing = null;
 
@@ -446,6 +447,7 @@
     $("sLive").textContent = entries.filter(e => !e.finished_at).length;
     $("sEmail").textContent = entries.filter(e => e.email).length;
     $("sFlag").textContent = entries.filter(e => Number(e.flags) > 0).length;
+    $("sCopy").textContent = entries.filter(e => Number(e.copied) > 0).length;
   }
   function renderEntries() {
     const q = $("search").value.trim().toLowerCase(), tb = $("entries").tBodies[0]; tb.textContent = "";
@@ -455,6 +457,7 @@
       const tr = document.createElement("tr"); if (e.hidden) tr.className = "is-hidden";
       const name = td(e.player_name);
       if (e.hidden) { const s = document.createElement("span"); s.className = "sub"; s.textContent = "Hidden from leaderboard"; name.appendChild(s); }
+      const nc = Number(e.copied) || 0; if (nc) { const s = document.createElement("span"); s.className = "copybadge"; s.textContent = "Copied " + nc + (nc === 1 ? " question" : " questions"); s.title = "Copied or dragged out the text of a quiz question (most likely to paste into Google or ChatGPT)"; name.appendChild(s); }
       const mail = td(e.email || "Deleted"); if (!e.email) mail.style.color = "#a9b6cc";
       const when = td(fmt(e.started_at)); const st = document.createElement("span"); st.className = "sub"; st.textContent = e.finished_at ? "Finished" : "Not finished"; when.appendChild(st);
       const acts = document.createElement("td"); acts.className = "acts";
@@ -464,7 +467,7 @@
         b(e.hidden ? "Show" : "Hide", "", () => update(e, { p_hidden: !e.hidden }), (e.hidden ? "Show " : "Hide ") + e.player_name),
         b("Delete", "del", () => del(e), "Delete " + e.player_name));
       const fl = document.createElement("td"), nf = Number(e.flags) || 0;
-      if (nf) { const fb = document.createElement("button"); fb.type = "button"; fb.className = "flag-btn"; fb.textContent = nf + (nf === 1 ? " flag" : " flags"); fb.setAttribute("aria-label", "Show " + nf + " refused scores for " + e.player_name); fb.addEventListener("click", () => showFlags(e)); fl.appendChild(fb); }
+      if (nf) { const fb = document.createElement("button"); fb.type = "button"; fb.className = "flag-btn"; fb.textContent = nf + (nf === 1 ? " flag" : " flags"); fb.setAttribute("aria-label", "Show " + nf + " flags for " + e.player_name); fb.addEventListener("click", () => showFlags(e)); fl.appendChild(fb); }
       else { fl.textContent = "None"; fl.style.color = "#a9b6cc"; }
       tr.append(td(String(entries.indexOf(e) + 1), "pos"), name, mail, when,
         td(e.flight_score.toLocaleString("en-GB"), "num"), td(e.grotto_score.toLocaleString("en-GB"), "num"), td(e.quiz_score.toLocaleString("en-GB"), "num"), td(e.total.toLocaleString("en-GB"), "num tot"), fl, acts);
@@ -486,13 +489,15 @@
     try { await rpc("admin_delete_entry", { p_id: e.id }); await loadEntries(); } catch (err) { $("enMsg").textContent = err.message; }
   }
   async function showFlags(e) {
-    $("fgWho").textContent = e.player_name + ". The server refused these scores because they were not possible in the time played. You can hide or delete the entry.";
+    $("fgWho").textContent = e.player_name + ". Refused scores were not possible in the time played; copied questions mean they copied or dragged out a quiz question's text (most likely to paste it into Google or ChatGPT). Scores aren't changed by a flag: you can hide or delete the entry.";
     const ul = $("fgList"); ul.textContent = "";
     try {
       const rows = await rpc("admin_entry_flags", { p_id: e.id });
       rows.forEach(f => { const li = document.createElement("li"), t = document.createElement("time"), s = document.createElement("strong");
-        t.textContent = fmt(f.at) + " · " + (NAMES[f.round] || f.round); s.textContent = "Claimed " + Number(f.claimed).toLocaleString("en-GB");
-        li.append(t, s, ", allowed " + Number(f.allowed).toLocaleString("en-GB") + " (" + f.reason + ")"); ul.appendChild(li); });
+        t.textContent = fmt(f.at) + " · " + (NAMES[f.round] || f.round);
+        if (f.claimed == null) { s.textContent = f.reason; li.append(t, s); }
+        else { s.textContent = "Claimed " + Number(f.claimed).toLocaleString("en-GB"); li.append(t, s, ", allowed " + Number(f.allowed).toLocaleString("en-GB") + " (" + f.reason + ")"); }
+        ul.appendChild(li); });
     } catch (err) { const li = document.createElement("li"); li.textContent = err.message; ul.appendChild(li); }
     $("flagsDlg").showModal();
   }
@@ -515,8 +520,8 @@
   });
   $("csv").addEventListener("click", () => {
     const safe = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Reindeer Flight (not scored)", "Grotto Dash", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Refused scores"];
-    const lines = [head.map(safe).join(",")].concat(entries.map((e, i) => [i + 1, e.player_name, e.email || "", e.started_at, e.finished_at || "", e.flight_score, e.grotto_score, e.quiz_score, e.quiz_correct, e.quiz_answered, e.total, e.hidden ? "Yes" : "No", e.flags || 0].map(safe).join(",")));
+    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Reindeer Flight (not scored)", "Dispensary Dash", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Flags", "Copied quiz questions"];
+    const lines = [head.map(safe).join(",")].concat(entries.map((e, i) => [i + 1, e.player_name, e.email || "", e.started_at, e.finished_at || "", e.flight_score, e.grotto_score, e.quiz_score, e.quiz_correct, e.quiz_answered, e.total, e.hidden ? "Yes" : "No", e.flags || 0, e.copied || 0].map(safe).join(",")));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
     a.download = "competition-entries-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   });
@@ -674,7 +679,7 @@
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-04-brighton", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-04-brighton", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-05-disp", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
@@ -694,7 +699,7 @@
     const live = () => { try { return key === "grotto" ? window.XmasGrotto.live() || 0 : (window.__xmasLive ? window.__xmasLive() || 0 : 0); } catch (e) { return 0; } };
     const timeUp = () => { best = Math.max(best, live()); try { window[g.global].close(); } catch (e) {} tGame = null;
       $("testMsg").textContent = "Time's up. Test score: " + best.toLocaleString("en-GB") + " (not saved)."; };
-    // a real attempt starting (take-off, or start in Grotto Dash) starts the test clock once
+    // a real attempt starting (take-off, or start in Dispensary Dash) starts the test clock once
     window.__xmasGameStart = () => { if (!tTimerId && tGame === key) tStart(timeUp); };
     const watch = setInterval(() => { best = Math.max(best, live());
       if (!window.__pdOpen) { clearInterval(watch); if (tGame === key) { tGame = null; tStop(); $("testMsg").textContent = "Test finished. Best score this test: " + best.toLocaleString("en-GB") + " (not saved)."; } } }, 400);

@@ -689,3 +689,5 @@ body.quizmode .stage { min-height: 0; height: calc(100vh - 63px); height: calc(1
 .advent .abar:has(.actions .btn) > .btn { display: none; }
 .advent .submitrow { justify-content: center; } .advent .submitrow:not(:has(.btn)) .hint { text-align: center; }
 .advent .typed .row { display: block; } .advent .typed .row input { width: 100%; }
+/* admin: entry flagged for copying a quiz question */
+.copybadge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #8f1d2a; color: #fff; font-size: 12px; font-weight: 800; }
