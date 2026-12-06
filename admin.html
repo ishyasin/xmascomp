@@ -724,7 +724,7 @@
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-taxiclear", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-shell", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-shell", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };

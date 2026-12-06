@@ -841,3 +841,9 @@ body.quizmode .stage { min-height: 0; height: calc(100vh - 63px); height: calc(1
 body:has(.panel.xgreen), body.quizmode { background: radial-gradient(120% 80% at 50% 0%, #17361f 0%, #0d2014 55%, #081509 100%) fixed; }
 body:has(.panel.xgreen) header.top, body.quizmode header.top { background: rgba(8, 21, 9, .85); border-bottom-color: rgba(201, 162, 75, .35); }
 .panel.xgreen h1:focus, .panel.advent h1:focus { outline: none; }
+/* the results leaderboard and admin-test summary on the green board */
+.xgreen .board { background: #f2e6c8; border: 0; border-radius: 12px; }
+.xgreen .board th { color: #7a1d1d; border-color: rgba(122, 29, 29, .2); } .xgreen .board td { color: #2b1d12; border-color: rgba(122, 29, 29, .15); }
+.xgreen .board .pos { color: #b3202c; } .xgreen .board .me td { background: rgba(243, 193, 75, .35); }
+.xgreen .scores .big strong { color: #1f6b45; }
+.xgreen a.btn { display: inline-flex; align-items: center; text-decoration: none; }

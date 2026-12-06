@@ -7,15 +7,25 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
 <style>
-  .doc { max-width: 760px; padding-top: 56px; padding-bottom: 80px; }
-  .doc h1 { margin: 0 0 8px; font-size: 40px; color: #fff; }
-  .doc h2 { margin: 32px 0 8px; font-size: 22px; color: #fff; }
-  .doc p, .doc li { color: #c9d3e6; }
-  .doc .todo { color: #e8b830; font-weight: 700; }
+  /* the homepage's look: night sky over snow, a white card, red festive headings */
+  body.pv { margin: 0; min-height: 100vh; background: linear-gradient(180deg, #081028 0, #10204d 180px, #2a4686 300px, #f4f8ff 300px, #e6eefb 100%); color: #1b2440; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+  .pv .pvtop { max-width: 820px; margin: 0 auto; padding: 34px 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pv .pvtop a { color: #ffd66b; font-weight: 700; text-decoration: none; } .pv .pvtop a:hover { text-decoration: underline; }
+  .pv .pvtop .eyebrow { color: #ffd66b; margin: 0; }
+  .pv .doc { max-width: 820px; margin: 22px auto 0; padding: 0 20px 70px; }
+  .pv .card { background: #fff; border-radius: 16px; padding: clamp(22px, 4vw, 40px); box-shadow: 0 26px 50px -24px rgba(30, 50, 100, .55); border-top: 6px solid #c62f3a; }
+  .pv h1 { margin: 0 0 10px; font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; font-size: clamp(38px, 6vw, 54px); line-height: 1.05; color: #c62f3a; }
+  .pv h2 { margin: 28px 0 8px; font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; font-size: 28px; color: #c62f3a; }
+  .pv p, .pv li { color: #1b2440; font-size: 16px; line-height: 1.6; }
+  .pv a { color: #2c4f9e; }
+  .pv .foot { max-width: 820px; margin: 0 auto; padding: 22px 20px 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid #d3deef; background: none; }
+  .pv .foot .edg .mark { color: #1b2440; font-size: 22px; } .pv .foot .edg .amp { color: #c62f3a; }
+  .pv .foot small { color: #5b6a8f; font-size: 13px; }
 </style>
 </head>
-<body>
-<main class="wrap doc">
+<body class="pv">
+<div class="pvtop"><p class="eyebrow">&#10022; The Pharmacy Christmas Competition 2026 &#10022;</p><a href="index.html">&larr; Back to the competition</a></div>
+<main class="doc"><div class="card">
   <h1>Privacy notice</h1>
   <p>The Pharmacy Christmas Competition 2026 is run by ED&amp;G™ (Evolve Digital &amp; Governance). This notice explains what we collect when you enter and what happens to it.</p>
 
@@ -38,17 +48,11 @@
 
   <h2>Your rights</h2>
   <p>You can ask to see, correct or delete your entry by contacting the competition organiser. If you are unhappy with how we have handled your information, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
-</main>
+</div></main>
 <footer class="foot">
-  <div class="wrap">
-    <div class="edg" aria-label="ED&amp;G™">
-      <span class="mark">ED<span class="amp">&amp;</span>G<span class="tm">™</span></span>
-      <span class="name">Evolve Digital &amp; Governance</span>
-      <span class="rule"><span></span><span></span><span></span></span>
-    </div>
-    <div class="links"><a href="index.html">The Pharmacy Christmas Competition 2026</a></div>
-    <small>© 2026 ED&amp;G™</small>
-  </div>
+  <div class="edg" aria-label="ED&amp;G™"><span class="mark">ED<span class="amp">&amp;</span>G<span class="tm">™</span></span></div>
+  <div class="links"><a href="index.html">The Pharmacy Christmas Competition 2026</a></div>
+  <small>2026 ED&amp;G™</small>
 </footer>
 </body>
 </html>

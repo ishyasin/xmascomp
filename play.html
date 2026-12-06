@@ -17,7 +17,7 @@
 <div class="timer hidden" id="timer" role="timer" aria-live="off"><span class="lbl" id="timerLbl">Time left</span><span id="timerVal">5:00</span></div>
 
 <main class="stage" id="main">
-  <section class="panel" id="panel" aria-live="polite">
+  <section class="panel xgreen" id="panel" aria-live="polite">
     <p>Loading…</p>
   </section>
 </main>
@@ -32,9 +32,9 @@
   const panel = $("panel");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GAME = {
-    flight: { file: "games/reindeer-flight.js?v=2026-12-06-taxiclear", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
+    flight: { file: "games/reindeer-flight.js?v=2026-12-06-shell", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
-    grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
+    grotto: { file: "games/grotto-dash.js?v=2026-12-06-shell", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
     quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (MCQ, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
   };
@@ -58,7 +58,7 @@
     kids.flat().forEach(k => e.append(k && k.nodeType ? k : String(k == null ? "" : k)));
     return e;
   }
-  function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent", "xgreen"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
+  function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent"); panel.classList.add("xgreen"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
   function steps() { return el("ol", { class: "steps", "aria-label": "Progress" }, ev.rounds.map((r, i) => el("li", { class: i < R.step ? "done" : i === R.step ? "now" : "", "aria-label": XQ.ROUNDS[r].name + (i < R.step ? ", done" : i === R.step ? ", now" : "") }))); }
   function errorPanel(msg) { if (/entry not found/i.test(msg)) { XQ.run.clear(); msg = "This entry no longer exists. Go back to the homepage to start again."; } render(el("h1", {}, "Something went wrong"), el("p", {}, msg), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Try again"), el("a", { class: "btn ghost", href: "index.html" }, "Homepage"))); }
   const best = k => (R.best[k] || 0).toLocaleString("en-GB");
@@ -214,7 +214,7 @@
   }, true));
   // ---- Advent calendar look for quiz questions: progress doors, answers as doors that swing open when submitted ----
   function advent(n, total) {
-    panel.classList.add("advent"); document.body.classList.add("quizmode");
+    panel.classList.remove("xgreen"); panel.classList.add("advent"); document.body.classList.add("quizmode");
     const st = panel.querySelector(".steps"); if (st) st.remove();
     const doors = el("div", { class: "adoors", "aria-hidden": "true" }); for (let k = 1; k <= total; k++) doors.appendChild(el("b", { class: k < n ? "done" : k === n ? "now" : "" }, k < n ? "\u2605" : String(k)));
     panel.insertBefore(doors, panel.firstChild);

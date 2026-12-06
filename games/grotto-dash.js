@@ -411,10 +411,11 @@ const CSS=`#ddRoot{position:fixed;inset:0;z-index:100000;background:radial-gradi
 #ddRoot canvas{display:block;width:100%;height:100%;pointer-events:none}#ddRoot canvas.gl3{position:absolute;inset:0;display:none}#ddRoot canvas.hud2{position:absolute;inset:0}#ddRoot .ddg.d3 canvas.gl3{display:block}
 #ddRoot .ddo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:rgba(4,10,20,.88);pointer-events:none}
 #ddRoot .ddo[hidden]{display:none}
-#ddRoot .ddo h3{font:700 44px/1 'Arial Narrow','Roboto Condensed','Barlow Condensed',sans-serif;text-transform:uppercase;margin:0;letter-spacing:.5px}
+#ddRoot .ddo h3{font:700 clamp(46px,6vw,76px)/1 'Mountains of Christmas',Georgia,serif;margin:0;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#ddRoot .ddo .fun{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(242,193,78,.16);border:1px solid rgba(242,193,78,.55);color:#ffd25a;font-weight:700}
 #ddRoot .ddo p{margin:0;color:#8fb6c9;max-width:36ch}
 #ddRoot .big{font:700 30px/1.1 'Arial Narrow','Roboto Condensed','Barlow Condensed',sans-serif;color:#f2f7fb}
-#ddRoot .hint{color:#19c3e6!important;font-weight:600}
+#ddRoot .hint{display:inline-block;margin-top:6px!important;padding:10px 22px;border-radius:999px;background:#c8202f;color:#fff!important;font-weight:800;box-shadow:0 4px 0 #7a1d1d}
 #ddRoot .edb{min-width:200px}
 #ddRoot .edh{color:#8fb6c9;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
 #ddRoot .edr{display:flex;justify-content:space-between;gap:18px;color:#cfe3ec;font-size:14px;padding:1px 0}
@@ -427,8 +428,8 @@ function open(){
   const st=document.createElement("style");st.id="ddStyle";st.textContent=CSS;document.head.appendChild(st);
   root=document.createElement("div");root.id="ddRoot";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","Dispensary Dash");
   root.innerHTML='<div class="ddbar"><span class="ddlogo" aria-label="ED&amp;G\u2122"><span>ED<i>&amp;</i>G<sup>&trade;</sup></span></span><span class="ddtitle">Dispensary Dash</span><span class="ddbtns"><button class="ddx dds" type="button">Sound on</button><button class="ddx ddexit" type="button">Exit</button></span></div><div class="ddg"><canvas class="gl3" aria-hidden="true"></canvas><canvas class="hud2" width="640" height="420"></canvas>'
-    +'<div class="ddo" id="ovStart"><h3>Dispensary Dash</h3><p class="byedg">by <b>ED<span>&amp;</span>G</b><sup>&trade;</sup></p><p>It&rsquo;s the Christmas rush. Put every prescription in the right place: &larr; Cold Store, &darr; Ambient, &rarr; CD Cupboard.</p><div class="edb" id="sBoard"></div><p class="hint">Press an arrow key</p></div>'
-    +'<div class="ddo" id="ovEnd" hidden><h3 id="eT"></h3><p id="eP"></p><div class="big" id="eS"></div><p id="eB"></p><div class="edb" id="eBoard"></div><p class="hint">Press an arrow key</p></div></div>'
+    +'<div class="ddo" id="ovStart"><h3>Dispensary Dash</h3><p class="byedg">by <b>ED<span>&amp;</span>G</b><sup>&trade;</sup></p><p>It&rsquo;s the Christmas rush. Put every prescription in the right place: &larr; Cold Store, &darr; Ambient, &rarr; CD Cupboard.</p><p class="fun">Just for fun &middot; not scored</p><div class="edb" id="sBoard"></div><p class="hint">Press an arrow key to start</p></div>'
+    +'<div class="ddo" id="ovEnd" hidden><h3 id="eT"></h3><p id="eP"></p><div class="big" id="eS"></div><p id="eB"></p><div class="edb" id="eBoard"></div><p class="fun">Just for fun &middot; not scored</p><p class="hint">Press an arrow key to play again</p></div></div>'
     +'<div class="ddkeys" aria-hidden="true"><span><kbd>&larr;</kbd>Cold Store</span><span><kbd>&darr;</kbd>Ambient</span><span><kbd>&rarr;</kbd>CD Cupboard</span><span><kbd>Esc</kbd>Exit</span></div>';
   const prev=document.body.style.overflow;document.body.style.overflow="hidden";document.body.appendChild(root);root._prev=prev;root._st=st;
   cv=root.querySelector("canvas.hud2");ctx=cv.getContext("2d");fitHud();root._hro=new ResizeObserver(fitHud);root._hro.observe(root.querySelector(".ddg"));
