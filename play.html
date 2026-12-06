@@ -32,9 +32,9 @@
   const panel = $("panel");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GAME = {
-    flight: { file: "games/reindeer-flight.js?v=2026-12-04-brighton", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
+    flight: { file: "games/reindeer-flight.js?v=2026-12-06-santa", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
-    grotto: { file: "games/grotto-dash.js?v=2026-12-05-3d", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
+    grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
     quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the three kinds of question (written, riddle, guess the picture) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
   };
@@ -59,7 +59,7 @@
   }
   function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
   function steps() { return el("ol", { class: "steps", "aria-label": "Progress" }, ev.rounds.map((r, i) => el("li", { class: i < R.step ? "done" : i === R.step ? "now" : "", "aria-label": XQ.ROUNDS[r].name + (i < R.step ? ", done" : i === R.step ? ", now" : "") }))); }
-  function errorPanel(msg) { render(el("h1", {}, "Something went wrong"), el("p", {}, msg), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Try again"), el("a", { class: "btn ghost", href: "index.html" }, "Homepage"))); }
+  function errorPanel(msg) { if (/entry not found/i.test(msg)) { XQ.run.clear(); msg = "This entry no longer exists. Go back to the homepage to start again."; } render(el("h1", {}, "Something went wrong"), el("p", {}, msg), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Try again"), el("a", { class: "btn ghost", href: "index.html" }, "Homepage"))); }
   const best = k => (R.best[k] || 0).toLocaleString("en-GB");
 
   // ---- Timer: the deadline comes from the server, not this device's clock ----
@@ -134,7 +134,7 @@
     const key = ev.rounds[R.step], info = XQ.ROUNDS[key], mins = Math.max(1, Math.round(ev.roundSeconds / 60)), resumed = R.started && R.started[key];
     render(
       steps(),
-      el("p", { class: "eyebrow" }, "Round " + (R.step + 1) + " of " + ev.rounds.length),
+      el("p", { class: "eyebrow" }, key === "quiz" ? "Counts for the prizes · one go only" : "Round " + (R.step + 1) + " of " + ev.rounds.length),
       el("h1", {}, info.name),
       el("p", {}, resumed ? "Your clock for this round is still running." : "You have " + mins + (mins === 1 ? " minute" : " minutes") + (GAME[key] && GAME[key].clockOnTakeOff ? ". The clock starts when the real flight begins, after the practice tutorial." : ". The clock starts when you press the button.")),
       XQ.ROUNDS[key].fun ? el("p", { class: "funnote" }, "Just for fun: this round is not part of your competition score.") : "",
@@ -475,8 +475,8 @@
     try { const rows = await XQ.rpc("finish_run", auth()); res = Array.isArray(rows) ? rows[0] : rows; }
     catch (e) { return errorPanel(e.message); }
     R.finished = true; save();
-    const boxes = ev.rounds.map(k => el("div", {}, el("span", {}, XQ.ROUNDS[k].name + (XQ.ROUNDS[k].fun ? " (just for fun, not scored)" : "")), el("strong", {}, (res[XQ.ROUNDS[k].col] || 0).toLocaleString("en-GB"))));
-    boxes.push(el("div", { class: "big" }, el("span", {}, "Total"), el("strong", {}, (res.total || 0).toLocaleString("en-GB"))));
+    // only the quiz counts for the prizes, so the quiz score is the total
+    const boxes = [el("div", { class: "big" }, el("span", {}, "Your quiz score"), el("strong", {}, (res.total || 0).toLocaleString("en-GB")))];
     const table = el("table", { class: "compact" }, el("caption", { class: "sr-only" }, "Top 20 scores"), el("thead", {}, el("tr")), el("tbody"));
     const shown = res.place != null;   // placings stay hidden until the results are revealed
     render(el("p", { class: "eyebrow" }, "All done"), el("h1", {}, "Well played, " + (R.name || "you") + "!"),
@@ -484,7 +484,8 @@
       el("div", { class: "scores" }, boxes),
       R.quizTyped ? el("p", { class: "note" }, "Your picture answers are marked after the competition closes; any points are added to your total then.") : "",
       shown ? el("div", { class: "board" }, table) : "",
-      el("div", { class: "actions" }, el("a", { class: "btn", href: shown ? "index.html#leaderboard" : "index.html" }, "Back to the homepage")));
+      el("p", { class: "note" }, "Santa Flight and Dispensary Dash are still there for fun: play them as many times as you like."),
+      el("div", { class: "actions" }, el("a", { class: "btn", href: "index.html" }, "Back to the games"), shown ? el("a", { class: "btn ghost", href: "index.html#leaderboard" }, "See the leaderboard") : ""));
     if (shown) XQ.loadBoard(table, null, [], R.name);
   }
 
@@ -542,6 +543,9 @@
   (async function init() {
     if (TEST) { ev = { rounds: ["quiz"], roundSeconds: TEST.roundSeconds }; $("who").textContent = "Admin test · nothing is saved"; if (!TEST.questions.length) return render(el("h1", {}, "The Christmas Quiz"), el("p", {}, "No questions are in the quiz yet. Add some in the Quiz questions tab."), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => TEST.close() }, "Close test"))); return intro(); }
     try { ev = await XQ.getEvent(); } catch (e) { return errorPanel(e.message); }
+    // An entry is the Christmas Quiz only; the games are played for fun from the homepage.
+    if (ev.rounds.indexOf("quiz") < 0) return render(el("h1", {}, "The quiz isn't running"), el("p", {}, "There's no quiz in this event. The games are on the homepage."), el("div", { class: "actions" }, el("a", { class: "btn", href: "index.html" }, "Back to the games")));
+    ev.rounds = ["quiz"];
     R.step = R.step || 0;
     if (R.finished || R.step >= ev.rounds.length) return finish();
     intro();

@@ -90,10 +90,10 @@
             <div class="field"><label for="fEnd">Closes</label><input id="fEnd" type="datetime-local" required><span class="hint">No new entries after this. All entries (names, emails and scores) are deleted automatically 7 days after this time, so reveal the results and contact winners before then.</span></div>
           </div>
           <div class="box">
-            <h2>Competitions</h2>
-            <p>Tick the ones to run. Use the arrows to set the order.</p>
+            <h2>The menu</h2>
+            <p>After the access code, players pick from these tiles. Only <strong>The Christmas Quiz</strong> is scored and counts for the prizes (name and @nhs.net email, one go). Santa Flight and Dispensary Dash are just for fun: no entry needed, play as often as they like. Tick the ones to show; the arrows set the order.</p>
             <ul class="comp-list" id="comps"></ul>
-            <div class="field"><label for="fMins">Minutes per round</label><input id="fMins" type="number" min="1" max="15" step="1" required style="max-width:140px"><span class="hint" id="totalHint"></span></div>
+            <div class="field"><label for="fMins">Quiz time limit (minutes)</label><input id="fMins" type="number" min="1" max="15" step="1" required style="max-width:140px"><span class="hint" id="totalHint"></span></div>
           </div>
         </div>
         <div class="inline" style="margin-top:18px;align-items:center">
@@ -132,18 +132,18 @@
       <div class="board">
         <table id="entries">
           <caption class="sr-only">All entries</caption>
-          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Flight <small>(not scored)</small></th><th scope="col" class="num">Grotto</th><th scope="col" class="num">Quiz</th><th scope="col" class="num">Total</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Flight <small>(old, not scored)</small></th><th scope="col" class="num">Dash <small>(old, not scored)</small></th><th scope="col" class="num">Quiz</th><th scope="col" class="num">Total</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
       <p class="msg" id="enMsg" role="alert"></p>
       <div class="box danger" style="margin-top:28px">
-        <h3>Delete all entries</h3>
-        <p>Use this to clear test entries before the event, or everything afterwards. This can't be undone.</p>
+        <h3>Reset for launch</h3>
+        <p>Wipe the slate clean before the event: deletes every entry (including test attempts) with all their scores, flags, quiz answers and typed answers, clears any wrong-code lockouts, and hides the results again. Your questions, settings, prizes, access code and admins are kept. This can't be undone.</p>
         <form class="inline" id="wipeForm" novalidate>
-          <label for="wipeTxt" class="sr-only">Type DELETE to confirm</label>
-          <input id="wipeTxt" type="text" placeholder="Type DELETE" autocomplete="off" style="max-width:220px">
-          <button class="btn bad small" type="submit">Delete all entries</button>
+          <label for="wipeTxt" class="sr-only">Type RESET to confirm</label>
+          <input id="wipeTxt" type="text" placeholder="Type RESET" autocomplete="off" style="max-width:220px">
+          <button class="btn bad small" type="submit">Reset for launch</button>
         </form>
       </div>
     </section>
@@ -213,8 +213,8 @@
     <section id="pTest" role="tabpanel" aria-labelledby="tTest" hidden>
       <p class="qnote">Play any round as a player would, with your round length. Test plays aren't saved: no access code, no entry, no email, and nothing goes on the leaderboard. Works whether the competition is open or closed.</p>
       <div class="cards">
-        <article class="card"><div class="body"><span class="tag">Round</span><h3>Reindeer Flight</h3><p>Just for fun: not counted in the total. Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
-        <article class="card"><div class="body"><span class="tag">Round</span><h3>Dispensary Dash</h3><p>The clock starts when you press start in the game.</p><button class="btn" type="button" data-test="grotto">Play test</button></div></article>
+        <article class="card"><div class="body"><span class="tag">Round</span><h3>Santa Flight</h3><p>Just for fun: not scored. Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
+        <article class="card"><div class="body"><span class="tag">Just for fun</span><h3>Dispensary Dash</h3><p>Not scored. Players can play it as often as they like.</p><button class="btn" type="button" data-test="grotto">Play test</button></div></article>
         <article class="card"><div class="body"><span class="tag">Round</span><h3>The Christmas Quiz</h3><p>Every question that's in the quiz, in order, with the options shuffled as players see them.</p><button class="btn" type="button" data-test="quiz">Play test</button></div></article>
       </div>
       <p class="okmsg" id="testMsg" role="status" style="margin-top:16px"></p>
@@ -272,7 +272,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const C = window.XMAS_CONFIG || {};
-  const NAMES = { flight: "Reindeer Flight", grotto: "Dispensary Dash", quiz: "The Christmas Quiz" };
+  const NAMES = { flight: "Santa Flight", grotto: "Dispensary Dash", quiz: "The Christmas Quiz" };
   const db = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: "xmasAdminAuth", autoRefreshToken: true } });
   let settings = null, comps = [], entries = [], editing = null;
 
@@ -359,7 +359,7 @@
   }
   function totalHint() {
     const n = comps.filter(c => c.on).length, m = Number($("fMins").value) || 0;
-    $("totalHint").textContent = n ? n + (n === 1 ? " round" : " rounds") + " × " + m + " min = " + (n * m) + " minutes in total" + (n * m > 15 ? " (over the 15-minute target)" : "") : "Tick at least one competition.";
+    $("totalHint").textContent = !n ? "Tick at least one." : comps.some(c => c.on && c.key === "quiz") ? "The quiz gets " + m + (m === 1 ? " minute" : " minutes") + " after its tutorial. The games aren't timed." : "The quiz isn't ticked, so nothing is scored and there are no prizes to win.";
   }
   $("fMins").addEventListener("input", totalHint);
   function fill(s) {
@@ -516,13 +516,19 @@
   });
   $("wipeForm").addEventListener("submit", async ev => {
     ev.preventDefault();
-    if ($("wipeTxt").value !== "DELETE") { $("enMsg").textContent = "Type DELETE in capitals to confirm."; return; }
-    try { const n = await rpc("admin_delete_all_entries", { p_confirm: "DELETE" }); $("wipeTxt").value = ""; await loadEntries(); $("enMsg").textContent = ""; alert(n + " entries deleted."); }
+    if ($("wipeTxt").value !== "RESET") { $("enMsg").textContent = "Type RESET in capitals to confirm."; return; }
+    try {
+      const rows = await rpc("admin_reset_for_launch", { p_confirm: "RESET" }), r = (Array.isArray(rows) ? rows[0] : rows) || { entries: 0, lockouts: 0 };
+      $("wipeTxt").value = ""; await loadEntries();
+      await loadSettings();   // shows the results as hidden and the cleared lockouts
+      $("enMsg").textContent = "";
+      alert("Reset for launch. " + r.entries + (r.entries === 1 ? " entry" : " entries") + " deleted, " + r.lockouts + " wrong-code " + (r.lockouts === 1 ? "attempt" : "attempts") + " cleared, results hidden.");
+    }
     catch (e) { $("enMsg").textContent = e.message; }
   });
   $("csv").addEventListener("click", () => {
     const safe = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Reindeer Flight (not scored)", "Dispensary Dash", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Flags", "Copied quiz questions"];
+    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Santa Flight (not scored)", "Dispensary Dash (not scored)", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Flags", "Copied quiz questions"];
     const lines = [head.map(safe).join(",")].concat(entries.map((e, i) => [i + 1, e.player_name, e.email || "", e.started_at, e.finished_at || "", e.flight_score, e.grotto_score, e.quiz_score, e.quiz_correct, e.quiz_answered, e.total, e.hidden ? "Yes" : "No", e.flags || 0, e.copied || 0].map(safe).join(",")));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
     a.download = "competition-entries-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
@@ -692,7 +698,7 @@
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-04-brighton", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-05-3d", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-santa", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };

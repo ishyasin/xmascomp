@@ -564,6 +564,8 @@ svg.town .win { fill: #ffd66b; animation: vflick 4s ease-in-out infinite; }
 .village .gate .ok-line { color: var(--vgreen); }
 .village .gate .btn { height: 52px; border-radius: 12px; background: var(--vred); color: #fff; font-weight: 700; position: relative; overflow: hidden; transition: transform .15s; }
 .village .gate .btn:hover { transform: translateY(-2px); background: #b1252f; }
+.village .gate .btn.ghost { background: #fff; color: var(--vink); border: 2px solid #c9d5ee; } .village .gate .btn.ghost:hover { background: #f1f5fd; border-color: var(--vblue); }
+.village .gate .btn.ghost::after { content: none; }
 .village .gate .btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .35) 50%, transparent 65%); transform: translateX(-100%); animation: vsheen 3.5s ease-in-out infinite 2.5s; }
 @keyframes vsheen { 40%, 100% { transform: translateX(100%); } }
 .village .gate .btn:focus-visible { outline: 3px solid var(--vgold); outline-offset: 2px; }
@@ -610,6 +612,109 @@ svg.town .win { fill: #ffd66b; animation: vflick 4s ease-in-out infinite; }
 @media (max-width: 700px) { .village .gifts { grid-template-columns: 1fr; } .village .sleigh { width: 170px; top: 70px; } .village .moon { width: 64px; height: 64px; right: 6%; top: 30px; }
   .village .present { margin: 20px 10px 0; padding: 12px; } .village .sites { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .village *, .village *::before, .village *::after { animation: none !important; transition: none !important; } .village .eyebrow, .village h1, .village .sites, .village .spons, .village .present { opacity: 1; } .village .sleigh { display: none; } }
+
+/* "Before you start": the rules sit in their own snowy panel beside the present */
+.village .vrules { position: relative; z-index: 3; max-width: 800px; margin: 28px auto 0; padding: 18px 22px; border-radius: 14px; background: rgba(255, 255, 255, .96);
+  border: 1px solid #dbe5f6; box-shadow: 0 18px 34px -24px rgba(30, 50, 100, .5); color: var(--vink); opacity: 0; animation: vrise 1s cubic-bezier(.2, .8, .2, 1) .8s forwards; }
+.village .vrules h2 { margin: 0 0 6px; font-family: "Mountains of Christmas", Georgia, serif; font-size: 30px; line-height: 1.1; color: var(--vred); }
+.village .vrules .rules { margin: 0; padding: 0 0 0 26px; max-width: none; background: none; border: 0; box-shadow: none; display: block; }
+.village .vrules .rules li { margin: 6px 0; padding: 0; color: var(--vink); font-size: 15px; line-height: 1.45; }
+.village .vrules .rules li::before, .village .vrules .rules li::after { content: none; display: none; }
+.village .vrules .rules li::marker { content: "🎁  "; }
+@media (max-width: 700px) { .village .vrules { margin: 22px 10px 0; } }
+@media (prefers-reduced-motion: reduce) { .village .vrules { opacity: 1; } }
+
+/* The menu after the access code: the quiz (counts for the prizes) and two games just for fun */
+.village .playmenu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.village .tile { display: flex; align-items: flex-start; gap: 14px; width: 100%; margin: 0; padding: 14px 16px; text-align: left; cursor: pointer; font: inherit; color: var(--vink);
+  background: #fff; border: 2px solid #d7e1f4; border-radius: 14px; box-shadow: 0 10px 22px -18px rgba(30, 50, 100, .6); transition: transform .15s, border-color .15s, box-shadow .15s; }
+.village .tile[hidden] { display: none; }
+.village .tile:hover { transform: translateY(-3px); border-color: var(--vblue); box-shadow: 0 16px 28px -18px rgba(30, 50, 100, .7); }
+.village .tile:focus-visible { outline: 3px solid var(--vblue); outline-offset: 2px; }
+.village .tile .ico { flex: none; font-size: 34px; line-height: 1; margin-top: 2px; }
+.village .tile .tx { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.village .tile strong { font-size: 18px; line-height: 1.2; }
+.village .tile .sm { font-size: 13.5px; line-height: 1.4; color: #4a5a80; }
+.village .tile .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; background: #e3f4ea; color: #1d6b42; border: 1px solid #a9dcbd; }
+.village .tile .badge.gold { background: #ffd66b; color: #5a3d00; border-color: #e8b93f; }
+.village .tile.prize { grid-column: 1 / -1; border-color: #e8b93f; background: linear-gradient(135deg, #fffaf0, #fff3d1); }
+.village .tile.prize .ico { font-size: 40px; }
+.village .tile.prize strong { font-size: 21px; color: var(--vred); }
+.village .tile.prize:hover { border-color: #d19b1d; }
+.village .tile.done { opacity: .85; }
+.village .card.menu > .lead { display: none; }   /* the menu speaks for itself */
+@media (max-width: 560px) { .village .playmenu { grid-template-columns: 1fr; } }
+
+/* ONE SCREEN on laptops and desktops: title across the top, rules | present | prizes in the middle,
+   the village along the bottom and a slim footer on the snow. Phones and very short windows scroll as before. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .village .world { min-height: 100vh; min-height: 100dvh; display: grid; overflow: hidden;
+    grid-template-columns: 1fr minmax(230px, 290px) minmax(0, 600px) minmax(210px, 260px) 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: ". hero hero hero ." ". rules present gifts ." ". rules board gifts ." "foot foot foot foot foot";
+    column-gap: clamp(16px, 2vw, 28px); align-items: start;
+    background: linear-gradient(180deg, #081028 0%, #10204d 40%, #2a4686 72%, #3b5fa8 100%); }
+  .village .sky, .village .ground { display: contents; }
+  .village .edge { display: none; }
+  .village .stars { inset: 0 0 40% 0; }
+  .village .moon { top: 3vh; width: 76px; height: 76px; }
+  .village .sleigh { top: 2vh; width: 200px; }
+  .village svg.town { position: absolute; left: 0; bottom: 0; margin: 0; z-index: 0; pointer-events: none; }
+  .village .hero { grid-area: hero; max-width: none; padding: clamp(14px, 3vh, 34px) 0 0; }
+  .village .eyebrow { font-size: 14px; }
+  .village h1 { font-size: clamp(34px, min(4.2vw, 7.4vh), 66px); margin-top: 4px; }
+  .village .sites, .village .spons { display: inline-block; vertical-align: middle; margin: clamp(8px, 1.6vh, 16px) 5px 0; }
+  .village .sites { font-size: 16px; padding: 6px 16px; } .village .spons { font-size: 14px; padding: 6px 14px; }
+  /* the three columns */
+  .village .vrules, .village .present, .village .gifts-sec { margin: clamp(34px, 5.5vh, 52px) 0 0; }
+  .village .vrules { grid-area: rules; max-width: none; padding: 16px 18px; }
+  .village .vrules h2 { font-size: 26px; }
+  .village .vrules .rules { padding-left: 24px; }
+  .village .vrules .rules li { font-size: 14px; margin: 5px 0; }
+  .village .present { grid-area: present; max-width: none; padding: 14px; }
+  .village .card { padding: clamp(16px, 2.6vh, 26px) clamp(18px, 2vw, 28px); }
+  .village .card .lead { font-size: 15.5px; line-height: 1.5; margin-bottom: 14px; }
+  .village .gate { gap: 10px; }
+  .village .gate h2 { font-size: 26px; }
+  .village .gate input[type=text], .village .gate input[type=email], .village .gate .btn { height: 46px; }
+  .village .count strong { font-size: 32px; } .village .count div { padding: 10px 6px; }
+  /* name and email side by side */
+  .village #gEnter:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+  .village #gEnter .field, .village #gEnter input { min-width: 0; width: 100%; box-sizing: border-box; }
+  .village .gate .msg:empty { display: none; }
+  /* once the code is accepted the intro has done its job: give the form the room */
+  .village .card:has(#gEnter:not([hidden])) > .lead { display: none; }
+  /* results revealed: the page is exactly one screen and the leaderboard scrolls inside its panel */
+  .village .world:has(#leaderboard:not([hidden])) { height: 100vh; height: 100dvh;
+    grid-template-areas: ". hero hero hero ." ". board present gifts ." ". board . gifts ." "foot foot foot foot foot"; }
+  .village .world:has(#leaderboard:not([hidden])) .vrules { display: none; }
+  .village #gEnter > * { grid-column: 1 / -1; } .village #gEnter > .field { grid-column: auto; }
+  .village #gEnter .notice { font-size: 13px; padding: 9px 12px; }
+  /* prizes: a compact column of presents */
+  .village .gifts-sec { grid-area: gifts; max-width: none; padding: 0; text-align: left; }
+  .village .gifts-sec h2 { font-size: 30px; line-height: 1.1; color: #fff; text-shadow: 0 2px 0 rgba(8, 16, 40, .6); }
+  .village .gifts-sec .sub { color: #dfe8ff; font-size: 14px; }
+  .village .gifts { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+  .village .gift { display: grid; grid-template-columns: 58px 1fr; align-items: center; column-gap: 8px; padding: 12px 14px; text-align: left; }
+  .village .gift .box { grid-row: span 2; width: 42px; height: 34px; margin: 12px auto 0; }
+  .village .gift .lid { top: -9px; height: 12px; } .village .gift .lid::after { top: -10px; width: 20px; height: 11px; margin-left: -10px; border-width: 3px; }
+  .village .gift strong { font-size: 17px; } .village .gift .what { margin-top: 0; font-size: 14px; }
+  /* leaderboard (once results are revealed): under the present, scrolling inside its own panel if it's long */
+  .village .vboard { grid-area: board; max-width: none; margin: clamp(30px, 5.5vh, 52px) 0 0; padding: 0; align-self: stretch; text-align: left; min-height: 0; display: flex; flex-direction: column; }
+  .village .vboard h2 { font-size: 30px; color: #fff; text-shadow: 0 2px 0 rgba(8, 16, 40, .6); } .village .vboard .sub { color: #dfe8ff; }
+  .village .vboard .board { margin-top: 10px; flex: 1 1 auto; min-height: 0; overflow: auto; }
+  /* slim footer on the snow */
+  .village .vfoot { grid-area: foot; width: 100%; max-width: 1240px; margin: 14px auto 0; padding: 10px max(3vw, 16px) 12px; border-top: 0; gap: 14px; box-sizing: border-box; }
+  .village .vfoot .edg .mark { font-size: 20px; } .village .vfoot .edg .name { font-size: 11px; }
+  .village .vfoot small { margin-right: 140px; }   /* clear of the Music button */
+}
+
+@media (min-width: 1000px) and (min-height: 560px) and (max-height: 700px) {
+  .village .vrules, .village .present, .village .gifts-sec { margin-top: 30px; }
+  .village .vrules { padding: 12px 16px; } .village .vrules h2 { font-size: 23px; }
+  .village .vrules .rules li { font-size: 13.5px; margin: 3px 0; line-height: 1.4; }
+  .village .gift { padding: 9px 12px; } .village .vfoot { margin-top: 6px; padding-top: 6px; padding-bottom: 8px; }
+}
 
 /* Quiz practice: how the scoring works */
 .pic > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

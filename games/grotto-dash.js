@@ -35,8 +35,10 @@ function pick(){
 function newSlip(){const it=pick();S.slips.push({n:it[0],b:it[1],x:-SW-4-260,y:BY+(BH-SH)/2,id:++S.seq,qty:[14,28,56,7,30,1][Math.floor(Math.random()*6)]})}
 function reset(){AU.tempo(1);Object.assign(S,{mood:"idle",moodT:0,mode:"play",t:0,slips:[],fx:[],lvl:1,done:0,ok:0,bad:0,strikes:0,score:0,combo:0,spawn:.4,banner:2,shake:0,over:""});newSlip()}
 function front(){let f=null;for(const s of S.slips)if(!f||s.x>f.x)f=s;return f}
+// a prescription can be sorted the moment any of it is on screen (3D: as the camera sees it)
+function onScreen(s){return G3?G3.seen(s.x):s.x>-SW}
 function sort(bin){
-  const s=front();if(!s||s.x<30)return;           // nothing in reach yet
+  const s=front();if(!s||!onScreen(s))return;     // nothing on screen yet
   S.slips.splice(S.slips.indexOf(s),1);
   const good=s.b===bin;
   S.fx.push({s,from:{x:s.x,y:s.y},to:BINS[bin].x,t:0,good});
@@ -180,7 +182,7 @@ function make3D(glc){
   const sun=new T.DirectionalLight(0xfff4e0,.75);sun.position.set(-4,9,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:7,bottom:-3,near:1,far:30});scene.add(sun);
   const mat=(c,r=.7,m=0,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
   const box=(w,h,d,m,x,y,z,cast=true)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=cast;b.receiveShadow=true;return b};
-  const texs=[];function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;texs.push(t);return t}
+  const texs=[],TS=2,ANI=R.capabilities.getMaxAnisotropy?R.capabilities.getMaxAnisotropy():4;function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w*TS;c.height=h*TS;const x=c.getContext("2d");x.scale(TS,TS);draw(x,w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=ANI;texs.push(t);return t}
   // the room
   const fl=new T.Mesh(new T.PlaneGeometry(40,30),new T.MeshStandardMaterial({map:canvasTex(256,256,(x)=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?"#cfd9e0":"#bccad4";x.fillRect(i*32,j*32,32,32)}}),roughness:.55}));
   fl.material.map.wrapS=fl.material.map.wrapT=T.RepeatWrapping;fl.material.map.repeat.set(10,8);fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
@@ -199,9 +201,8 @@ function make3D(glc){
   // ED&G(TM) branding: a plaque on the dispensary wall and a badge on the belt housing
   function edgMark(x,w,h,big){const nav="#1a2744";x.fillStyle=nav;x.beginPath();x.roundRect(0,0,w,h,big*.25);x.fill();
     const fs=big;x.textBaseline="alphabetic";x.font="800 "+fs+"px 'Segoe UI',Arial,sans-serif";const a=x.measureText("ED").width,b=x.measureText("&").width,c=x.measureText("G").width;x.font="700 "+fs*.42+"px 'Segoe UI',Arial,sans-serif";const d=x.measureText("\u2122").width;
-    let px=(w-(a+b+c+d+fs*.04))/2;const py=h*.56;x.font="800 "+fs+"px 'Segoe UI',Arial,sans-serif";x.fillStyle="#fff";x.fillText("ED",px,py);px+=a;x.fillStyle="#5fd4de";x.fillText("&",px,py);px+=b;x.fillStyle="#fff";x.fillText("G",px,py);px+=c+fs*.04;
+    let px=(w-(a+b+c+d+fs*.04))/2;const py=h*.5+fs*.34;x.font="800 "+fs+"px 'Segoe UI',Arial,sans-serif";x.fillStyle="#fff";x.fillText("ED",px,py);px+=a;x.fillStyle="#5fd4de";x.fillText("&",px,py);px+=b;x.fillStyle="#fff";x.fillText("G",px,py);px+=c+fs*.04;
     x.font="700 "+fs*.42+"px 'Segoe UI',Arial,sans-serif";x.fillText("\u2122",px,py-fs*.5);
-    x.font="700 "+fs*.24+"px 'Segoe UI',Arial,sans-serif";x.fillStyle="#e8edf7";x.textAlign="center";x.fillText("Evolve Digital & Governance",w/2,py+fs*.42);x.textAlign="left";
     const rw=w*.7,rx=(w-rw)/2,ry=h-fs*.22;["#7fd3da","#12a0ad","#4caf50"].forEach((col,i)=>{x.fillStyle=col;x.fillRect(rx+i*rw/3,ry,rw/3,fs*.07)})}
   const plaque=new T.Mesh(new T.PlaneGeometry(2.1,1.05),new T.MeshBasicMaterial({map:canvasTex(420,210,(x,w,h)=>edgMark(x,w,h,92))}));plaque.position.set(4.3,5.65,-3.92);scene.add(plaque);
   const plaque2=plaque.clone();plaque2.position.x=-4.3;scene.add(plaque2);
@@ -270,7 +271,7 @@ function make3D(glc){
   function frame(dt){
     beltTex.offset.x=-((S.t*speed()/640*BL/((BL+EXT)/17))%1);
     const fr=front(),live=new Set();
-    S.slips.forEach(sl=>{const o=bag(sl);live.add(sl.id);o.position.set(wx(sl.x),BY3,BZ+.1);o.rotation.set(0,0,0);o.scale.setScalar(SC);o.userData.ring.material.opacity=sl===fr&&sl.x>30&&S.mode==="play"?.35+.2*Math.sin(S.t*8):0});
+    S.slips.forEach(sl=>{const o=bag(sl);live.add(sl.id);o.position.set(wx(sl.x),BY3,BZ+.1);o.rotation.set(0,0,0);o.scale.setScalar(SC);o.userData.ring.material.opacity=sl===fr&&seen(sl.x)&&S.mode==="play"?.35+.2*Math.sin(S.t*8):0});
     S.fx.forEach(f=>{const o=bag(f.s);live.add(f.s.id);const bi=BINS.findIndex(b=>b.x===f.to),st=ST[bi],from=new T.Vector3(wx(f.from.x),BY3,BZ+.1),e=f.t<.5?2*f.t*f.t:1-Math.pow(-2*f.t+2,2)/2;
       const p=from.lerp(st.mouth,e);p.y+=Math.sin(e*Math.PI)*1.6;o.position.copy(p);o.rotation.set(e*1.2,e*(f.good?2:5),0);o.scale.setScalar(SC*(1-.45*e));o.userData.ring.material.opacity=0;
       if(!f.landed&&f.t>.9){f.landed=true;if(f.good)burst(st.mouth);else st.shake=.4}});
@@ -282,11 +283,12 @@ function make3D(glc){
     bulbs.forEach((b,i)=>{b.visible=((Math.floor(S.t*3)+i)%4)!==0});
     R.render(scene,cam);
   }
-  function resize(){const r=glc.getBoundingClientRect();if(!r.width)return;R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+  function resize(){const r=glc.getBoundingClientRect();if(!r.width)return;R.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
   const v3=new T.Vector3();
+  function seen(gx){v3.set(wx(gx)+.5*SC,BY3+.4*SC,BZ+.1).project(cam);return v3.x>-1}   // the bag's leading edge is in view
   function keyPos(i){v3.set(SX[i],0,SZ+1.2).project(cam);return[(v3.x+1)/2*W,(1-v3.y)/2*H]}
   function dispose(){objs.forEach(o=>scene.remove(o));texs.forEach(t=>t.dispose());scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});try{R.dispose();R.forceContextLoss()}catch(e){}}
-  resize();return{frame,resize,keyPos,dispose};
+  resize();return{frame,resize,keyPos,seen,dispose};
 }
 function loop(ts){if(closed)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(S.mode==="play")update(dt);else S.t+=dt;if(G3){try{G3.frame(dt);hud3()}catch(e){G3=null;draw()}}else draw();raf=requestAnimationFrame(loop)}
 
@@ -388,11 +390,24 @@ function kd(e){
   if(e.key in KEY)sort(KEY[e.key]);
 }
 function onBlur(){if(S.mode==="play")S.mode="pause"}
+// the score bar and key labels are drawn at the size they're shown on screen, so they stay sharp full screen
+function fitHud(){if(!cv)return;const r=cv.getBoundingClientRect(),k=Math.max(1,(r.width||W)/W)*Math.min(window.devicePixelRatio||1,2.5);dpr=k;
+  const w=Math.round(W*k),h=Math.round(H*k);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}ctx.setTransform(k,0,0,k,0,0);ctx.imageSmoothingQuality="high"}
 function stopMouse(e){e.preventDefault();e.stopPropagation()}
-const CSS=`#ddRoot{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 30%,#0d1c30 0,#050a14 70%);display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',Arial,sans-serif;color:#f2f7fb}
-#ddRoot .ddx{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.08);color:#cfe9f2;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 14px;font:600 14px 'Segoe UI',Arial,sans-serif;cursor:pointer}
-#ddRoot .ddx:hover{background:rgba(255,255,255,.16)}#ddRoot .dds{right:92px}
-#ddRoot .ddg{position:relative;width:min(94vw,calc(88vh*640/420));aspect-ratio:640/420;background:#0b1424;border-radius:14px;overflow:hidden;border:2px solid #173048;box-shadow:0 0 0 1px #000,0 0 40px rgba(25,195,230,.2);cursor:none;user-select:none;-webkit-user-select:none}
+const CSS=`#ddRoot{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 0%,#14324a 0,#0a1828 45%,#050a14 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:'Segoe UI',Arial,sans-serif;color:#f2f7fb;--ddw:min(96vw,calc((100vh - 128px)*640/420))}
+#ddRoot .ddbar{width:var(--ddw);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+#ddRoot .ddlogo{justify-self:start;display:inline-flex;flex-direction:column;gap:5px;font:800 26px/1 'Segoe UI',Arial,sans-serif;color:#fff;letter-spacing:.01em}
+#ddRoot .ddlogo i{font-style:normal;color:#5fd4de}#ddRoot .ddlogo sup{font-size:11px;font-weight:700;vertical-align:super;margin-left:1px}
+#ddRoot .ddlogo::after{content:"";display:block;height:4px;width:100%;border-radius:2px;background:linear-gradient(90deg,#7fd3da 0 33.3%,#12a0ad 33.3% 66.6%,#4caf50 66.6%)}
+#ddRoot .ddtitle{font:700 30px/1 'Mountains of Christmas',Georgia,serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 22px rgba(95,212,222,.35);white-space:nowrap}
+#ddRoot .ddbtns{justify-self:end;display:flex;gap:8px}
+#ddRoot .ddx{display:inline-flex;align-items:center;gap:7px;height:38px;background:rgba(255,255,255,.07);color:#e3f3f8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:0 16px;font:600 14px 'Segoe UI',Arial,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+#ddRoot .ddx:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.35)}#ddRoot .ddx:focus-visible{outline:3px solid #5fd4de;outline-offset:2px}
+#ddRoot .ddexit{background:#c8102e;border-color:#c8102e;color:#fff}#ddRoot .ddexit:hover{background:#a90d26;border-color:#a90d26}
+#ddRoot .ddg{position:relative;width:var(--ddw);aspect-ratio:640/420;background:#0b1424;border-radius:16px;overflow:hidden;border:1px solid rgba(127,211,218,.35);box-shadow:0 0 0 1px #000,0 24px 60px -20px rgba(0,0,0,.8),0 0 50px rgba(25,195,230,.18);cursor:none;user-select:none;-webkit-user-select:none}
+#ddRoot .ddkeys{width:var(--ddw);display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px;color:#9fc3d2;font-size:14px}
+#ddRoot .ddkeys kbd{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;margin-right:6px;padding:0 6px;border-radius:6px;background:#f2f7fb;color:#13233f;font:700 14px 'Segoe UI',Arial,sans-serif;box-shadow:0 2px 0 #8fa3b1}
+@media (max-height:520px){#ddRoot .ddkeys{display:none}#ddRoot{--ddw:min(96vw,calc((100vh - 76px)*640/420))}}
 #ddRoot canvas{display:block;width:100%;height:100%;pointer-events:none}#ddRoot canvas.gl3{position:absolute;inset:0;display:none}#ddRoot canvas.hud2{position:absolute;inset:0}#ddRoot .ddg.d3 canvas.gl3{display:block}
 #ddRoot .ddo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:rgba(4,10,20,.88);pointer-events:none}
 #ddRoot .ddo[hidden]{display:none}
@@ -411,13 +426,14 @@ function open(){
   Object.assign(S,{mode:"menu",slips:[],fx:[],lvl:1,done:0,ok:0,bad:0,strikes:0,score:0,combo:0,t:0,mood:"idle",moodT:0});
   const st=document.createElement("style");st.id="ddStyle";st.textContent=CSS;document.head.appendChild(st);
   root=document.createElement("div");root.id="ddRoot";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","Dispensary Dash");
-  root.innerHTML='<button class="ddx" type="button">Exit</button><button class="ddx dds" type="button">Sound on</button><div class="ddg"><canvas class="gl3" aria-hidden="true"></canvas><canvas class="hud2" width="640" height="420"></canvas>'
+  root.innerHTML='<div class="ddbar"><span class="ddlogo" aria-label="ED&amp;G\u2122"><span>ED<i>&amp;</i>G<sup>&trade;</sup></span></span><span class="ddtitle">Dispensary Dash</span><span class="ddbtns"><button class="ddx dds" type="button">Sound on</button><button class="ddx ddexit" type="button">Exit</button></span></div><div class="ddg"><canvas class="gl3" aria-hidden="true"></canvas><canvas class="hud2" width="640" height="420"></canvas>'
     +'<div class="ddo" id="ovStart"><h3>Dispensary Dash</h3><p class="byedg">by <b>ED<span>&amp;</span>G</b><sup>&trade;</sup></p><p>It&rsquo;s the Christmas rush. Put every prescription in the right place: &larr; Cold Store, &darr; Ambient, &rarr; CD Cupboard.</p><div class="edb" id="sBoard"></div><p class="hint">Press an arrow key</p></div>'
-    +'<div class="ddo" id="ovEnd" hidden><h3 id="eT"></h3><p id="eP"></p><div class="big" id="eS"></div><p id="eB"></p><div class="edb" id="eBoard"></div><p class="hint">Press an arrow key</p></div></div>';
+    +'<div class="ddo" id="ovEnd" hidden><h3 id="eT"></h3><p id="eP"></p><div class="big" id="eS"></div><p id="eB"></p><div class="edb" id="eBoard"></div><p class="hint">Press an arrow key</p></div></div>'
+    +'<div class="ddkeys" aria-hidden="true"><span><kbd>&larr;</kbd>Cold Store</span><span><kbd>&darr;</kbd>Ambient</span><span><kbd>&rarr;</kbd>CD Cupboard</span><span><kbd>Esc</kbd>Exit</span></div>';
   const prev=document.body.style.overflow;document.body.style.overflow="hidden";document.body.appendChild(root);root._prev=prev;root._st=st;
-  cv=root.querySelector("canvas.hud2");ctx=cv.getContext("2d");dpr=Math.min(window.devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  cv=root.querySelector("canvas.hud2");ctx=cv.getContext("2d");fitHud();root._hro=new ResizeObserver(fitHud);root._hro.observe(root.querySelector(".ddg"));
   const mb=root.querySelector(".dds");mb.textContent=AU.isMuted()?"Sound off":"Sound on";mb.addEventListener("click",()=>{AU.setMuted(!AU.isMuted());mb.textContent=AU.isMuted()?"Sound off":"Sound on";mb.blur()});
-  root.querySelector(".ddx").addEventListener("click",closeGame);
+  root.querySelector(".ddexit").addEventListener("click",closeGame);
   ["mousedown","click","contextmenu","wheel","touchstart"].forEach(ev=>root.querySelector(".ddg").addEventListener(ev,stopMouse,{passive:false}));
   document.addEventListener("keydown",kd,true);window.addEventListener("blur",onBlur);
   AU.tempo(1);AU.start();board($("#sBoard"));
@@ -429,7 +445,7 @@ function closeGame(){
   if(closed)return;closed=true;cancelAnimationFrame(raf);AU.stop();
   document.removeEventListener("keydown",kd,true);window.removeEventListener("blur",onBlur);
   if(G3){try{G3.dispose()}catch(e){}G3=null}
-  if(root){if(root._ro)root._ro.disconnect();document.body.style.overflow=root._prev||"";root._st.remove();root.remove();root=null}
+  if(root){if(root._ro)root._ro.disconnect();if(root._hro)root._hro.disconnect();document.body.style.overflow=root._prev||"";root._st.remove();root.remove();root=null}
   window.__pdOpen=false;
 }
 window.XmasGrotto={open,close:closeGame,live:()=>(S.mode==="play"?S.score:0)};

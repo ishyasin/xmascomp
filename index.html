@@ -29,7 +29,6 @@
       <p class="eyebrow"><span aria-hidden="true">&#10022;</span> Merry Christmas <span aria-hidden="true">&#10022;</span></p>
       <h1 id="eventName">The Pharmacy Christmas Competition 2026</h1>
       <p class="sites">Competing against all 4 hospital sites</p>
-      <p class="spons"><span aria-hidden="true">&#127873;</span> Prizes sponsored by Pharmacy Board</p>
     </div>
     <svg class="town" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <path d="M0 170 Q200 90 420 150 T820 130 T1200 150 V320 H0Z" fill="#3b5fa8"/>
@@ -64,17 +63,21 @@
       <path d="M2 110 L-24 92 M78 110 L104 94" stroke="#6b4128" stroke-width="4" stroke-linecap="round"/></g>
       <g fill="#1f6b49"><path d="M120 360 L155 250 L190 360Z"/><path d="M10 400 L40 310 L70 400Z"/></g></svg>
 
+    <aside class="vrules" aria-labelledby="rulesTitle">
+      <h2 id="rulesTitle">Before you start</h2>
+      <ul class="rules">
+        <li>Use a laptop or desktop for the best experience.</li>
+        <li>You get one go at the quiz, so start it when you have time to finish in one sitting. The games are just for fun: play them as often as you like.</li>
+        <li>Keep the quiz tab open until you see confirmation that your quiz has been submitted. Avoid refreshing the page or using the back button.</li>
+        <li>Do the quiz on your own, without looking up answers or asking colleagues for help.</li>
+        <li>Keep the questions and answers under wraps so everyone gets the same surprise.</li>
+      </ul>
+    </aside>
+
     <div class="present">
     <span class="bow" aria-hidden="true"><svg viewBox="0 0 110 60"><path d="M55 40 C30 0 0 10 10 30 C16 44 40 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><path d="M55 40 C80 0 110 10 100 30 C94 44 70 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><circle cx="55" cy="40" r="10" fill="#f2c14e"/><path d="M50 48 L38 60 M60 48 L72 60" stroke="#ffd66b" stroke-width="7"/></svg></span>
       <div class="card">
       <p class="lead">A festive challenge for everyone in pharmacy! What’s in store stays under wraps until you start. The whole challenge takes less than 15 minutes.</p>
-      <ul class="rules">
-        <li>Use a laptop or desktop for the best experience.</li>
-        <li>You only get one entry, so start when you have time to finish in one sitting.</li>
-        <li>Keep the challenge tab open until you see confirmation that your entry has been submitted. Avoid refreshing the page or using the back button.</li>
-        <li>Complete the challenge on your own, without looking up answers or asking colleagues for help.</li>
-        <li>Keep the questions and answers under wraps so everyone gets the same surprise.</li>
-      </ul>
         <!-- Loading / not connected -->
       <div class="gate" id="gLoading" aria-live="polite"><p id="loadMsg">Loading the event…</p></div>
 
@@ -109,9 +112,30 @@
         <p id="closesText"></p>
       </form>
 
-      <!-- Code accepted: name and email -->
+      <!-- Code accepted: pick what to play -->
+      <div class="gate" id="gHub" hidden>
+        <h2>What would you like to play?</h2>
+        <div class="playmenu" id="tiles">
+          <button type="button" class="tile prize" data-k="quiz">
+            <span class="ico" aria-hidden="true">&#127891;</span>
+            <span class="tx"><strong>The Christmas Quiz</strong><span class="badge gold">Counts for the prizes</span>
+              <span class="sm" id="quizSm">One go only. Your score goes on the leaderboard. You'll enter your name and @nhs.net email first.</span></span>
+          </button>
+          <button type="button" class="tile fun" data-k="flight">
+            <span class="ico" aria-hidden="true">&#129420;</span>
+            <span class="tx"><strong>Santa Flight</strong><span class="badge">Just for fun</span><span class="sm">Not scored. Play as many times as you like.</span></span>
+          </button>
+          <button type="button" class="tile fun" data-k="grotto">
+            <span class="ico" aria-hidden="true">&#128138;</span>
+            <span class="tx"><strong>Dispensary Dash</strong><span class="badge">Just for fun</span><span class="sm">Not scored. Play as many times as you like.</span></span>
+          </button>
+        </div>
+        <p class="msg" id="hubMsg" role="alert"></p>
+      </div>
+
+      <!-- The quiz: name and email -->
       <form class="gate" id="gEnter" hidden novalidate>
-        <p class="ok-line">Code accepted</p>
+        <h2>Enter the Christmas Quiz</h2>
         <div class="field">
           <label for="player">Your name</label>
           <input id="player" type="text" maxlength="40" autocomplete="name" required>
@@ -127,9 +151,10 @@
         </div>
         <p class="msg" id="enterMsg" role="alert"></p>
         <div class="inline">
-          <button class="btn" type="submit" id="enterBtn">Start the challenge</button>
+          <button class="btn" type="submit" id="enterBtn">Go to the quiz</button>
+          <button class="btn ghost" type="button" id="backHub">Back</button>
         </div>
-        <p class="hint" style="margin:0;font-size:13px;color:#a9b6cc">Once you start, the clock runs. You can only enter once.</p>
+        <p class="hint" style="margin:0;font-size:13px;color:#5b6a8f">You can only enter the quiz once. A short tutorial comes first; the clock starts when the real quiz does.</p>
       </form>
 
       <!-- After the event -->
@@ -164,7 +189,7 @@
   </section>
 
 <footer class="vfoot">
-  <div class="edg" aria-label="ED&amp;G™"><span class="mark">ED<span class="amp">&amp;</span>G<span class="tm">™</span></span><span class="name">Evolve Digital &amp; Governance</span></div>
+  <div class="edg" aria-label="ED&amp;G™"><span class="mark">ED<span class="amp">&amp;</span>G<span class="tm">™</span></span></div>
   <div class="links"><a href="privacy.html">Privacy notice</a></div>
   <small>2026 ED&amp;G™</small>
 </footer>
@@ -179,17 +204,55 @@
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const gates = ["gLoading", "gSoon", "gCode", "gEnter", "gDone"];
+  const gates = ["gLoading", "gSoon", "gCode", "gHub", "gEnter", "gDone"];
   const show = id => gates.forEach(g => { $(g).hidden = g !== id; });
   let ev = null, code = "", tick = null;
+  // The access code opens the menu for this browser tab, so coming back from the quiz or a game lands on the menu again.
+  const CODE_KEY = "xmasCode";
+  try { code = sessionStorage.getItem(CODE_KEY) || ""; } catch (e) {}
+
+  // ---- The menu: the quiz (counts for the prizes, needs name and email, one go) and two games just for fun (no entry, play freely) ----
+  const GAMES = {
+    flight: { file: "games/reindeer-flight.js?v=2026-12-06-santa", global: "XmasSleigh" },
+    grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto" }
+  };
+  // the games ask for weekly boards and send scores this way; for-fun play saves nothing
+  window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
+  const loadScript = src => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => fail(new Error("Could not load the game. Check your connection and try again.")); document.head.appendChild(s); });
+  const card = document.querySelector(".present .card");
+  function hub() {
+    show("gHub"); card.classList.add("menu");
+    const on = ev && ev.rounds ? ev.rounds : ["quiz", "flight", "grotto"];
+    document.querySelectorAll("#tiles .tile").forEach(t => { t.hidden = on.indexOf(t.dataset.k) < 0; });
+    const r = XQ.run.get(), q = document.querySelector('.tile[data-k="quiz"]');
+    if (r && r.id && r.finished) { q.classList.add("done"); $("quizSm").textContent = "Done: your entry is in. See you on the leaderboard!"; }
+    else if (r && r.id) $("quizSm").textContent = "You have a quiz in progress. Carry on where you left off.";
+  }
+  async function playGame(k) {
+    const g = GAMES[k]; $("hubMsg").textContent = "";
+    if (window.__pdOpen) return;
+    try { if (!window[g.global]) await loadScript(g.file); } catch (e) { $("hubMsg").textContent = e.message; return; }
+    if (window.XmasMusic) XmasMusic.stop();
+    let done = false; try { done = localStorage.getItem("xmasFlightTut") === "1"; } catch (e) {}
+    window[g.global].open(k === "flight" ? { canSkip: done, onTutorialDone: () => { try { localStorage.setItem("xmasFlightTut", "1"); } catch (e) {} } } : undefined);
+  }
+  $("tiles").addEventListener("click", e => {
+    const t = e.target.closest(".tile"); if (!t) return;
+    const k = t.dataset.k;
+    if (k !== "quiz") return playGame(k);
+    const r = XQ.run.get();
+    if (r && r.id) { location.href = "play.html"; return; }   // in progress or finished: the play page picks it up
+    show("gEnter"); card.classList.remove("menu"); $("player").focus();
+  });
+  $("backHub").addEventListener("click", () => { $("enterMsg").textContent = ""; hub(); });
 
 
   // A player already part-way through goes straight back to the game.
   const existing = XQ.run.get();
   if (existing && existing.id && !existing.finished) {
     const p = document.createElement("p");
-    const a = document.createElement("a"); a.href = "play.html"; a.textContent = "Carry on with your entry";
-    p.append("You have an entry in progress. ", a);
+    const a = document.createElement("a"); a.href = "play.html"; a.textContent = "Carry on with your quiz";
+    p.append("You have a quiz in progress. ", a);
     p.className = "notice"; $("gLoading").parentNode.insertBefore(p, $("gLoading"));
   }
 
@@ -208,7 +271,7 @@
       $("cH").textContent = pad(Math.floor(s / 3600)); s %= 3600;
       $("cM").textContent = pad(Math.floor(s / 60)); $("cS").textContent = pad(s % 60);
     } else if (now < ev.endsAt) {
-      if (!$("gSoon").hidden || !$("gLoading").hidden) { show("gCode"); }
+      if (!$("gSoon").hidden || !$("gLoading").hidden) { if (code) hub(); else show("gCode"); }
     } else {
       if ($("gDone").hidden) { show("gDone"); if (ev.resultsPublic) XQ.loadBoard($("board"), $("boardMsg"), []); }
       clearInterval(tick);
@@ -239,7 +302,7 @@
     if (!v) { $("codeMsg").textContent = "Enter the access code."; $("code").focus(); return; }
     $("codeBtn").disabled = true; $("codeMsg").textContent = "";
     try {
-      if (await XQ.rpc("check_code", { p_code: v })) { code = v; if (window.XmasMusic) XmasMusic.stop(); show("gEnter"); $("player").focus(); }
+      if (await XQ.rpc("check_code", { p_code: v })) { code = v; try { sessionStorage.setItem(CODE_KEY, v); } catch (x) {} hub(); }
       else { $("codeMsg").textContent = "That code is not right. Check it and try again."; $("code").select(); }
     } catch (err) { $("codeMsg").textContent = err.message; }
     $("codeBtn").disabled = false;
@@ -254,7 +317,7 @@
     try {
       const rows = await XQ.rpc("start_run", { p_code: code, p_name: name, p_email: email });
       const r = Array.isArray(rows) ? rows[0] : rows;
-      if (!r || !r.run_id) { $("enterMsg").textContent = "That access code is not right. Go back and check it."; $("enterBtn").disabled = false; return; }
+      if (!r || !r.run_id) { try { sessionStorage.removeItem(CODE_KEY); } catch (x) {} code = ""; show("gCode"); card.classList.remove("menu"); $("codeMsg").textContent = "The access code has changed. Enter the new code."; $("enterBtn").disabled = false; return; }
       XQ.run.set({ id: r.run_id, token: r.token, name, step: 0, best: {} });
       location.href = "play.html";
     } catch (err) { $("enterMsg").textContent = err.message; $("enterBtn").disabled = false; }
