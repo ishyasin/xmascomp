@@ -1,4 +1,4 @@
-/* Sleigh Flight (The Pharmacy Christmas Competition 2026). Self-contained 3D game: Santa, already in the air over
+/* Sleigh Ride (The Pharmacy Christmas Competition 2026). Self-contained 3D game: Santa, already in the air over
    St Richard's Hospital, Chichester, flies out to the coast, past Worthing Pier, the West Pier and the i360, then turns
    left inland over the Royal Pavilion and on over the Downs to the Princess Royal Hospital, Haywards Heath.
    Keyboard or touch. With flight-stick keyboard controls, down arrow / S climbs, up arrow / W dives, left/right or A/D steer, Space boosts.
@@ -88,7 +88,7 @@ const CSS = `
 @media (pointer:coarse){#cfRoot .touch:not([hidden]){display:flex}#cfRoot .touchpad-hide,#cfRoot .route,#cfRoot .ahi{display:none!important}#cfRoot .tut{bottom:68px}#cfRoot .kb{display:none}}
 @media (max-width:600px){#cfRoot .touchpad-hide,#cfRoot .route{display:none!important}#cfRoot .ov{padding:14px;gap:9px}#cfRoot .ov .keys{max-width:33ch}#cfRoot .land{top:25%;white-space:normal;text-align:center}#cfRoot .banner{white-space:normal;width:max-content;box-sizing:border-box;text-align:center}}
 `;
-const HTML = `<div class="masthead">SANTA FLIGHT</div><button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>Score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="touch" id="cftouch" hidden><div><button data-control="arrowleft" aria-label="Steer left">←</button> <button data-control="arrowright" aria-label="Steer right">→</button></div><div><button data-control="arrowdown" aria-label="Climb">Climb</button> <button data-control="arrowup" aria-label="Dive">Dive</button> <button data-control=" " aria-label="Take off or boost">Boost</button></div></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Flight is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg><div class="ahr"><span id="cfahs">0 kt</span><span id="cfaha">0 ft</span></div></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><h2>Sleigh Flight</h2><div class="sub">Take off from Christmas Village and fly the Sussex coast, from St Richard’s past Worthing Pier and Brighton to the Princess Royal. Fly through wreaths to build a streak, collect presents to refill boost, and hit a golden wreath to roll.<br><b class="fun">Bonus game · separate from the competition score</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
+const HTML = `<div class="masthead">SLEIGH RIDE</div><button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>Score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="touch" id="cftouch" hidden><div><button data-control="arrowleft" aria-label="Steer left">←</button> <button data-control="arrowright" aria-label="Steer right">→</button></div><div><button data-control="arrowdown" aria-label="Climb">Climb</button> <button data-control="arrowup" aria-label="Dive">Dive</button> <button data-control=" " aria-label="Take off or boost">Boost</button></div></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Ride is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><h2>Sleigh Ride</h2><div class="sub">Take off from Christmas Village and fly the Sussex coast, from St Richard’s past Worthing Pier and Brighton to the Princess Royal. Fly through wreaths to build a streak, collect presents to refill boost, and hit a golden wreath to roll.<br><b class="fun">Bonus game · separate from the competition score</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
 function build() {
   const $ = id => root.querySelector("#cf" + id);
   const stage = root.querySelector(".cfg"), ov = $("ov");
@@ -370,6 +370,40 @@ function build() {
   { robot.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(robot), c = bb.getCenter(new THREE.Vector3()); robot.position.x -= c.x; robot.position.y -= c.y; trickG.position.set(c.x, c.y, 0); }
   const flameMats = flames.map(f => f.material);
   const shield = new THREE.Mesh(new THREE.SphereGeometry(1.6, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0, depthWrite: false })); player.add(shield);
+  // ---------- Supersonic vapour (boosting with Space) ----------
+  // A condensation "shock collar" like a jet's going through the sound barrier: a bell of white vapour that starts at a
+  // crisp front round the middle of the team and streams back past the sleigh, rippling and flickering; two shells
+  // for depth. Breaking through sets off a shock ring and a sonic boom.
+  const vapour = (() => {
+    const vb = new THREE.Box3().setFromObject(player), zF = vb.min.z, zB = vb.max.z, yC = (vb.min.y + vb.max.y) / 2, len = zB - zF;
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256; const x = c.getContext("2d"), im = x.createImageData(256, 256);
+    const col = []; for (let u = 0; u < 256; u++) col.push(.55 + .45 * Math.pow(Math.abs(Math.sin(u * .37) * Math.sin(u * .113 + 1.3) + Math.sin(u * .05) * .4), .6) * (.7 + Math.random() * .3));
+    for (let v = 0; v < 256; v++) { const s = v / 255;   // canvas top = the front of the cone
+      const a = s < .06 ? 0 : s < .12 ? (s - .06) / .06 : Math.pow(1 - (s - .12) / .88, 1.1);   // crisp shock front, then thinning out behind
+      for (let u = 0; u < 256; u++) { const i = (v * 256 + u) * 4, n = col[u] * (.85 + .15 * Math.sin(v * .21 + u * .05)); im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.max(0, Math.min(255, a * n * 255)); } }
+    x.putImageData(im, 0, 0);
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.flipY = false;
+    const g = new THREE.Group(); g.position.set(0, yC, 0); player.add(g);
+    const shells = [[1, 1, 0], [1.18, .86, .5]].map(([rk, lk, off]) => {
+      const pts = [], N = 24, L = len * 1.05 * lk, R = 2.3 * rk;
+      for (let i = 0; i <= N; i++) { const s = i / N; pts.push(new THREE.Vector2(.18 + (R - .18) * Math.pow(s, .5), L * s)); }   // i = 0 is the front (narrow), widening backwards
+      const geo = new THREE.LatheGeometry(pts, 40); geo.rotateX(Math.PI / 2);   // the bell's axis along the flight path: front at z = 0, flaring back towards +z
+      const t2 = tex.clone(); t2.needsUpdate = true; t2.offset.x = off;
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t2, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      m.position.z = zF + len * (.28 + (1 - lk) * .3); m.renderOrder = 5; m.frustumCulled = false; g.add(m); return m; });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.35, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    ring.position.z = zF + len * .28; g.add(ring);
+    let k = 0, ringT = 9, was = false;
+    return { update(dt, on, tt) {
+      if (on && !was) { ringT = 0; try { AU.boom(); } catch (e) {} shake = Math.max(shake, .25); }   // breaking the sound barrier
+      was = on; k += ((on ? 1 : 0) - k) * Math.min(1, dt * (on ? 5 : 2.5));
+      shells.forEach((m, i) => { const fl = .78 + .22 * Math.sin(tt * (31 + i * 17)) * Math.sin(tt * (7 + i * 5)) + Math.random() * .08;
+        m.material.opacity = Math.min(1, k * (i ? .55 : .85) * fl); m.visible = k > .01;
+        m.material.map.offset.x += dt * (i ? -.35 : .25); m.material.map.offset.y = Math.sin(tt * 9 + i) * .02;
+        const sc = .65 + .35 * k; m.scale.set(sc * (1 + Math.sin(tt * 23 + i) * .03), sc * (1 + Math.cos(tt * 19 + i) * .03), .8 + .2 * k); });
+      ringT += dt; const rk = Math.min(1, ringT / .55); ring.visible = rk < 1; if (ring.visible) { ring.scale.setScalar(1 + rk * 7); ring.material.opacity = .85 * (1 - rk) * (1 - rk); }
+    } };
+  })();
 
   // ---------- Helpers ----------
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -752,7 +786,7 @@ function build() {
   // centre line, a candy-striped control tower, a wind sock, a big decorated tree and red-roofed village houses either side.
   const mRunway = col(0x3b4150, .9), mRunLine = new THREE.MeshBasicMaterial({ color: 0xffffff }), mEdgeL = new THREE.MeshBasicMaterial({ color: 0xffd66b }), mCandyR = col(0xd8262f, .6), mCandyW = col(0xffffff, .6);
   const edgeLights = [];
-  const RWY_L = 520;   // runway length
+  const RWY_L = 520, TAXI_X0 = 34, TAXI_R = 8;   // runway length; where Santa starts on taxiway Alpha, and the radius of his turn onto the runway
   const mShoulder = col(0x6d7380, .95), mAsphalt = col(0x22262e, .95), mRwyW = new THREE.MeshBasicMaterial({ color: 0xfff6e0 }), mRwyG = new THREE.MeshBasicMaterial({ color: 0x3dff7a }), mRwyR = new THREE.MeshBasicMaterial({ color: 0xff3030 }),
     mRwyAmb = new THREE.MeshBasicMaterial({ color: 0xffc04a }), mRwyStrobe = new THREE.MeshBasicMaterial({ color: 0xffffff }), mBeacon = new THREE.MeshBasicMaterial({ color: 0xffa000 }),
     mPlough = col(0xf07a12, .6), mBlade = col(0xffd02a, .5, .3), mCab = col(0x2b3240, .4, .2), mTyreP = col(0x1b1d22, .9);
@@ -775,6 +809,13 @@ function build() {
     rwyFx.ploughs.length = rwyFx.beacons.length = rwyFx.rabbit.length = rwyFx.chutes.length = 0; rwyFx.spray = [];
     g.add(B(W, .3, L, mAsphalt, 0, .5, 0));                                                  // asphalt
     [-1, 1].forEach(k => g.add(B(3, .3, L + 40, mShoulder, k * (W / 2 + 1.5), .48, 0)));      // ploughed shoulders
+    // taxiway Alpha: joins from the right at the hold point; Santa taxis along it, swings right onto the centreline and lines up
+    { const TZ = T0 - 24, R = TAXI_R, mY = new THREE.MeshBasicMaterial({ color: 0xffc62a }), mBl = new THREE.MeshBasicMaterial({ color: 0x3d7bff });
+      g.add(B(TAXI_X0 - W / 2 + 8, .3, 10, mAsphalt, (TAXI_X0 + W / 2 + 8) / 2, .5, TZ));                                  // the taxiway itself
+      g.add(B(TAXI_X0 - R + 6, .04, .3, mY, (TAXI_X0 + 6 + R) / 2, Y + .17, TZ));                                     // yellow centre line...
+      for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * Math.PI / 2, m = B(.3, .04, R * Math.PI / 2 / 12 + .05, mY, R - R * Math.sin(a), Y + .17, TZ - R + R * Math.cos(a)); m.rotation.y = -a + Math.PI / 2; g.add(m); }   // ...curving onto the runway centreline
+      for (const dx of [0, .7, 1.8, 2.5]) g.add(B(.2, .04, 9, mY, W / 2 + 4 + dx, Y + .17, TZ));                       // runway holding point (two solid, two dashed in real life)
+      for (let x = W / 2 + 3; x <= TAXI_X0 + 6; x += 4) for (const k of [-1, 1]) { const l = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), mBl); l.position.set(x, .78, TZ + k * 5.6); g.add(l); } }   // blue taxiway edge lights
     g.add(B(W, .3, 60, mShoulder, 0, .48, T0 + 30));                                          // the ploughed area behind the threshold
     // markings
     [-1, 1].forEach(k => g.add(B(.45, .04, L - 4, mRunLine, k * (W / 2 - .9), Y + .16, 0)));  // edge lines
@@ -787,14 +828,14 @@ function build() {
     for (const z of [-T0 + 9, -T0 + 22]) for (const k of [-1, 1]) for (let i = 0; i < 4; i++) g.add(B(1.1, .04, 6, mRunLine, k * (2.2 + i * 2.3), Y + .16, z));   // far-end keys
     // lights: white edge lights on stalks, green threshold, red at the far end, centreline lights, PAPI, approach lights
     const bulb = (m, x, y, z, r = .22) => { const l = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), m); l.position.set(x, y, z); g.add(l); return l; };
-    for (let z = T0 - 4; z > -T0; z -= 12) for (const k of [-1, 1]) { g.add(B(.12, .5, .12, mLead, k * (W / 2 + .6), .75, z)); bulb(z < -T0 + 180 ? mRwyAmb : mRwyW, k * (W / 2 + .6), 1.1, z, .34); }
+    for (let z = T0 - 4; z > -T0; z -= 12) for (const k of [-1, 1]) { if (k > 0 && Math.abs(z - (T0 - 24)) < 7) continue; g.add(B(.12, .5, .12, mLead, k * (W / 2 + .6), .75, z)); bulb(z < -T0 + 180 ? mRwyAmb : mRwyW, k * (W / 2 + .6), 1.1, z, .34); }
     for (let x = -W / 2; x <= W / 2; x += 1.6) { bulb(mRwyG, x, .78, T0 + .6, .26); bulb(mRwyR, x, .78, -T0 - .6, .26); }
     for (let z = T0 - 6; z > -T0; z -= 6) bulb(mRwyW, .9, .7, z, .12);
     for (let i = 0; i < 4; i++) { const b = B(1, .7, .7, mLead, -W / 2 - 6 - i * 1.6, .9, T0 - 92); g.add(b); bulb(i < 2 ? mRwyW : mRwyR, -W / 2 - 6 - i * 1.6, .95, T0 - 92.4, .3); }   // PAPI: two white, two red
     for (let i = 1; i <= 9; i++) { const z = T0 + 4 + i * 7; g.add(B(.2, 1.2 + i * .05, .2, mLead, 0, .6, z)); g.add(B(9, .18, .2, mLead, 0, 1.25 + i * .05, z));
       for (let x = -4; x <= 4; x += 2) bulb(mRwyW, x, 1.45 + i * .05, z, .2); rwyFx.rabbit.push(bulb(mRwyStrobe, 0, 1.75 + i * .05, z, .34)); }   // approach lights with the running "rabbit" strobe
     // snow banks the ploughs have pushed up along both sides
-    for (const k of [-1, 1]) for (let z = -T0 - 10; z < T0 + 50; z += 9) g.add(SM(hillG, mSnowC, k * (W / 2 + 5.2 + Math.random() * .8), -.2, z + Math.random() * 3, 3.4, 1.7 + Math.random() * .7, 6));
+    for (const k of [-1, 1]) for (let z = -T0 - 10; z < T0 + 50; z += 9) if (!(k > 0 && Math.abs(z - (T0 - 24)) < 10)) g.add(SM(hillG, mSnowC, k * (W / 2 + 5.2 + Math.random() * .8), -.2, z + Math.random() * 3, 3.4, 1.7 + Math.random() * .7, 6));
     // snow-clearing machinery: ploughs working up and down the shoulders, a snow blower throwing snow off to the side
     [[-1, T0 - 40, 1], [1, 40, -1], [-1, -T0 + 90, -1], [1, -T0 + 30, 1]].forEach(([k, z, dir], i) => { const v = plough(i === 1); v.position.set(k * (W / 2 + 1.6), .5, z); v.rotation.y = dir > 0 ? 0 : Math.PI; v.userData = { dir, z0: z, k, blower: i === 1 }; g.add(v); rwyFx.ploughs.push(v); });
     g.userData = { kind: "lm", D: L + 60, boxes: [] };
@@ -972,15 +1013,93 @@ function build() {
   }
 
   // ---------- State and controls ----------
+  const TAXI_A = 3.6, TAXI_B = 2.8;   // seconds along the taxiway, then round the turn onto the runway
   const TD = 3.4; let turnT = 0, tu = 0, turnSnap = false, skyYaw = 0, pavDone = false, trick = 0, rollDir = 1, surge = 0, sparks = null, bt = 0, ldg = null, appr = null, tut = null;
-  const ahG = $("ahg"), ahS = $("ahs"), ahA = $("aha"); let ahN = 0;
+  const ahG = $("ahg");
+  // ---------- Flight HUD (head-up display), drawn over the view like a fighter's: a compass heading tape across the top,
+  // speed (knots) and altitude (feet) tapes either side, a pitch ladder and flight path marker that roll with the bank,
+  // and readouts for Mach, G force, pitch, bank and vertical speed. Presents coming up get a red target circle with a
+  // distance countdown in metres. ----------
+  const hudCv = document.createElement("canvas"); hudCv.setAttribute("aria-hidden", "true"); hudCv.className = "touchpad-hide";
+  hudCv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3";
+  stage.appendChild(hudCv);
+  const hx = hudCv.getContext("2d"), pv = new THREE.Vector3(), hudT = [], HUDC = "rgba(120,255,180,.95)", TGT = 380;
+  let altFlashAt = -9e9, hW = 0, hH = 0, hD = 1, gF = 1, gMax = 1, gamS = 0, pyPrev = null, vsS = 0;
+  function hudText(t, x, y, size, al, col, w) { hx.font = (w || 700) + " " + size + "px ui-monospace,Consolas,'Courier New',monospace"; hx.textAlign = al || "left"; hx.fillStyle = col || HUDC; hx.fillText(t, x, y); }
+  function drawHud(dt) {
+    const w = stage.clientWidth, h = stage.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+    if (w !== hW || h !== hH || d !== hD) { hW = w; hH = h; hD = d; hudCv.width = Math.round(w * d); hudCv.height = Math.round(h * d); }
+    hx.setTransform(hD, 0, 0, hD, 0, 0); hx.clearRect(0, 0, w, h);
+    if (!running || w < 600) { pyPrev = null; return; }
+    hx.save(); hx.shadowColor = "rgba(0,0,0,.75)"; hx.shadowBlur = 3; hx.strokeStyle = HUDC; hx.lineWidth = 1.6; hx.textBaseline = "middle";
+    // the numbers: the same speed (knots) and altitude (feet) as the cockpit instruments
+    const kt = speed * 15, ft = py * 120, vy = ty - py, vx = tx - px;
+    const bankRad = (robot.rotation.z + player.rotation.z) * 1.4 + trickG.rotation.z, bankDeg = bankRad * 180 / Math.PI;
+    const hdg = (((90 - (tut ? 0 : Hd(dist)) * 180 / Math.PI + vx * 3) % 360) + 360) % 360;
+    // climb rate -> flight path angle (pitch); how fast that angle changes at this speed, plus the bank, gives the G load
+    if (pyPrev === null) pyPrev = py; const vs = dt > 0 ? (py - pyPrev) / dt : 0; pyPrev = py; vsS += (vs * 120 * 60 - vsS) * Math.min(1, dt * 3);
+    const gam = Math.atan2(vsS / 60, Math.max(1, kt * 1.688)), gRate = dt > 0 ? (gam - gamS) / dt : 0; gamS += (gam - gamS) * Math.min(1, dt * 4);
+    const pitchDeg = Math.max(-30, Math.min(30, gamS * 180 / Math.PI));
+    const gT = Math.cos(gamS) / Math.max(.3, Math.cos(Math.max(-1.25, Math.min(1.25, bankRad)))) + Math.max(-2.5, Math.min(6.5, kt * .514 * gRate / 9.81 * .35)) + (trick > 0 ? 2.5 : 0);
+    gF += (gT - gF) * Math.min(1, dt * 2.5); gF = Math.max(-1.5, Math.min(9, gF)); gMax = Math.max(gMax, gF);
+    const cx = w / 2, cy = h * .40, side = Math.min(w * .3, 360), tapeH = Math.min(200, h * .3);
+    // compass heading tape (top centre)
+    { const tw = Math.min(380, w * .34), ty0 = 104, ppd = tw / 60;
+      hx.save(); hx.beginPath(); hx.rect(cx - tw / 2, ty0 - 24, tw, 44); hx.clip();
+      for (let a = Math.floor((hdg - 32) / 5) * 5; a <= hdg + 32; a += 5) { const x = cx + (a - hdg) * ppd, n = ((a % 360) + 360) % 360, big = n % 10 === 0;
+        hx.beginPath(); hx.moveTo(x, ty0 + 10); hx.lineTo(x, ty0 + (big ? -2 : 4)); hx.stroke();
+        if (big) hudText(n % 90 === 0 ? "NESW"[n / 90] : String(n / 10).padStart(2, "0"), x, ty0 - 12, 12, "center"); }
+      hx.restore();
+      hx.beginPath(); hx.moveTo(cx - tw / 2, ty0 + 10); hx.lineTo(cx + tw / 2, ty0 + 10); hx.stroke();
+      hx.beginPath(); hx.moveTo(cx, ty0 + 12); hx.lineTo(cx - 6, ty0 + 20); hx.lineTo(cx + 6, ty0 + 20); hx.closePath(); hx.fillStyle = HUDC; hx.fill();
+      hx.strokeRect(cx - 26, ty0 + 23, 52, 20); hudText(String(Math.round(hdg) % 360).padStart(3, "0"), cx, ty0 + 33.5, 14, "center"); }
+    // speed (left) and altitude (right) tapes
+    function tape(x, val, step, lab, right, fmt, unit) {
+      const top = cy - tapeH / 2, bw = 74, x0 = right ? x : x - bw, ppu = tapeH / (step * 6);
+      hx.save(); hx.beginPath(); hx.rect(x0 - 2, top, bw + 4, tapeH); hx.clip();
+      for (let v = Math.floor((val - step * 3.5) / (step / 2)) * (step / 2); v <= val + step * 3.5; v += step / 2) { if (v < 0) continue;
+        const y = cy - (v - val) * ppu, major = Math.abs(v / step - Math.round(v / step)) < 1e-6, tx0 = right ? x0 : x0 + bw, dir = right ? 1 : -1;
+        hx.beginPath(); hx.moveTo(tx0, y); hx.lineTo(tx0 + dir * (major ? 12 : 6), y); hx.stroke();
+        if (major) hudText(fmt(v), tx0 + dir * 16, y, 12, right ? "left" : "right"); }
+      hx.restore();
+      hx.beginPath(); hx.moveTo(right ? x0 : x0 + bw, top); hx.lineTo(right ? x0 : x0 + bw, top + tapeH); hx.stroke();
+      const bx = right ? x0 - 8 : x0 - 2, bww = bw + 10;   // the boxed current value, pointing at the tape
+      const fl = right && (performance.now() - altFlashAt) < 1800 && ((performance.now() - altFlashAt) % 600) < 340;   // 3 flashes on a climb or descend instruction
+      hx.fillStyle = fl ? "rgba(255,214,107,.95)" : "rgba(0,20,10,.55)"; hx.fillRect(bx, cy - 13, bww, 26); if (fl) { hx.save(); hx.strokeStyle = "#ffd66b"; hx.lineWidth = 3; hx.strokeRect(bx - 2, cy - 15, bww + 4, 30); hx.restore(); } else hx.strokeRect(bx, cy - 13, bww, 26);
+      hudText(fmt(Math.max(0, val), true), right ? bx + 8 : bx + bww - 8, cy + .5, 16, right ? "left" : "right", fl ? "#1b2440" : undefined, 800);
+      hudText(lab, right ? x0 : x0 + bw, top - 14, 12, right ? "left" : "right"); hudText(unit, right ? x0 : x0 + bw, top + tapeH + 14, 11, right ? "left" : "right"); }
+    tape(cx - side, kt, 100, "SPD", false, (v, big) => Math.round(v).toLocaleString("en-GB"), "KT");
+    tape(cx + side, ft, 500, "ALT", true, (v, big) => big ? (Math.round(v / 10) * 10).toLocaleString("en-GB") : (v / 1000).toFixed(1).replace(/\.0$/, "") + "k", "FT");
+    // readouts under the tapes
+    { const ly = cy + tapeH / 2 + 38, lx = cx - side - 74, rx = cx + side;
+      hudText("M " + (kt / 661.5).toFixed(2), lx, ly, 14); hudText("G " + gF.toFixed(1), lx, ly + 20, 14, "left", gF > 6 ? "#ffb020" : undefined); hudText("MAX " + gMax.toFixed(1), lx, ly + 40, 12);
+      hudText("PITCH " + (pitchDeg >= 0 ? "+" : "") + pitchDeg.toFixed(0) + "°", rx, ly, 14);
+      hudText("BANK " + Math.abs(bankDeg).toFixed(0) + "°" + (Math.abs(bankDeg) >= 1 ? (bankDeg > 0 ? " L" : " R") : ""), rx, ly + 20, 14);
+      hudText("VS " + (vsS >= 0 ? "+" : "−") + Math.abs(Math.round(vsS / 10) * 10).toLocaleString("en-GB"), rx, ly + 40, 12); }
+    hx.restore();
+    // presents coming up: a red target circle with a distance countdown
+    for (let i = 0; i < hudT.length; i += 2) { const o = hudT[i], lz = hudT[i + 1];
+      o.getWorldPosition(pv); pv.project(cam); if (pv.z > 1) continue;
+      let sx = (pv.x + 1) / 2 * w, sy = (1 - pv.y) / 2 * h; const off = sx < 20 || sx > w - 20 || sy < 70 || sy > h - 20;
+      sx = Math.max(30, Math.min(w - 30, sx)); sy = Math.max(80, Math.min(h - 30, sy));
+      const near = i === 0, rr = Math.max(18, Math.min(64, 2600 / Math.max(lz, 1))), pul = 1 + .08 * Math.sin(performance.now() / 120);
+      hx.save(); hx.shadowColor = "rgba(0,0,0,.7)"; hx.shadowBlur = 4;
+      hx.strokeStyle = near ? "#ff2b2b" : "rgba(255,60,60,.75)"; hx.lineWidth = near ? 3.2 : 2;
+      hx.beginPath(); hx.arc(sx, sy, rr * pul, 0, Math.PI * 2); hx.stroke();
+      if (near) [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2; hx.beginPath(); hx.moveTo(sx + Math.cos(a) * (rr * pul + 3), sy + Math.sin(a) * (rr * pul + 3)); hx.lineTo(sx + Math.cos(a) * (rr * pul + 11), sy + Math.sin(a) * (rr * pul + 11)); hx.stroke(); });
+      hx.textBaseline = "middle"; hx.font = "800 " + (near ? 16 : 13) + "px ui-monospace,Consolas,monospace"; hx.textAlign = "center";
+      const lab = Math.max(0, Math.round(lz)) + " m", ly2 = sy + rr * pul + (near ? 22 : 18);
+      hx.lineWidth = 4; hx.strokeStyle = "rgba(0,0,0,.75)"; hx.strokeText(lab, sx, ly2); hx.fillStyle = near ? "#ff4545" : "rgba(255,110,110,.9)"; hx.fillText(lab, sx, ly2);
+      if (near && !off) { hx.font = "800 11px ui-monospace,Consolas,monospace"; hx.lineWidth = 3; hx.strokeText("PRESENT", sx, sy - rr * pul - 16); hx.fillStyle = "#ff4545"; hx.fillText("PRESENT", sx, sy - rr * pul - 16); }
+      hx.restore(); }
+  }
   const REST = 1.45, puffEl = $("puff"), landEl = $("land"), tutEl = $("tut"), tutGo = $("tutgo"), keyEls = Array.from(root.querySelectorAll("[data-k]"));
   let speed, dist, score, hearts, boost, alive, running = false, t = 0, best = 0, nextAt, invul, shake, boosting = false, combo, tx = 0, ty = 6, px = 0, py = 6;
   try { best = +localStorage.getItem("cfbest") || 0; } catch (e) {}
   bestEl.textContent = "Best " + best;
   const heartsTxt = () => { hpEl.textContent = "\u2665".repeat(Math.max(0, hearts)) + "\u2661".repeat(Math.max(0, 3 - hearts)); };
   const ahiEl = root.querySelector(".ahi"); let lvAPrev = 0, vInstr = "";
-  function altFlash() { ahiEl.classList.remove("flash"); void ahiEl.offsetWidth; ahiEl.classList.add("flash"); }
+  function altFlash() { altFlashAt = performance.now(); }   // the HUD altitude box flashes 3 times
   function showBanner(txt) { if (/climb|descend|\bdown to\b/i.test(txt) && !/\+\d/.test(txt)) altFlash(); bnEl.textContent = txt; bnEl.classList.add("on"); clearTimeout(bt); bt = setTimeout(() => bnEl.classList.remove("on"), 3000); }
   // A proper turn: the whole landscape swings 90° round as Santa banks hard and the camera leans into it, then a snow cloud
   // carries him onto the new heading. Things close by are cleared first so nothing can be hit while the view swings.
@@ -1128,6 +1247,7 @@ function build() {
       cap() { if (!ac) return; const t = T(); bell(1760, t, .1); bell(2637, t + .07, .09); },
       heart() { if (ac) [659, 880, 1175].forEach((f, i) => tone(f, T() + i * .09, .18, "sine", .16)); },
       bonus() { if (!ac) return; const t = T(); [1568, 1976, 2349, 3136].forEach((f, i) => bell(f, t + i * .05, .08)); },
+      boom() { if (!ac) return; const t = T(); tone(62, t, .7, "sine", .55, 28); tone(110, t, .25, "triangle", .25, 45); noise(.9, "lowpass", 380, .7, t); noise(.18, "bandpass", 1400, .3, t, .8); noise(.5, "lowpass", 900, .25, t + .09); },   // sonic boom: a double thump and a rolling rumble
       boost() { if (!ac) return; const t = T();   // magic sparkle: a rising twinkle of bells over a soft whoosh
         [1047, 1319, 1568, 2093, 2637, 3136, 4186].forEach((f, i) => bell(f, t + i * .045, .06));
         const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 2; fl.frequency.setValueAtTime(1500, t); fl.frequency.exponentialRampToValueAtTime(6000, t + .5);
@@ -1206,9 +1326,17 @@ function build() {
         // Hold on the runway until the tower clears Santa; the player presses SPACE once to go. Then roll, lift off and climb,
         // "you're airborne", and hand over control.
         tko.t += dt;
-        if (!tko.go) {
-          speed = 0; ty = 1.45; tx = 0;
-          if (tko.t > .8 && !tko.said) { tko.said = true; clearTimeout(bt); bnEl.classList.add("on");
+        if (!tko.go && tko.tx < TAXI_A + TAXI_B) {
+          // Taxi: along taxiway Alpha to the runway, then a right turn onto the centreline, lined up for runway Two-Six
+          if (tko.tx === 0) showBanner("Tower to Santa, taxi to runway Two-Six via Alpha. Line up and wait.");
+          tko.tx += dt; let x, yaw;
+          if (tko.tx <= TAXI_A) { const u = tko.tx / TAXI_A, e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; x = TAXI_X0 - (TAXI_X0 - TAXI_R) * e; yaw = Math.PI / 2; speed = 0; }
+          else { const u = Math.min(1, (tko.tx - TAXI_A) / TAXI_B), th = u * Math.PI / 2; x = TAXI_R - TAXI_R * Math.sin(th); yaw = Math.PI / 2 - th; speed = TAXI_R * Math.sin(th) * (Math.PI / 2) / TAXI_B; }
+          if (tko.tx >= TAXI_A + TAXI_B) { x = 0; yaw = 0; speed = 0; }
+          tx = px = x; ty = py = 1.45; player.rotation.y = yaw;
+        } else if (!tko.go) {
+          speed = 0; ty = 1.45; tx = 0; player.rotation.y = 0; tko.hold += dt;
+          if (tko.hold > .8 && !tko.said) { tko.said = true; clearTimeout(bt); bnEl.classList.add("on");
             bnEl.innerHTML = "Tower to Santa, runway Two-Six, cleared for immediate takeoff.<br><small style='display:block;text-align:center;margin-top:6px;font-size:.72em;opacity:.9;animation:cfPulse 1s ease-in-out infinite'>Press Space or tap Boost to take off</small>"; }
         } else {
           const T = tko.t - tko.go;
@@ -1276,7 +1404,7 @@ function build() {
     // artificial horizon: the horizon turns against the sleigh's bank (and spins with the aileron roll) and drops as the nose rises
     { const bankDeg = ((robot.rotation.z + player.rotation.z) * 1.4 + trickG.rotation.z) * 180 / Math.PI, pitchDeg = Math.max(-25, Math.min(25, vy * 2.6));   // bank and climb exaggerated so they read clearly
       ahG.setAttribute("transform", "rotate(" + bankDeg.toFixed(1) + ") translate(0 " + (pitchDeg * 1.2).toFixed(1) + ")");
-      if ((ahN = (ahN + 1) % 6) === 0) { ahS.textContent = Math.round(speed * 15).toLocaleString("en-GB") + " kt"; ahA.textContent = (Math.round(py * 120 / 10) * 10).toLocaleString("en-GB") + " ft"; } }
+      }
     { const k = .55 + .45 * Math.abs(Math.sin(t * 3)); mEdgeL.color.setRGB(1, .84 * k + .1, .42 * k); }   // airfield lights pulse
     if (rwyFx.ploughs.length) {
       rwyFx.beacons.forEach((b, i) => { b.visible = Math.floor(t * 4 + i) % 2 === 0; });
@@ -1289,6 +1417,9 @@ function build() {
     runFades(dt);
     radEl.style.display = running ? "block" : "none"; if (running) drawRadar(dt);
     flirOn = null; if (running && !tko) { let best = 261; for (const o of things) { if (o.userData.kind !== "cap") continue; const lz = -o.position.z; if (lz > 6 && lz < best) { best = lz; flirOn = o; } } }
+    // presents for the HUD target circles, nearest first (taken here, before the route is bent for drawing)
+    { const tl = []; if (running) for (const o of things) { if (o.userData.kind !== "cap" || !o.visible) continue; const lz = -o.position.z; if (lz > 2 && lz < TGT) tl.push([lz, o]); }
+      tl.sort((a, b) => a[0] - b[0]); hudT.length = 0; tl.forEach(([lz, o]) => hudT.push(o, lz)); }
     flirEl.style.display = flirOn ? "block" : "none"; if (flirOn) flirEl.querySelector(".fr").textContent = "RNG " + Math.round(-flirOn.position.z) + " M";
     skyG.position.y = Math.max(0, py - 12);   // the sky, moon and stars stay above Santa however high he flies
     scene.fog.far = 250 + Math.max(0, py - 30) * .8; scene.fog.near = 70 + Math.max(0, py - 30) * .3;
@@ -1303,7 +1434,7 @@ function build() {
         else { lg.up.rotation.x = -.6 - .55 * sw; lg.el.rotation.x = .3 + 1.05 * Math.max(0, -c); } };
       gait(hL, false, 0); gait(hR, false, -.45); gait(aL, true, -.25); gait(aR, true, -.7);
       deer.rotation.x = Math.sin(ph - .4) * .07; deer.position.y = .1 + Math.cos(ph * 2) * .035; }
-    const bo = (surge > 0 || (boosting && boost > 0)) && run; AU.fly(mv, bo, run); if (bo && !boWas) AU.boost(); boWas = bo; flames.forEach((f, i) => { const k = (bo ? 1.7 : 1) * (1 + Math.sin(t * 40 + i) * .12 + Math.random() * .1); f.scale.set(1, k, 1); }); jetL.intensity = (bo ? 2.6 : 1.4) + Math.random() * .4;
+    const bo = (surge > 0 || (boosting && boost > 0)) && run; AU.fly(mv, bo, run); if (bo && !boWas) AU.boost(); boWas = bo; vapour.update(dt, bo, t); flames.forEach((f, i) => { const k = (bo ? 1.7 : 1) * (1 + Math.sin(t * 40 + i) * .12 + Math.random() * .1); f.scale.set(1, k, 1); }); jetL.intensity = (bo ? 2.6 : 1.4) + Math.random() * .4;
     if (trick > 0) { trick = Math.max(0, trick - dt); const k = 1 - trick / 1.1, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       trickG.rotation.set(0, 0, rollDir * Math.PI * 2 * e); if (trick === 0) trickG.rotation.set(0, 0, 0); }
     if (sparks) { sparks.age += dt; const pa = sparks.p.geometry.attributes.position.array; sparks.vel.forEach((v, i) => { pa[i * 3] += v[0] * dt; pa[i * 3 + 1] += v[1] * dt; pa[i * 3 + 2] += v[2] * dt + mv * dt; v[1] -= 6 * dt; }); sparks.p.geometry.attributes.position.needsUpdate = true; sparks.p.material.opacity = Math.max(0, 1 - sparks.age); if (sparks.age >= 1) { scene.remove(sparks.p); sparks = null; } }
@@ -1359,6 +1490,7 @@ function build() {
     sky.position.x = cam.position.x;
     bend();
     renderer.render(scene, cam);
+    drawHud(dt);
     if (flirOn && flirEl.getClientRects().length) flirRender();
     unbend();
   }
@@ -1367,12 +1499,13 @@ function build() {
   // Line up on the runway at Christmas Village Airfield, stationary, before the route to Chichester.
   function onRunway(quiet) {
     things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0;   // nothing from the route yet: St Richard's comes into view as he nears Chichester
-    ppi = 0; cruise = 0; dist = -PRE; lapD = -PRE; speed = 0; tx = px = 0; ty = py = 1.45; player.position.set(0, py, 0); nextAt = 1e9; tko = { t: 0, said: false }; segs.forEach(sg => setMode(sg));
+    ppi = 0; cruise = 0; dist = -PRE; lapD = -PRE; speed = 0; tx = px = 0; ty = py = 1.45; nextAt = 1e9; tko = { t: 0, said: false, tx: 0, hold: 0 }; segs.forEach(sg => setMode(sg));
+    tx = px = TAXI_X0; player.position.set(px, py, 0); player.rotation.y = Math.PI / 2;   // waiting on taxiway Alpha, facing the runway
     add(airfield(), 0, 0, -(RWY_L / 2 - 24)); locNow = ""; if (!quiet) showBanner("Christmas Village Airfield");
   }
   // The real flight. Straight after the tutorial Santa is already airborne over the village and flies on to Chichester;
   // otherwise (tutorial skipped in admin testing, or a player who has done it before) he takes off from the runway first.
-  function startReal(afterTut) { AU.init(); tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => world.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
+  function startReal(afterTut) { AU.init(); player.rotation.y = 0; tut = null; tutEl.hidden = true; keyEls.forEach(el => el.classList.remove("hl")); bonus = 0; things.forEach(o => world.remove(o)); things.length = 0; reset(); running = true; ov.hidden = true;
     if (afterTut === true) { things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0; ppi = 0; cruise = 0; dist = lapD = -PRE + 140; speed = 30; tx = px = 0; ty = py = 7; player.position.set(0, py, 0); nextAt = 80;
       segs.forEach(sg => setMode(sg)); locNow = ""; showBanner("The real flight starts now \u00b7 head for Chichester"); }
     else onRunway();
@@ -1401,7 +1534,7 @@ function open(opts) {
   OPTS = opts || {};
   window.__pdOpen = true; loading = true;
   if (!document.getElementById("cfCss")) { const st = document.createElement("style"); st.id = "cfCss"; st.textContent = CSS; document.head.appendChild(st); }
-  root = document.createElement("div"); root.id = "cfRoot"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Santa Flight");
+  root = document.createElement("div"); root.id = "cfRoot"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Sleigh Ride");
   root.innerHTML = HTML; document.body.appendChild(root);
   root.querySelector(".cfx").addEventListener("click", closeGame);
   window.addEventListener("keydown", onKeyEsc, true);

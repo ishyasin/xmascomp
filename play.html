@@ -32,7 +32,7 @@
   const panel = $("panel");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GAME = {
-    flight: { file: "games/reindeer-flight.js?v=2026-12-06-santa", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
+    flight: { file: "games/reindeer-flight.js?v=2026-12-06-vapour", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
@@ -147,7 +147,7 @@
     );
   }
 
-  // Reindeer Flight: the tutorial is compulsory the first time; a player who has finished it may skip it if they reopen the game.
+  // Sleigh Ride: the tutorial is compulsory the first time; a player who has finished it may skip it if they reopen the game.
   const gameOpts = key => (key === "flight" ? { canSkip: !!R.flightTut, onTutorialDone: () => { R.flightTut = true; save(); } } : undefined);
   async function game(key) {
     const g = GAME[key];
@@ -484,7 +484,7 @@
       el("div", { class: "scores" }, boxes),
       R.quizTyped ? el("p", { class: "note" }, "Your picture answers are marked after the competition closes; any points are added to your total then.") : "",
       shown ? el("div", { class: "board" }, table) : "",
-      el("p", { class: "note" }, "Santa Flight and Dispensary Dash are still there for fun: play them as many times as you like."),
+      el("p", { class: "note" }, "Sleigh Ride and Dispensary Dash are still there for fun: play them as many times as you like."),
       el("div", { class: "actions" }, el("a", { class: "btn", href: "index.html" }, "Back to the games"), shown ? el("a", { class: "btn ghost", href: "index.html#leaderboard" }, "See the leaderboard") : ""));
     if (shown) XQ.loadBoard(table, null, [], R.name);
   }

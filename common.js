@@ -6,7 +6,7 @@
   const db = configured && window.supabase ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: false } }) : null;
 
   const ROUNDS = {
-    flight: { name: "Santa Flight", col: "flight_score", fun: true },     // just for fun: played freely from the homepage, never scored
+    flight: { name: "Sleigh Ride", col: "flight_score", fun: true },     // just for fun: played freely from the homepage, never scored
     grotto: { name: "Dispensary Dash", col: "grotto_score", fun: true },   // just for fun too: only the quiz counts for the prizes
     quiz:   { name: "The Christmas Quiz", short: "Quiz", col: "quiz_score" }
   };

@@ -91,7 +91,7 @@
           </div>
           <div class="box">
             <h2>The menu</h2>
-            <p>After the access code, players pick from these tiles. Only <strong>The Christmas Quiz</strong> is scored and counts for the prizes (name and @nhs.net email, one go). Santa Flight and Dispensary Dash are just for fun: no entry needed, play as often as they like. Tick the ones to show; the arrows set the order.</p>
+            <p>After the access code, players pick from these tiles. Only <strong>The Christmas Quiz</strong> is scored and counts for the prizes (name and @nhs.net email, one go). Sleigh Ride and Dispensary Dash are just for fun: no entry needed, play as often as they like. Tick the ones to show; the arrows set the order.</p>
             <ul class="comp-list" id="comps"></ul>
             <div class="field"><label for="fMins">Quiz time limit (minutes)</label><input id="fMins" type="number" min="1" max="15" step="1" required style="max-width:140px"><span class="hint" id="totalHint"></span></div>
           </div>
@@ -213,7 +213,7 @@
     <section id="pTest" role="tabpanel" aria-labelledby="tTest" hidden>
       <p class="qnote">Play any round as a player would, with your round length. Test plays aren't saved: no access code, no entry, no email, and nothing goes on the leaderboard. Works whether the competition is open or closed.</p>
       <div class="cards">
-        <article class="card"><div class="body"><span class="tag">Round</span><h3>Santa Flight</h3><p>Just for fun: not scored. Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
+        <article class="card"><div class="body"><span class="tag">Round</span><h3>Sleigh Ride</h3><p>Just for fun: not scored. Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
         <article class="card"><div class="body"><span class="tag">Just for fun</span><h3>Dispensary Dash</h3><p>Not scored. Players can play it as often as they like.</p><button class="btn" type="button" data-test="grotto">Play test</button></div></article>
         <article class="card"><div class="body"><span class="tag">Round</span><h3>The Christmas Quiz</h3><p>Every question that's in the quiz, in order, with the options shuffled as players see them.</p><button class="btn" type="button" data-test="quiz">Play test</button></div></article>
       </div>
@@ -272,7 +272,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const C = window.XMAS_CONFIG || {};
-  const NAMES = { flight: "Santa Flight", grotto: "Dispensary Dash", quiz: "The Christmas Quiz" };
+  const NAMES = { flight: "Sleigh Ride", grotto: "Dispensary Dash", quiz: "The Christmas Quiz" };
   const db = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: "xmasAdminAuth", autoRefreshToken: true } });
   let settings = null, comps = [], entries = [], editing = null;
 
@@ -528,7 +528,7 @@
   });
   $("csv").addEventListener("click", () => {
     const safe = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Santa Flight (not scored)", "Dispensary Dash (not scored)", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Flags", "Copied quiz questions"];
+    const head = ["Rank", "Name", "Email", "Entered", "Finished", "Sleigh Ride (not scored)", "Dispensary Dash (not scored)", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Flags", "Copied quiz questions"];
     const lines = [head.map(safe).join(",")].concat(entries.map((e, i) => [i + 1, e.player_name, e.email || "", e.started_at, e.finished_at || "", e.flight_score, e.grotto_score, e.quiz_score, e.quiz_correct, e.quiz_answered, e.total, e.hidden ? "Yes" : "No", e.flags || 0, e.copied || 0].map(safe).join(",")));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
     a.download = "competition-entries-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
@@ -698,7 +698,7 @@
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-santa", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-vapour", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
