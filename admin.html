@@ -133,6 +133,19 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
 .xprev .xo { display: flex; flex-wrap: wrap; gap: 6px; } .xprev .xo span { padding: 3px 9px; border-radius: 999px; background: #eef1f6; color: #4a5672; }
 .xprev .xo span.ok { background: #e6f4ea; color: #1e6b3a; font-weight: 700; }
 .xprev tr.bad td { background: #fff5f5; } .xprev tr.bad .xq { color: #b3261e; }
+/* final scores */
+.finalbox { margin-top: 20px; }
+.finalbox .modtop h2 { margin: 0; }
+.finalbox .state { padding: 4px 10px; border-radius: 999px; background: #eef1f6; color: #4a5672; font-size: 12px; font-weight: 700; }
+.finalbox .state.open { background: #e6f4ea; color: #1e6b3a; } .finalbox .state.soon { background: #fff1dc; color: #8a5a00; }
+.finalbox .board { margin-top: 6px; border: 1px solid #e2e7f0; border-radius: 10px; overflow: hidden; }
+.finalbox tr.top td { background: #fffaf0; font-weight: 700; } .finalbox tr.top td.pos { color: #8a5a00; }
+.adm .finalbox .okmsg:empty, .adm .finalbox .msg:empty { display: none; }
+.finalbox tr.dq td { color: #8a93a8; } .finalbox tr.dq td.tot { text-decoration: line-through; }
+.dqtag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #fde8e8; color: #b3261e; font-size: 11px; font-weight: 700; }
+.finalbox .acts button { min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #cfd7e6; background: #fff; color: #172033; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; }
+.finalbox .acts button.del { border-color: #f1c4c4; color: #b3261e; background: #fff5f5; }
+.blindnote { margin: 0; padding: 10px 18px; background: #fff8e6; border-bottom: 1px solid #f3e2b3; color: #6b4b00; font-size: 13px; }
 /* games */
 .adm .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .adm .card { background: #fff; border: 1px solid #e2e7f0; border-radius: 12px; }
@@ -205,7 +218,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
         <section class="box mod live" aria-label="Live controls">
           <h2>Live controls</h2>
           <div class="lrow"><div class="lt"><strong>Competition</strong><span id="qWhen"></span></div><span class="state" id="qState">…</span><button class="btn small" type="button" id="toggleBtn" disabled>…</button></div>
-          <div class="lrow"><div class="lt"><strong>Results</strong><span>Leaderboard and placings stay hidden from players until you reveal them.</span></div><span class="state" id="rState">…</span><button class="btn small" type="button" id="resultsBtn" disabled>…</button></div>
+          <div class="lrow"><div class="lt"><strong>Results</strong><span id="rWhen">Finalise the scores in Marking, then publish the leaderboard and winners.</span></div><span class="state" id="rState">…</span><button class="btn small" type="button" id="resultsBtn" disabled>…</button></div>
           <div class="lrow"><div class="lt"><strong>Email check</strong><span>Players confirm their NHSmail with a 6-digit code before the quiz starts.</span></div><span class="state" id="vState">…</span><button class="btn small" type="button" id="verifyBtn" disabled>…</button></div>
           <div class="lrow"><div class="lt"><strong>Access code</strong><span id="ovAttempts"></span></div><code class="state code" id="ovCode">…</code><button class="btn small ghost" type="button" id="ovGoCode">Change</button></div>
           <p class="okmsg" id="ovOk" role="status"></p><p class="msg" id="ovMsg" role="alert"></p>
@@ -294,6 +307,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
             <button type="button" class="chip" data-ef="flag" aria-pressed="false">Flagged</button>
           </div>
         </div>
+        <p class="blindnote" id="enBlind" hidden>Quiz scores and the ranking are hidden until you finalise the scores in the Marking tab, so your marking stays blind.</p>
         <div class="board">
           <table id="entries">
             <caption class="sr-only">All entries</caption>
@@ -420,6 +434,13 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       </div>
       <div id="mList"><p class="empty">Loading…</p></div>
       <p class="msg" id="mMsg" role="alert"></p></div>
+      <div class="box mod finalbox" id="finBox">
+        <div class="modtop"><h2>Final scores</h2><span class="state" id="finState">…</span></div>
+        <p class="modsub" id="finNote"></p>
+        <div class="inline"><button class="btn" type="button" id="finBtn" disabled>Finalise scores</button><button class="btn go" type="button" id="pubBtn" hidden>Publish results</button><button class="btn ghost" type="button" id="reopenBtn" hidden>Reopen marking</button></div>
+        <p class="okmsg" id="finOk" role="status"></p><p class="msg" id="finMsg" role="alert"></p>
+        <div class="board" id="finTableBox" hidden><table id="finTable"><caption class="sr-only">Final results</caption><thead><tr><th scope="col">Place</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Flags</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Quiz score</th><th scope="col"><span class="sr-only">Disqualify</span></th></tr></thead><tbody></tbody></table></div>
+      </div>
     </section>
     <section id="pLog" role="tabpanel" aria-labelledby="tLog" hidden>
       <div class="phead"><div><h1>Activity</h1><p>Every change made in this admin panel.</p></div></div>
@@ -444,7 +465,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       <h2 id="edTitle">Edit name or visibility</h2>
       <div class="field"><label for="eName">Name</label><input id="eName" type="text" maxlength="40" required></div>
       <p style="margin:0;font-size:14px;color:#c9d3e6">Scores can't be changed. They are set only by the server during play.</p>
-      <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input id="eHidden" type="checkbox" style="width:20px;height:20px;accent-color:#12a0ad"> Hide from the leaderboard</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input id="eHidden" type="checkbox" style="width:20px;height:20px;accent-color:#12a0ad"> Disqualified (off the leaderboard)</label>
       <p class="msg" id="eMsg" role="alert"></p>
       <div class="inline"><button class="btn" type="submit" value="save" id="eSave">Save</button><button class="btn ghost" type="button" id="eCancel">Cancel</button></div>
     </form>
@@ -610,13 +631,23 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     try { await rpc("admin_set_verify", { p_on: on }); settings.verify_email = on; verifyUI(settings); }
     catch (e) { $("ovMsg").textContent = e.message; $("verifyBtn").disabled = false; }
   });
-  function resultsUI(s) { $("rState").textContent = s.results_public ? "Revealed" : "Hidden"; $("rState").className = "state " + (s.results_public ? "open" : "closed"); $("resultsBtn").textContent = s.results_public ? "Hide results" : "Reveal results"; $("resultsBtn").disabled = false; }
+  const isClosed = () => settings && Date.now() >= new Date(settings.event_ends_at).getTime();
+  function resultsUI(s) {
+    const st = $("rState"), b = $("resultsBtn"); b.disabled = false;
+    if (!s.scores_final) { st.textContent = "Not final"; st.className = "state closed"; b.textContent = "Go to marking"; b.className = "btn small ghost"; $("rWhen").textContent = "Finalise the scores in Marking, then publish the leaderboard and winners."; }
+    else if (!s.results_public) { st.textContent = "Final · not published"; st.className = "state soon"; b.textContent = "Publish results"; b.className = "btn small go"; $("rWhen").textContent = "Scores are final. Only you can see them until you publish."; }
+    else { st.textContent = "Published"; st.className = "state open"; b.textContent = "Unpublish"; b.className = "btn small ghost"; $("rWhen").textContent = "The leaderboard and placings are live on the homepage."; }
+    if (typeof finUI === "function") finUI();
+  }
+  async function setPublished(show, msgEl) {
+    if (!confirm(show ? "Publish the results? The leaderboard and winners appear on the homepage and players see their placing." : "Unpublish the results? The leaderboard disappears from the homepage.")) return false;
+    try { await rpc("admin_set_results", { p_show: show }); settings.results_public = show; resultsUI(settings); return true; }
+    catch (e) { $(msgEl).textContent = e.message; return false; }
+  }
   $("resultsBtn").addEventListener("click", async () => {
-    const show = !settings.results_public;
-    if (!confirm(show ? "Reveal the results? The leaderboard appears on the homepage and players see their placing." : "Hide the results again? The leaderboard disappears from the homepage.")) return;
-    $("resultsBtn").disabled = true;
-    try { await rpc("admin_set_results", { p_show: show }); settings.results_public = show; resultsUI(settings); }
-    catch (e) { $("ovMsg").textContent = e.message; $("resultsBtn").disabled = false; }
+    $("ovMsg").textContent = "";
+    if (!settings.scores_final) { selectTab("tMark"); return; }
+    $("resultsBtn").disabled = true; await setPublished(!settings.results_public, "ovMsg"); $("resultsBtn").disabled = false;
   });
   $("toggleBtn").addEventListener("click", () => {
     const now = new Date();
@@ -662,7 +693,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     rows.forEach(e => {
       const tr = document.createElement("tr"); if (e.hidden) tr.className = "is-hidden";
       const name = td(e.player_name);
-      if (e.hidden) { const s = document.createElement("span"); s.className = "sub"; s.textContent = "Hidden from leaderboard"; name.appendChild(s); }
+      if (e.hidden) { const s = document.createElement("span"); s.className = "sub"; s.textContent = "Disqualified: off the leaderboard"; name.appendChild(s); }
       const nc = Number(e.copied) || 0; if (nc) { const s = document.createElement("span"); s.className = "copybadge"; s.textContent = "Copied " + nc + (nc === 1 ? " question" : " questions"); s.title = "Copied or dragged out the text of a quiz question (most likely to paste into Google or ChatGPT)"; name.appendChild(s); }
       const mail = td(e.email || "Deleted"); if (!e.email) mail.style.color = "#a9b6cc";
       const when = td(fmt(e.started_at)); const st = document.createElement("span"); st.className = "sub"; st.textContent = e.finished_at ? "Finished" : "Not finished"; when.appendChild(st);
@@ -670,19 +701,20 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       const b = (label, cls, fn, aria) => { const x = document.createElement("button"); x.type = "button"; x.textContent = label; if (cls) x.className = cls; x.setAttribute("aria-label", aria); x.addEventListener("click", fn); return x; };
       acts.append(
         b("Edit", "", () => openEdit(e), "Edit " + e.player_name),
-        b(e.hidden ? "Show" : "Hide", "", () => update(e, { p_hidden: !e.hidden }), (e.hidden ? "Show " : "Hide ") + e.player_name),
+        b(e.hidden ? "Reinstate" : "Disqualify", "", () => update(e, { p_hidden: !e.hidden }), (e.hidden ? "Reinstate " : "Disqualify ") + e.player_name),
         b("Delete", "del", () => del(e), "Delete " + e.player_name));
       const fl = document.createElement("td"), nf = Number(e.flags) || 0;
       if (nf) { const fb = document.createElement("button"); fb.type = "button"; fb.className = "flag-btn"; fb.textContent = nf + (nf === 1 ? " flag" : " flags"); fb.setAttribute("aria-label", "Show " + nf + " flags for " + e.player_name); fb.addEventListener("click", () => showFlags(e)); fl.appendChild(fb); }
       else { fl.textContent = "None"; fl.style.color = "#a9b6cc"; }
-      tr.append(td(String(entries.indexOf(e) + 1), "pos"), name, mail, when,
-        td(e.flight_score.toLocaleString("en-GB"), "num"), td(e.grotto_score.toLocaleString("en-GB"), "num"), td(e.quiz_score.toLocaleString("en-GB"), "num"), td(e.total.toLocaleString("en-GB"), "num tot"), fl, acts);
+      tr.append(td(e.total == null ? "–" : String(entries.indexOf(e) + 1), "pos"), name, mail, when,
+        td(e.flight_score.toLocaleString("en-GB"), "num"), td(e.grotto_score.toLocaleString("en-GB"), "num"), td(e.quiz_score == null ? "–" : e.quiz_score.toLocaleString("en-GB"), "num"), td(e.total == null ? "–" : e.total.toLocaleString("en-GB"), "num tot"), fl, acts);
       tb.appendChild(tr);
     });
   }
   async function loadEntries() {
     $("enMsg").textContent = "";
     try { entries = await rpc("admin_list_entries") || []; stats(); renderEntries(); } catch (e) { $("enMsg").textContent = e.message; }
+    $("enBlind").hidden = !(settings && !settings.scores_final && entries.length);
   }
   $("search").addEventListener("input", renderEntries);
   $("refresh").addEventListener("click", loadEntries);
@@ -733,7 +765,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   $("csv").addEventListener("click", () => {
     const safe = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const head = ["Rank", "Name", "Email", "Entered", "Finished", "Sleigh Ride (not scored)", "Dispensary Dash (not scored)", "Quiz", "Quiz correct", "Quiz answered", "Total", "Hidden", "Flags", "Copied quiz questions"];
-    const lines = [head.map(safe).join(",")].concat(entries.map((e, i) => [i + 1, e.player_name, e.email || "", e.started_at, e.finished_at || "", e.flight_score, e.grotto_score, e.quiz_score, e.quiz_correct, e.quiz_answered, e.total, e.hidden ? "Yes" : "No", e.flags || 0, e.copied || 0].map(safe).join(",")));
+    const lines = [head.map(safe).join(",")].concat(entries.map((e, i) => [e.total == null ? "" : i + 1, e.player_name, e.email || "", e.started_at, e.finished_at || "", e.flight_score, e.grotto_score, e.quiz_score, e.quiz_correct, e.quiz_answered, e.total, e.hidden ? "Yes" : "No", e.flags || 0, e.copied || 0].map(safe).join(",")));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
     a.download = "competition-entries-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   });
@@ -1007,10 +1039,13 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
 
   // ---------- Picture answers: marking ----------
   let typedRows = [];
+  const touched = new Set(), keyOf = r => r.run_id + ":" + r.question_id;   // answers marked since the last refresh stay on screen, so a slip can be corrected
   async function loadMarking() {
-    $("mMsg").textContent = "";
+    $("mMsg").textContent = ""; touched.clear();
     try { typedRows = await rpc("admin_list_typed") || []; } catch (e) { $("mMsg").textContent = e.message; return; }
     renderMarking();
+    if (settings && settings.scores_final) await loadEntries();
+    finUI();
   }
   const norm = t => String(t || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
   function renderMarking() {
@@ -1019,8 +1054,10 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     $("mPending").textContent = cnt("pending"); $("mAccepted").textContent = cnt("accepted"); $("mRejected").textContent = cnt("rejected");
     $("markBadge").hidden = !cnt("pending"); $("markBadge").textContent = cnt("pending");
     if (typedRows.length && !canMark) { const p = document.createElement("p"); p.className = "warnbox"; p.textContent = "The competition hasn't closed yet. You can see the answers coming in, but marking opens once it closes."; box.appendChild(p); }
-    const rows = $("mOnlyPending").checked ? typedRows.filter(r => r.verdict === "pending") : typedRows;
-    if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = typedRows.length ? "Nothing waiting to be marked." : "No typed answers yet."; box.appendChild(p); return; }
+    const fin = !!(settings && settings.scores_final);
+    if (fin && typedRows.length) { const p = document.createElement("p"); p.className = "warnbox"; p.textContent = "The scores are final, so marking is locked. To change a verdict, press Reopen marking below."; box.appendChild(p); }
+    const rows = $("mOnlyPending").checked ? typedRows.filter(r => r.verdict === "pending" || touched.has(keyOf(r))) : typedRows;
+    if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = typedRows.length ? "Nothing waiting to be marked. To see or change answers you've already marked, untick “Only show answers waiting to be marked”." : "No typed answers yet."; box.appendChild(p); return; }
     const byQ = new Map(); rows.forEach(r => { if (!byQ.has(r.question_id)) byQ.set(r.question_id, []); byQ.get(r.question_id).push(r); });
     byQ.forEach(list => {
       const sec = document.createElement("div"); sec.className = "box mark";
@@ -1032,9 +1069,9 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
         const typed = td(r.typed); if (same) { const m = document.createElement("span"); m.className = "match"; m.textContent = "matches"; typed.append(" ", m); }
         const verdict = td(r.verdict === "pending" ? "Waiting" : r.verdict === "accepted" ? "Accepted ✓" : "Rejected ✗", "verdict " + r.verdict);
         const acts = document.createElement("td"); acts.className = "acts";
-        const b = (label, cls, accept) => { const x = document.createElement("button"); x.type = "button"; x.className = cls; x.textContent = label; x.disabled = !r.can_mark || r.verdict === (accept ? "accepted" : "rejected");
+        const b = (label, cls, accept) => { const x = document.createElement("button"); x.type = "button"; x.className = cls; x.textContent = label; x.disabled = !r.can_mark || fin || r.verdict === (accept ? "accepted" : "rejected");
           x.setAttribute("aria-label", label + ": " + r.player_name + ", " + r.typed); x.addEventListener("click", () => mark(r, accept, x)); return x; };
-        acts.append(b("Accept", "ok", true), b("Reject", "del", false));
+        acts.append(b(r.verdict === "rejected" ? "Change to accepted" : "Accept", "ok", true), b(r.verdict === "accepted" ? "Change to rejected" : "Reject", "del", false));
         tr.append(td(r.player_name), typed, td(String(r.potential), "num"), verdict, acts); tbl.tBodies[0].appendChild(tr);
       });
       const wrap = document.createElement("div"); wrap.className = "board"; wrap.appendChild(tbl); sec.appendChild(wrap); box.appendChild(sec);
@@ -1042,9 +1079,73 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   }
   async function mark(r, accept, btn) {
     btn.disabled = true; $("mMsg").textContent = "";
-    try { await rpc("admin_mark_typed", { p_run: r.run_id, p_question: r.question_id, p_accept: accept }); r.verdict = accept ? "accepted" : "rejected"; renderMarking(); }
+    try { await rpc("admin_mark_typed", { p_run: r.run_id, p_question: r.question_id, p_accept: accept }); r.verdict = accept ? "accepted" : "rejected"; touched.add(keyOf(r)); renderMarking(); finUI(); }
     catch (e) { $("mMsg").textContent = e.message; btn.disabled = false; }
   }
+  // ---------- Final scores: finalise (locks marking, shows the admin the results), then publish ----------
+  function finUI() {
+    if (!settings) return;
+    const fin = !!settings.scores_final, pub = !!settings.results_public, waiting = typedRows.filter(r => r.verdict === "pending").length, st = $("finState");
+    $("finBtn").hidden = fin; $("pubBtn").hidden = !fin; $("reopenBtn").hidden = !fin; $("finTableBox").hidden = !fin;
+    if (!fin) {
+      st.textContent = "Not final"; st.className = "state closed";
+      $("finBtn").disabled = !isClosed() || waiting > 0;
+      $("finNote").textContent = !isClosed() ? "Once the competition closes and every typed answer is marked, finalise the scores here. Until then quiz scores and placings stay hidden, even from you."
+        : waiting ? waiting + (waiting === 1 ? " typed answer is" : " typed answers are") + " still waiting to be marked. Mark them all, then finalise."
+        : "Everything's marked. Finalising locks the marking and shows you the results. Players see nothing until you publish.";
+      return;
+    }
+    st.textContent = pub ? "Published" : "Final · not published"; st.className = "state " + (pub ? "open" : "soon");
+    $("pubBtn").textContent = pub ? "Unpublish" : "Publish results"; $("pubBtn").className = pub ? "btn ghost" : "btn go";
+    $("finNote").textContent = pub ? "The leaderboard and placings are live on the homepage." : "Only you can see these results. Check them, then publish to show the leaderboard and winners on the homepage.";
+    const tb = $("finTable").tBodies[0]; tb.textContent = "";
+    const byScore = (a, b) => b.total - a.total || new Date(a.started_at) - new Date(b.started_at);
+    const done = entries.filter(e => e.finished_at && e.total != null), placed = done.filter(e => !e.hidden).sort(byScore), out = done.filter(e => e.hidden).sort(byScore);
+    if (!done.length) { const tr = document.createElement("tr"), c = td("No finished entries.", "empty"); c.colSpan = 7; tr.appendChild(c); tb.appendChild(tr); return; }
+    const row = (e, place, cls) => {
+      const tr = document.createElement("tr"); if (cls) tr.className = cls;
+      const fl = document.createElement("td"), nf = Number(e.flags) || 0;
+      if (nf) { const x = document.createElement("button"); x.type = "button"; x.className = "flag-btn"; x.textContent = nf + (nf === 1 ? " flag" : " flags"); x.setAttribute("aria-label", "Show " + nf + " flags for " + e.player_name); x.addEventListener("click", () => showFlags(e)); fl.appendChild(x); }
+      else { fl.textContent = "None"; fl.style.color = "#8a93a8"; }
+      const act = document.createElement("td"); act.className = "acts"; const x = document.createElement("button"); x.type = "button";
+      x.className = e.hidden ? "" : "del"; x.textContent = e.hidden ? "Reinstate" : "Disqualify"; x.setAttribute("aria-label", x.textContent + " " + e.player_name);
+      x.addEventListener("click", () => disqualify(e, !e.hidden, x)); act.appendChild(x);
+      const name = td(e.player_name); if (e.hidden) { const t = document.createElement("span"); t.className = "dqtag"; t.textContent = "Disqualified"; name.append(" ", t); }
+      tr.append(td(place, "pos"), name, td(e.email || "Deleted"), fl, td((e.quiz_correct ?? 0) + " of " + (e.quiz_answered ?? 0), "num"), td(e.total.toLocaleString("en-GB"), "num tot"), act); tb.appendChild(tr);
+    };
+    placed.forEach((e, i) => row(e, ["1st", "2nd", "3rd"][i] || String(i + 1), i < 3 ? "top" : ""));
+    out.forEach(e => row(e, "–", "dq"));
+  }
+  // Disqualify = take off the leaderboard (the entry is kept). Everyone below moves up; if the results are published, the homepage updates at once.
+  async function disqualify(e, out, btn) {
+    $("finMsg").textContent = ""; $("finOk").textContent = "";
+    if (!confirm(out ? "Disqualify " + e.player_name + "? They come off the leaderboard and everyone below moves up a place." + (settings.results_public ? " The published leaderboard updates straight away." : "")
+                     : "Reinstate " + e.player_name + "? They go back on the leaderboard in their place.")) return;
+    btn.disabled = true;
+    const r = await update(e, { p_hidden: out });
+    if (r === true) { finUI(); $("finOk").textContent = e.player_name + (out ? " disqualified." : " reinstated.") + (settings.results_public ? " The homepage leaderboard has updated." : ""); }
+    else { $("finMsg").textContent = r.message; btn.disabled = false; }
+  }
+  $("finBtn").addEventListener("click", async () => {
+    $("finMsg").textContent = ""; $("finOk").textContent = "";
+    if (!confirm("Finalise the scores? Marking is locked and you'll see the results. Players won't see anything until you publish.")) return;
+    $("finBtn").disabled = true;
+    try { await rpc("admin_finalise_scores", { p_final: true }); settings.scores_final = true; await loadEntries(); renderMarking(); resultsUI(settings); $("finOk").textContent = "Scores finalised. Check the results, then publish."; }
+    catch (e) { $("finMsg").textContent = e.message; finUI(); }
+  });
+  $("reopenBtn").addEventListener("click", async () => {
+    $("finMsg").textContent = ""; $("finOk").textContent = "";
+    if (!confirm("Reopen marking? You can change verdicts again. " + (settings.results_public ? "The published results come down until you finalise and publish again." : "You'll need to finalise again before publishing."))) return;
+    $("reopenBtn").disabled = true;
+    try { await rpc("admin_finalise_scores", { p_final: false }); settings.scores_final = false; settings.results_public = false; $("mOnlyPending").checked = false; await loadEntries(); renderMarking(); resultsUI(settings); $("finOk").textContent = "Marking reopened."; }
+    catch (e) { $("finMsg").textContent = e.message; }
+    $("reopenBtn").disabled = false;
+  });
+  $("pubBtn").addEventListener("click", async () => {
+    $("finMsg").textContent = ""; $("finOk").textContent = ""; $("pubBtn").disabled = true;
+    if (await setPublished(!settings.results_public, "finMsg")) $("finOk").textContent = settings.results_public ? "Results published." : "Results unpublished.";
+    $("pubBtn").disabled = false;
+  });
   $("mOnlyPending").addEventListener("change", renderMarking);
   $("mRefresh").addEventListener("click", loadMarking);
 

@@ -531,8 +531,8 @@
   function testRpc() {
     const qs = TEST.questions.slice().sort(() => Math.random() - .5), served = {}, log = TEST.log = []; let ends = 0, at = 0;   // shuffled, as each player gets them
     const tilesShown = (secs, lim) => Math.min(20, 1 + Math.floor(19 * Math.max(0, secs) / lim));
-    const imgPts = (pts, shown) => Math.max(Math.ceil(pts * .1), Math.round(pts * (20 - shown) / 19));
-    const spdPts = (pts, secs, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, secs - 2) / Math.max(1, lim - 2)))));
+    const imgPts = (pts, shown) => Math.max(Math.ceil(pts * .1), Math.round(pts * (1 - .9 * Math.min(1, Math.max(0, shown - 10) / 10))));
+    const spdPts = (pts, secs, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, secs - lim / 2) / Math.max(1, lim / 2)))));
     const norm = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const age = q => (Date.now() - served[q.id].at) / 1000;
     const record = (q, row) => { served[q.id].done = true; log.push(Object.assign({ q }, row)); };
