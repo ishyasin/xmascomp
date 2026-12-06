@@ -117,6 +117,22 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
 .adm .qchk.qtut { margin: 0; padding: 10px 12px; border-radius: 8px; background: #f4f6fa; min-height: 0; }
 .adm .qprev { background: #eef1f6; border-radius: 8px; }
 .adm .qnote { margin: 0 0 14px; }
+/* excel drop zone */
+.drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 18px; border: 2px dashed #b9c4d8; border-radius: 12px; background: #f8fafc; color: #4a5672; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+.drop svg { color: #12a0ad; } .drop strong { color: #172033; font-size: 15px; } .drop span { font-size: 13px; }
+.drop:hover, .drop:focus-visible, .drop.over { border-color: #12a0ad; background: #effafb; outline: none; }
+.drop.over { border-style: solid; box-shadow: 0 0 0 4px rgba(18,160,173,.15); }
+.adm #qBulk .okmsg:empty { display: none; }
+.xprev { border: 1px solid #e2e7f0; border-radius: 10px; overflow: hidden; max-height: 420px; overflow-y: auto; }
+.xhead { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #e2e7f0; font-size: 14px; }
+.xhead .xgood { color: #1e6b3a; font-size: 13px; font-weight: 600; } .xhead .xbad { color: #b3261e; font-size: 13px; font-weight: 600; }
+.xprev table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.xprev th { text-align: left; padding: 8px 12px; color: #5b6680; font-size: 12px; border-bottom: 1px solid #edf0f5; }
+.xprev td { padding: 10px 12px; border-bottom: 1px solid #edf0f5; vertical-align: top; } .xprev td:first-child { color: #8a93a8; width: 28px; }
+.xprev .xq { font-weight: 600; color: #172033; margin-bottom: 6px; }
+.xprev .xo { display: flex; flex-wrap: wrap; gap: 6px; } .xprev .xo span { padding: 3px 9px; border-radius: 999px; background: #eef1f6; color: #4a5672; }
+.xprev .xo span.ok { background: #e6f4ea; color: #1e6b3a; font-weight: 700; }
+.xprev tr.bad td { background: #fff5f5; } .xprev tr.bad .xq { color: #b3261e; }
 /* games */
 .adm .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .adm .card { background: #fff; border: 1px solid #e2e7f0; border-radius: 12px; }
@@ -334,10 +350,13 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
           <div id="qImportBox" hidden>
         <form class="box mod" id="qBulk" novalidate>
           <h2>Import many questions</h2>
-          <p>Paste from Excel or a CSV, one question per line: <strong>Question, Option 1, Option 2, Option 3, Option 4, Correct (1 to 4)</strong>, and optionally Points and Seconds to answer (5 to 180, 20 if blank). A heading row is skipped. Picture questions are added one at a time with the form.</p>
-          <div class="field"><label for="qPaste" class="sr-only">Questions to add</label><textarea id="qPaste" rows="7" placeholder="Which vitamin is made in the skin in sunlight?, Vitamin A, Vitamin C, Vitamin D, Vitamin K, 3"></textarea></div>
+          <p>MCQs only, one per row: <strong>Question, Option 1, Option 2, Option 3, Option 4, Correct (1 to 4)</strong>, then optionally Points and Seconds to answer (5 to 180, 20 if blank). A heading row is skipped. Picture questions, riddles and guess the word are added one at a time with the form.</p>
+          <div class="drop" id="qDrop" tabindex="0" role="button" aria-describedby="qDropHint"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><strong>Drag and drop your Excel sheet here</strong><span id="qDropHint">or click to choose a file (.xlsx or .csv). The first sheet is read.</span><input type="file" id="qFile" accept=".xlsx,.xlsm,.csv" hidden></div>
+          <p class="okmsg" id="qbOk" role="status"></p>
+          <div class="xprev" id="qbPrev" hidden></div>
+          <div class="field"><label for="qPaste" id="qPasteLbl">Or paste them here</label><textarea id="qPaste" rows="7" placeholder="Which vitamin is made in the skin in sunlight?, Vitamin A, Vitamin C, Vitamin D, Vitamin K, 3"></textarea></div>
           <p class="msg" id="qbMsg" role="alert"></p>
-          <div class="inline"><button class="btn" type="submit" id="qbGo">Add these questions</button><button class="btn ghost" type="button" id="qTpl">Download template</button></div>
+          <div class="inline"><button class="btn" type="submit" id="qbGo">Add these questions</button><button class="btn ghost" type="button" id="qTpl">Download Excel template</button></div>
         </form>
           </div>
         </div>
@@ -864,23 +883,75 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     row.push(f.trim()); if (row.some(x => x)) rows.push(row);
     return rows;
   }
+  const rowBad = r => r.length < 6 || r.slice(0, 5).some(x => !x) || !/^[1-4]$/.test(r[5]) || (r[6] && !/^\d+$/.test(r[6])) || (r[7] && !(/^\d+$/.test(r[7]) && +r[7] >= 5 && +r[7] <= 180));
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function bulkPreview() {
+    let rows = parseRows($("qPaste").value); const box = $("qbPrev");
+    if (rows.length && !/^[1-4]$/.test(rows[0][5] || "")) rows = rows.slice(1);
+    box.hidden = !rows.length; $("qPasteLbl").textContent = rows.length ? "Edit as text" : "Or paste them here";
+    if (!rows.length) { box.innerHTML = ""; return; }
+    const nBad = rows.filter(rowBad).length;
+    box.innerHTML = '<div class="xhead"><strong>' + rows.length + (rows.length === 1 ? " question" : " questions") + ' ready</strong>' + (nBad ? '<span class="xbad">' + nBad + ' to fix (red): each needs a question, 4 options and the correct number 1 to 4</span>' : '<span class="xgood">All look fine</span>') + '</div>'
+      + '<table><thead><tr><th>#</th><th>Question and options</th><th>Points</th><th>Secs</th></tr></thead><tbody>'
+      + rows.map((r, i) => '<tr' + (rowBad(r) ? ' class="bad"' : '') + '><td>' + (i + 1) + '</td><td><div class="xq">' + esc(r[0] || "(no question)") + '</div><div class="xo">'
+        + [1, 2, 3, 4].map(k => '<span' + (String(k) === r[5] ? ' class="ok"' : '') + '>' + esc(r[k] || "(blank)") + '</span>').join("") + '</div></td><td>' + esc(r[6] || "100") + '</td><td>' + esc(r[7] || "20") + '</td></tr>').join("")
+      + '</tbody></table>';
+  }
+  $("qPaste").addEventListener("input", bulkPreview);
   $("qBulk").addEventListener("submit", async ev => {
     ev.preventDefault(); $("qbMsg").textContent = "";
     let rows = parseRows($("qPaste").value);
     if (rows.length && !/^[1-4]$/.test(rows[0][5] || "")) rows = rows.slice(1);   // heading row
     if (!rows.length) { $("qbMsg").textContent = "Nothing to add. Paste one question per line."; return; }
     const bad = [];
-    rows.forEach((r, i) => { if (r.length < 6 || r.slice(0, 5).some(x => !x) || !/^[1-4]$/.test(r[5]) || (r[6] && !/^\d+$/.test(r[6])) || (r[7] && !(/^\d+$/.test(r[7]) && +r[7] >= 5 && +r[7] <= 180))) bad.push(i + 1); });
+    rows.forEach((r, i) => { if (rowBad(r)) bad.push(i + 1); });
     if (bad.length) { $("qbMsg").textContent = "Check line" + (bad.length > 1 ? "s " : " ") + bad.slice(0, 8).join(", ") + ": each needs a question, 4 options and the correct option number (1 to 4). Nothing was added."; return; }
     $("qbGo").disabled = true; let added = 0;
-    try { for (const r of rows) { await rpc("admin_save_question", { p_id: null, p_question: r[0], p_options: r.slice(1, 5), p_correct: Number(r[5]), p_points: r[6] ? Number(r[6]) : 100, p_time: r[7] ? Number(r[7]) : 20, p_kind: "text", p_sort: null, p_active: true }); added++; } $("qPaste").value = ""; }
+    try { for (const r of rows) { await rpc("admin_save_question", { p_id: null, p_question: r[0], p_options: r.slice(1, 5), p_correct: Number(r[5]), p_points: r[6] ? Number(r[6]) : 100, p_time: r[7] ? Number(r[7]) : 20, p_kind: "text", p_sort: null, p_active: true }); added++; } $("qPaste").value = ""; $("qbOk").textContent = ""; }
     catch (e) { $("qbMsg").textContent = "Added " + added + " of " + rows.length + ". Line " + (added + 1) + ": " + e.message; $("qPaste").value = rows.slice(added).map(r => r.map(x => /[",]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x).join(", ")).join("\n"); }
-    $("qbGo").disabled = false; await loadQuestions();
+    $("qbGo").disabled = false; bulkPreview(); await loadQuestions();
     if (added && added === rows.length) { $("qbMsg").textContent = ""; alert(added + (added === 1 ? " question" : " questions") + " added."); }
   });
-  $("qTpl").addEventListener("click", () => {
-    const csv = "Question,Option 1,Option 2,Option 3,Option 4,Correct (1-4),Points,Seconds\r\n\"Which vitamin is made in the skin in sunlight?\",Vitamin A,Vitamin C,Vitamin D,Vitamin K,3,100,20\r\n";
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })); a.download = "quiz-questions-template.csv"; document.body.appendChild(a); a.click(); a.remove();
+  // Excel drag and drop: the reader loads only when first needed, then the first sheet fills the paste box for checking
+  let xlsxP = null;
+  const loadXlsx = () => xlsxP || (xlsxP = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "vendor/xlsx-mini-0.18.5.min.js";
+    sc.onload = () => ok(window.XLSX); sc.onerror = () => { xlsxP = null; sc.remove(); no(new Error("Couldn't load the Excel reader. Refresh the page and try again.")); }; document.head.appendChild(sc); }));
+  async function readSheet(file) {
+    if (!/\.(xlsx|xlsm|csv)$/i.test(file.name)) throw new Error("That isn't an Excel sheet. Save it as .xlsx (or .csv) and drop it again.");
+    if (file.size > 5e6) throw new Error("That file is too big (over 5 MB).");
+    const X = await loadXlsx(), wb = X.read(await file.arrayBuffer(), { type: "array" }), ws = wb.Sheets[wb.SheetNames[0]];
+    return X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "", blankrows: false }).map(r => r.map(x => String(x).replace(/[\t\r\n]+/g, " ").trim())).filter(r => r.some(x => x));
+  }
+  async function takeFile(file) {
+    $("qbMsg").textContent = ""; $("qbOk").textContent = "";
+    if (!file) return;
+    try {
+      const rows = await readSheet(file);
+      if (!rows.length) throw new Error("The first sheet of " + file.name + " is empty.");
+      const cell = x => /^"/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+      $("qPaste").value = rows.map(r => r.slice(0, 8).map(cell).join("\t")).join("\n"); bulkPreview();
+      const n = rows.length - (/^[1-4]$/.test(rows[0][5] || "") ? 0 : 1);
+      $("qbOk").textContent = "Read " + n + (n === 1 ? " question" : " questions") + " from " + file.name + ". Check them below, then press Add these questions.";
+    } catch (e) { $("qbMsg").textContent = e.message; }
+    $("qFile").value = "";
+  }
+  const drop = $("qDrop");
+  drop.addEventListener("click", () => $("qFile").click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("qFile").click(); } });
+  $("qFile").addEventListener("change", () => takeFile($("qFile").files[0]));
+  // the whole import panel takes a drop, so a near miss doesn't open the file in the browser
+  ["dragenter", "dragover"].forEach(t => $("qImportBox").addEventListener(t, e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; drop.classList.add("over"); }));
+  $("qImportBox").addEventListener("dragleave", e => { if (!$("qImportBox").contains(e.relatedTarget)) drop.classList.remove("over"); });
+  $("qImportBox").addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); takeFile(e.dataTransfer.files[0]); });
+  window.addEventListener("dragover", e => e.preventDefault()); window.addEventListener("drop", e => e.preventDefault());
+  $("qPaste").addEventListener("input", () => { $("qbOk").textContent = ""; });
+  $("qTpl").addEventListener("click", async () => {
+    try {
+      const X = await loadXlsx(), ws = X.utils.aoa_to_sheet([["Question", "Option 1", "Option 2", "Option 3", "Option 4", "Correct (1-4)", "Points", "Seconds"],
+        ["Which vitamin is made in the skin in sunlight?", "Vitamin A", "Vitamin C", "Vitamin D", "Vitamin K", 3, 100, 20]]);
+      ws["!cols"] = [{ wch: 50 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 13 }, { wch: 8 }, { wch: 9 }];
+      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Questions"); X.writeFile(wb, "quiz-questions-template.xlsx");
+    } catch (e) { $("qbMsg").textContent = e.message; }
   });
 
   $("prizeForm").addEventListener("submit", async ev => {
