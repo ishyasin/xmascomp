@@ -117,16 +117,13 @@
         <h2>What would you like to play?</h2>
         <div class="playmenu" id="tiles">
           <button type="button" class="tile prize" data-k="quiz">
-            <span class="ico" aria-hidden="true">&#127891;</span>
             <span class="tx"><strong>The Christmas Quiz</strong><span class="badge gold">Counts for the prizes</span>
               <span class="sm" id="quizSm">One go only. Your score goes on the leaderboard. You'll enter your name and @nhs.net email first.</span></span>
           </button>
           <button type="button" class="tile fun" data-k="flight">
-            <span class="ico" aria-hidden="true">&#129420;</span>
             <span class="tx"><strong>Sleigh Ride</strong><span class="badge">Just for fun</span><span class="sm">Not scored. Play as many times as you like.</span></span>
           </button>
           <button type="button" class="tile fun" data-k="grotto">
-            <span class="ico" aria-hidden="true">&#128138;</span>
             <span class="tx"><strong>Dispensary Dash</strong><span class="badge">Just for fun</span><span class="sm">Not scored. Play as many times as you like.</span></span>
           </button>
         </div>
@@ -143,7 +140,7 @@
         </div>
         <div class="field">
           <label for="email">Your @nhs.net email address</label>
-          <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="firstname.lastname@nhs.net" required aria-describedby="emailNotice">
+          <input id="email" type="email" maxlength="254" autocomplete="email" required aria-describedby="emailNotice">
         </div>
         <div class="notice" id="emailNotice">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8b830" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
@@ -233,7 +230,9 @@
     if (window.__pdOpen) return;
     try { if (!window[g.global]) await loadScript(g.file); } catch (e) { $("hubMsg").textContent = e.message; return; }
     if (window.XmasMusic) XmasMusic.stop();
-    let done = false; try { done = localStorage.getItem("xmasFlightTut") === "1"; } catch (e) {}
+    // Sleigh Ride's tutorial is compulsory the first time only: on any replay (the game opened before, finished or not) it can be skipped
+    let done = false; try { done = localStorage.getItem("xmasFlightTut") === "1" || localStorage.getItem("xmasFlightPlayed") === "1"; } catch (e) {}
+    if (k === "flight") try { localStorage.setItem("xmasFlightPlayed", "1"); } catch (e) {}
     window[g.global].open(k === "flight" ? { canSkip: done, onTutorialDone: () => { try { localStorage.setItem("xmasFlightTut", "1"); } catch (e) {} } } : undefined);
   }
   $("tiles").addEventListener("click", e => {

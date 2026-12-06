@@ -36,12 +36,13 @@
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
-    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (written, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
+    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (MCQ, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
   };
 
   // Admin test (play.html?test=quiz inside the admin panel): exactly the live quiz screens, but questions come from the
   // admin panel and answers are scored here in the browser with the server's sums. Nothing is saved.
   const TEST = new URLSearchParams(location.search).get("test") === "quiz" && window.parent !== window ? (() => { try { return window.parent.__xmasQuizTest || null; } catch (e) { return null; } })() : null;
+  const realRpc = XQ.rpc;   // the tutorial's questions always come from the server, even in the admin test
   if (TEST) XQ.rpc = testRpc();
   let R = TEST ? { step: 0, id: "test", token: "test", name: "Admin test" } : XQ.run.get(), ev = null, timerId = null, watchId = null, pollId = null, deadline = 0, ending = false;
   if (!R || !R.id) { location.replace("index.html"); return; }
@@ -57,7 +58,7 @@
     kids.flat().forEach(k => e.append(k && k.nodeType ? k : String(k == null ? "" : k)));
     return e;
   }
-  function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
+  function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent", "xgreen"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
   function steps() { return el("ol", { class: "steps", "aria-label": "Progress" }, ev.rounds.map((r, i) => el("li", { class: i < R.step ? "done" : i === R.step ? "now" : "", "aria-label": XQ.ROUNDS[r].name + (i < R.step ? ", done" : i === R.step ? ", now" : "") }))); }
   function errorPanel(msg) { if (/entry not found/i.test(msg)) { XQ.run.clear(); msg = "This entry no longer exists. Go back to the homepage to start again."; } render(el("h1", {}, "Something went wrong"), el("p", {}, msg), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Try again"), el("a", { class: "btn ghost", href: "index.html" }, "Homepage"))); }
   const best = k => (R.best[k] || 0).toLocaleString("en-GB");
@@ -145,6 +146,7 @@
             R.quizTut ? el("button", { class: "btn ghost", type: "button", onclick: () => quizPractice() }, "Do the tutorial again") : "")
         : el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: e => { e.target.disabled = true; key === "quiz" ? quiz() : game(key); } }, resumed ? "Back to " + info.name : "Start " + info.name))
     );
+    if (key === "quiz") panel.classList.add("xgreen");   // the quiz screens share the green advent look
   }
 
   // Sleigh Ride: the tutorial is compulsory the first time; a player who has finished it may skip it if they reopen the game.
@@ -256,12 +258,32 @@
   const WORD_ART = '<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="800" height="500" fill="#183059"/><g fill="#fff" opacity=".8"><circle cx="90" cy="70" r="5"/><circle cx="700" cy="110" r="6"/><circle cx="620" cy="40" r="4"/><circle cx="160" cy="200" r="4"/><circle cx="560" cy="210" r="5"/><circle cx="250" cy="90" r="3"/></g><rect y="420" width="800" height="80" fill="#eef4ff"/><circle cx="400" cy="360" r="105" fill="#fff"/><circle cx="400" cy="215" r="72" fill="#fff"/><rect x="340" y="104" width="120" height="22" rx="4" fill="#1b2440"/><rect x="362" y="40" width="76" height="72" rx="6" fill="#1b2440"/><rect x="362" y="92" width="76" height="12" fill="#c8202f"/><circle cx="376" cy="200" r="8" fill="#1b2440"/><circle cx="424" cy="200" r="8" fill="#1b2440"/><path d="M400 218l46 12-46 8Z" fill="#f08a24"/><path d="M342 268q58 30 116 0v26q-58 30-116 0Z" fill="#c8202f"/><circle cx="400" cy="330" r="9" fill="#1b2440"/><circle cx="400" cy="368" r="9" fill="#1b2440"/><path d="M300 320l-90-60M500 320l90-60" stroke="#6b4128" stroke-width="12" stroke-linecap="round"/></svg>';
   const PRAC_ART = '<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="800" height="500" fill="#2a1a12"/><circle cx="400" cy="300" r="170" fill="#5a2e17"/><path d="M230 290c20-90 320-90 340 0-50 30-290 30-340 0Z" fill="#fbf4e6"/><path d="M260 286c0 26 18 18 20 40M330 300c0 30 16 20 18 44M450 300c0 30 16 20 18 44M520 286c0 26 18 18 20 40" stroke="#fbf4e6" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M380 130c-20-30-60-30-70-6 30 8 50 12 70 6Zm40 0c20-30 60-30 70-6-30 8-50 12-70 6Z" fill="#1f6b45"/><circle cx="388" cy="140" r="13" fill="#c8202f"/><circle cx="412" cy="140" r="13" fill="#c8202f"/><circle cx="400" cy="126" r="13" fill="#c8202f"/></svg>';
   let pracScore = 0; const typedK = P => P.kind === "image" || P.kind === "riddle" || P.kind === "word";
-  function quizPractice() {
-    clearQ(); pracScore = 0;
+  // The admin can set the tutorial's practice questions (Quiz questions tab, "Use in the quiz tutorial"). If none are set,
+  // the built-in four above are used. Typed practice answers are marked here, forgivingly (case, spaces, "a"/"the", a typo or two).
+  let PL = PRAC, plLoaded = false;
+  const normA = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/^(a|an|the) /, "").trim();
+  const lev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
+  const matchAns = (v, ans) => { const a = normA(v), b = normA(ans); if (!a || !b) return false; if (a === b || a.replace(/ /g, "") === b.replace(/ /g, "")) return true;
+    if (b.length >= 4 && (a.includes(b) || (a.length >= 4 && b.includes(a)))) return true; return lev(a, b) <= Math.floor(b.length / 5); };
+  const acceptOK = (P, v) => P.accept instanceof RegExp ? P.accept.test(v) : matchAns(v, P.answer);
+  async function loadTutorial() {
+    if (plLoaded) return; plLoaded = true;
+    try { const rows = await realRpc("get_tutorial") || [];
+      if (rows.length) PL = rows.map(r => r.kind === "text" ? { kind: "text", q: r.question, opts: r.options, right: r.correct_index, pts: r.points, lim: r.time_limit }
+        : { kind: r.kind, q: r.question, answer: r.answer, pts: r.points, lim: r.time_limit, id: r.id }); } catch (e) {}
+  }
+  // the picture for an admin-set practice question, drawn from its 20 tiles
+  function tutPic(P) { const cv = el("canvas", { width: "800", height: "500", role: "img", "aria-label": "Practice picture" }), cx = cv.getContext("2d");
+    realRpc("tutorial_tiles", { p_id: P.id }).then(rows => (rows || []).forEach(t => { const im = new Image(); im.onload = () => cx.drawImage(im, (t.idx % 5) * 160, Math.floor(t.idx / 5) * 125, 160, 125); im.src = t.data; })).catch(() => {});
+    return cv; }
+  const KN = { text: "an MCQ", riddle: "a riddle", image: "guess the picture", word: "guess the word" };
+  async function quizPractice() {
+    clearQ(); pracScore = 0; await loadTutorial();
     const card = (n, title, how, score) => el("div", { class: "qtype" }, el("span", { class: "qtn" }, n), el("strong", {}, title), el("p", {}, how), el("p", { class: "qts" }, score));
     render(steps(), el("p", { class: "eyebrow" }, "Quiz tutorial · doesn’t count"), el("h1", {}, "Four kinds of question"),
       el("div", { class: "qtypes" },
-        card("1", "Written question", "Read the question and tap one of the four answers. Changed your mind? Tap another. Then press the big red Submit button.",
+        card("1", "MCQ", "Read the question and tap one of the four answers. Changed your mind? Tap another. Then press the big red Submit button.",
           "Full points if you’re right within 2 seconds, then a little less every second, down to a quarter at the end."),
         card("2", "Riddle", "Work out the riddle and type your answer in the box, then press Submit. Spelling doesn’t need to be perfect.",
           "The faster you answer, the more it’s worth. Riddle answers are marked after the competition closes."),
@@ -270,13 +292,14 @@
         card("4", "Guess the word", "You see the whole picture straight away. Work out the word it shows, type it in the box, then press Submit.",
           "The faster you answer, the more it’s worth. Answers are marked after the competition closes.")),
       el("p", {}, "For every question: there’s a countdown, wrong answers score nothing, and your first answer is the one that counts. The clock keeps running if you switch tabs. In the real quiz you won’t be told if you were right until your results."),
-      el("p", { class: "note" }, "Now try one of each. This tutorial doesn’t count, and your quiz clock hasn’t started."),
-      el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => pracAsk(0) }, "Try a written question"),
+      el("p", { class: "note" }, (PL === PRAC ? "Now try one of each." : "Now try " + PL.length + " practice question" + (PL.length === 1 ? "." : "s.")) + " This tutorial doesn’t count, and your quiz clock hasn’t started."),
+      el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => pracAsk(0) }, "Try " + KN[PL[0].kind]),
         TEST ? el("button", { class: "btn ghost", type: "button", onclick: e => { e.target.disabled = true; R.quizTut = true; save(); quiz(); } }, "Skip the tutorial (admin test only)") : ""));
+    panel.classList.add("xgreen");
   }
   function pracAsk(n) {
     clearQ();
-    const P = PRAC[n], t0 = performance.now(), elapsed = () => (performance.now() - t0) / 1000;
+    const P = PL[n], t0 = performance.now(), elapsed = () => (performance.now() - t0) / 1000;
     let done = false;
     const fb = el("p", { class: "feedback", role: "status" }), next = el("div", { class: "actions" });
     const bar = el("i"), secs = el("span", { class: "qsecs" }), clock = el("div", { class: "qtime", role: "timer" }, el("div", { class: "track" }, bar), secs);
@@ -295,13 +318,13 @@
       form.addEventListener("submit", e => { e.preventDefault(); if (typed.value.trim()) finish(null); else typed.focus(); });
       const cov = el("div", { class: "covers" }); for (let i = 0; i < 20; i++) { const c = el("span", {}, "?"); covers.push(c); cov.appendChild(c); }
       order = covers.map((_, i) => i).sort(() => Math.random() - .5);
-      pic = el("div", { class: "pic" }); pic.innerHTML = PRAC_ART; pic.appendChild(cov);
+      pic = el("div", { class: "pic" }); if (P.id) pic.appendChild(tutPic(P)); else pic.innerHTML = PRAC_ART; pic.appendChild(cov);
     } else if (P.kind === "word") {
       typed = el("input", { type: "text", id: "pracTyped", maxlength: "80", autocomplete: "off", spellcheck: "false", placeholder: "Type the word" });
       form = el("form", { class: "typed" }, el("label", { for: "pracTyped" }, "What’s the word?"), el("div", { class: "row" }, typed, el("button", { class: "btn", type: "submit" }, "Submit answer")),
         el("p", { class: "hint" }, "The whole picture is showing. The faster you answer, the more it’s worth."));
       form.addEventListener("submit", e => { e.preventDefault(); if (typed.value.trim()) finish(null); else typed.focus(); });
-      pic = el("div", { class: "pic" }); pic.innerHTML = WORD_ART;
+      pic = el("div", { class: "pic" }); if (P.id) pic.appendChild(tutPic(P)); else pic.innerHTML = WORD_ART;
     }
     let picked = -1; const sub = el("button", { class: "btn", type: "button", disabled: "" }, "Submit answer");
     if (!typedK(P)) { opts = P.opts.map((o, i) => { const b = el("button", { class: "opt", type: "button", "aria-pressed": "false" }, o);
@@ -314,7 +337,7 @@
       opts.forEach(b => { b.disabled = true; b.classList.remove("picked"); }); sub.style.display = "none"; if (form) form.querySelectorAll("input, button").forEach(x => { x.disabled = true; });
       covers.forEach(c => c.classList.add("gone"));
       let right;
-      if (typedK(P)) right = !late && P.accept.test(typed.value);
+      if (typedK(P)) right = !late && acceptOK(P, typed.value);
       else { right = !late && i === P.right; if (btn) btn.classList.add("chosen"); opts[P.right].classList.add("right"); }
       const pts = right ? got : 0; pracScore += pts;
       fb.className = "feedback " + (right ? "ok" : "no");
@@ -322,8 +345,8 @@
         : right ? "Right! In the real quiz that would score " + pts + " of " + P.pts + " points (answered in " + elapsed().toFixed(1) + "s)."
         : "Not this time: the answer was " + (typedK(P) ? P.answer : P.opts[P.right]) + ". A wrong answer scores 0.";
       worth.textContent = "Practice total: " + pracScore + " points";
-      const last = n >= PRAC.length - 1;
-      const nx = PRAC[n + 1]; next.appendChild(el("button", { class: "btn", type: "button", onclick: () => last ? pracDone() : pracAsk(n + 1) }, last ? "Finish the tutorial" : "Next: " + (nx.kind === "riddle" ? "a riddle" : nx.kind === "image" ? "guess the picture" : nx.kind === "word" ? "guess the word" : "a written question")));
+      const last = n >= PL.length - 1;
+      const nx = PL[n + 1]; next.appendChild(el("button", { class: "btn", type: "button", onclick: () => last ? pracDone() : pracAsk(n + 1) }, last ? "Finish the tutorial" : "Next: " + KN[nx.kind]));
       next.querySelector("button").focus();
     }
     const tick = () => {
@@ -337,9 +360,9 @@
     const tid = setInterval(tick, 100); qClean.push(() => clearInterval(tid));
     let away = false; const onVis = () => { if (document.hidden) { away = true; return; } tick(); if (away && !done) { fb.className = "feedback no"; fb.textContent = "The clock kept running while you were away, just as it will in the real quiz."; } };
     document.addEventListener("visibilitychange", onVis); qClean.push(() => document.removeEventListener("visibilitychange", onVis));
-    render(steps(), el("div", { class: "qhead" }, el("span", {}, "Tutorial " + (n + 1) + " of " + PRAC.length + " · " + (P.kind === "image" ? "Guess the picture" : P.kind === "word" ? "Guess the word" : P.kind === "riddle" ? "Riddle" : "Written question")), worth),
+    render(steps(), el("div", { class: "qhead" }, el("span", {}, "Tutorial " + (n + 1) + " of " + PL.length + " · " + (P.kind === "image" ? "Guess the picture" : P.kind === "word" ? "Guess the word" : P.kind === "riddle" ? "Riddle" : "MCQ")), worth),
       clock, el("h1", { class: "qtext" }, P.q), pic || "", form || mcBox, fb, next);
-    panel.classList.add("noCopy"); advent(n + 1, PRAC.length);
+    panel.classList.add("noCopy"); advent(n + 1, PL.length);
     tick(); if (typed) typed.focus();
   }
   function pracDone() {
@@ -349,6 +372,7 @@
       el("p", { class: "note" }, "In the real quiz you won’t be told whether an answer is right. Your round clock starts when you press the button."),
       el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: e => { e.target.disabled = true; quiz(); } }, "Start the Christmas Quiz"),
         el("button", { class: "btn ghost", type: "button", onclick: () => quizPractice() }, "Do the tutorial again")));
+    panel.classList.add("xgreen");
   }
   async function ask() {
     if (ending) return;
@@ -481,6 +505,7 @@
       el("p", { class: "note" }, "Your quiz score is on your results at the end."),
       R.quizTyped ? el("p", { class: "note" }, "Plus " + R.quizTyped + " typed answer" + (R.quizTyped === 1 ? "" : "s") + ", marked after the competition closes. Any points will be added to your total then.") : "",
       TEST ? testSummary() : el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
+    if (!TEST) panel.classList.add("xgreen");
   }
 
   // ---- Results: always the server's numbers ----

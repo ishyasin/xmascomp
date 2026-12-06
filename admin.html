@@ -152,6 +152,7 @@
     <section id="pQuiz" role="tabpanel" aria-labelledby="tQuiz" hidden>
       <div class="stats">
         <div><span>Questions in the quiz</span><strong id="qOn">0</strong></div>
+        <div><span>Tutorial questions</span><strong id="qTutN">0</strong></div>
         <div><span>Hidden</span><strong id="qOff">0</strong></div>
         <div><span>Total points available</span><strong id="qPts">0</strong></div>
       </div>
@@ -160,7 +161,7 @@
         <form class="box" id="qForm" novalidate>
           <h2 id="qfTitle">Add a question</h2>
           <fieldset class="qkind"><legend>Type of question</legend>
-            <label class="qchk"><input type="radio" name="qKind" value="text" checked> Written question</label>
+            <label class="qchk"><input type="radio" name="qKind" value="text" checked> MCQ (multiple choice)</label>
             <label class="qchk"><input type="radio" name="qKind" value="image"> Guess the picture</label>
             <label class="qchk"><input type="radio" name="qKind" value="riddle"> Riddle (typed answer)</label>
             <label class="qchk"><input type="radio" name="qKind" value="word"> Guess the word (whole picture, typed answer)</label>
@@ -182,8 +183,9 @@
           <div class="qrow">
             <div class="field"><label for="qPoints">Points</label><input id="qPoints" type="number" min="0" max="1000" step="10" value="100"></div>
             <div class="field"><label for="qSecs">Seconds to answer</label><input id="qSecs" type="number" min="5" max="180" step="5" value="20"></div>
-            <label class="qchk"><input id="qActive" type="checkbox" checked> In the quiz</label>
+            <label class="qchk"><input id="qActive" type="checkbox" checked> Switched on</label>
           </div>
+          <label class="qchk qtut"><input id="qTut" type="checkbox"> Use in the quiz tutorial instead <span class="hint">(practice only: never in the real quiz, never scored, and players are shown the answer)</span></label>
           <p class="msg" id="qMsg" role="alert"></p>
           <div class="inline"><button class="btn" type="submit" id="qSave">Add question</button><button class="btn ghost" type="button" id="qCancel" hidden>Cancel edit</button></div>
         </form>
@@ -571,7 +573,7 @@
       $("qEmpty").hidden = rows.length > 0; } catch (e) { $("qMsg").textContent = e.message; }
   }
   function qReset() {
-    qEditing = null; $("qForm").reset(); $("qPoints").value = 100; $("qSecs").value = 20; $("qActive").checked = true; qClearPic(); qKindUI();
+    qEditing = null; $("qForm").reset(); $("qPoints").value = 100; $("qSecs").value = 20; $("qActive").checked = true; $("qTut").checked = false; qClearPic(); qKindUI();
     $("qfTitle").textContent = "Add a question"; $("qSave").textContent = "Add question"; $("qCancel").hidden = true; $("qMsg").textContent = "";
   }
   async function loadQuestions() {
@@ -579,16 +581,17 @@
     try { questions = await rpc("admin_list_questions") || []; renderQuestions(); } catch (e) { $("qlMsg").textContent = e.message; }
   }
   function renderQuestions() {
-    const on = questions.filter(q => q.active), tb = $("qTable").tBodies[0], show = $("qShow").checked; tb.textContent = "";
-    $("qOn").textContent = on.length; $("qOff").textContent = questions.length - on.length;
+    const real = questions.filter(q => !q.tutorial), on = real.filter(q => q.active), tb = $("qTable").tBodies[0], show = $("qShow").checked; tb.textContent = "";
+    $("qOn").textContent = on.length; $("qOff").textContent = real.length - on.length; $("qTutN").textContent = questions.filter(q => q.tutorial && q.active).length;
     $("qPts").textContent = on.reduce((a, q) => a + q.points, 0).toLocaleString("en-GB");
     if (!questions.length) { const tr = document.createElement("tr"), c = td("No questions yet. Add one above.", "empty"); c.colSpan = 5; tr.appendChild(c); tb.appendChild(tr); return; }
     let n = 0;
     questions.forEach((q, idx) => {
       const tr = document.createElement("tr"); if (!q.active) tr.className = "is-hidden";
       const cell = document.createElement("td"), qt = document.createElement("strong"); qt.className = "qq"; qt.textContent = q.question; cell.appendChild(qt);
-      const meta = document.createElement("span"); meta.className = "qmeta"; meta.textContent = (q.kind === "image" ? "Guess the picture" : q.kind === "word" ? "Guess the word" : q.kind === "riddle" ? "Riddle (typed)" : "Written") + " · " + q.time_limit + " seconds"; cell.appendChild(meta);
-      if (!q.active) { const s = document.createElement("span"); s.className = "sub"; s.textContent = "Hidden: not in the quiz"; cell.appendChild(s); }
+      const meta = document.createElement("span"); meta.className = "qmeta"; meta.textContent = (q.kind === "image" ? "Guess the picture" : q.kind === "word" ? "Guess the word" : q.kind === "riddle" ? "Riddle (typed)" : "MCQ") + " · " + q.time_limit + " seconds"; cell.appendChild(meta);
+      if (q.tutorial) { const s = document.createElement("span"); s.className = "tutbadge"; s.textContent = "Tutorial (practice only)"; cell.insertBefore(s, cell.firstChild); }
+      if (!q.active) { const s = document.createElement("span"); s.className = "sub"; s.textContent = q.tutorial ? "Switched off: not in the tutorial" : "Hidden: not in the quiz"; cell.appendChild(s); }
       const ol = document.createElement("ol"); ol.className = "qlist";
       q.options.forEach((o, i) => { const li = document.createElement("li"); li.textContent = o; if (show && i === q.correct_index) { li.className = "right"; li.append(" ✓"); } ol.appendChild(li); });
       if (q.kind !== "text") { const p = document.createElement("span"); p.className = "sub"; p.textContent = "Typed answer" + (show ? ": " + q.answer : "") + (q.pending ? " · " + q.pending + " waiting to be marked" : ""); cell.appendChild(p); }
@@ -621,7 +624,7 @@
   function qEdit(q) {
     qEditing = q; $("qMsg").textContent = "";
     $("qText").value = q.question; qInputs.forEach((x, i) => { x.value = q.options[i] || ""; }); if (q.kind === "text") $("qR" + (q.correct_index + 1)).checked = true; $("qAnswer").value = q.answer || "";
-    $("qPoints").value = q.points; $("qSecs").value = q.time_limit; $("qActive").checked = q.active;
+    $("qPoints").value = q.points; $("qSecs").value = q.time_limit; $("qActive").checked = q.active; $("qTut").checked = !!q.tutorial;
     document.querySelector("input[name=qKind][value=" + q.kind + "]").checked = true; qKindUI(); if (q.kind === "image" || q.kind === "word") qLoadPic(q.id); else qClearPic();
     $("qfTitle").textContent = "Edit question"; $("qSave").textContent = "Save question"; $("qCancel").hidden = false;
     if (q.answered) $("qMsg").textContent = "Already answered by " + q.answered + ", so only “In the quiz” can change.";
@@ -655,9 +658,11 @@
     if (picQ && !qTiles && !(qEditing && (qEditing.kind === "image" || qEditing.kind === "word"))) { $("qMsg").textContent = "Choose a picture."; return $("qFile").focus(); }
     $("qSave").disabled = true;
     try {
-      await rpc("admin_save_question", { p_id: qEditing ? qEditing.id : null, p_question: $("qText").value, p_options: img ? null : qInputs.map(i => i.value), p_correct: img ? null : Number(right.value), p_answer: img ? $("qAnswer").value : null,
+      const savedId = await rpc("admin_save_question", { p_id: qEditing ? qEditing.id : null, p_question: $("qText").value, p_options: img ? null : qInputs.map(i => i.value), p_correct: img ? null : Number(right.value), p_answer: img ? $("qAnswer").value : null,
         p_points: Number($("qPoints").value || 100), p_sort: qEditing ? qEditing.sort_order : null, p_active: $("qActive").checked,
         p_kind: qKind(), p_time: secs, p_tiles: picQ ? qTiles : null });
+      const tutOn = $("qTut").checked, sid = Array.isArray(savedId) ? (savedId[0] && (savedId[0].admin_save_question || Object.values(savedId[0])[0])) : savedId;
+      if (sid && tutOn !== !!(qEditing && qEditing.tutorial)) await rpc("admin_set_tutorial", { p_id: sid, p_on: tutOn });
       qReset(); await loadQuestions(); $("qText").focus();
     } catch (e) { $("qMsg").textContent = e.message; }
     $("qSave").disabled = false;
@@ -733,7 +738,7 @@
   // the practice, the live look and rules, and an admin check of the answers at the end. Nothing is saved.
   async function testQuiz() {
     $("testMsg").textContent = ""; $("testQuiz").hidden = true;
-    let qs; try { qs = (await rpc("admin_list_questions") || []).filter(q => q.active).sort((x, y) => (x.sort_order - y.sort_order) || (x.id - y.id)); }
+    let qs; try { qs = (await rpc("admin_list_questions") || []).filter(q => q.active && !q.tutorial).sort((x, y) => (x.sort_order - y.sort_order) || (x.id - y.id)); }
     catch (e) { $("testMsg").textContent = e.message; return; }
     const wrap = document.createElement("div"); wrap.className = "qtestwrap"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", "Quiz test");
     const fr = document.createElement("iframe"); fr.title = "Quiz test, as players see it"; fr.src = "play.html?test=quiz";
