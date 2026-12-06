@@ -32,11 +32,11 @@
   const panel = $("panel");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GAME = {
-    flight: { file: "games/reindeer-flight.js?v=2026-12-06-vapour", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
+    flight: { file: "games/reindeer-flight.js?v=2026-12-06-taxiclear", global: "XmasSleigh", live: () => (window.__xmasLive ? window.__xmasLive() : 0), clockOnTakeOff: true,
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
-    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the three kinds of question (written, riddle, guess the picture) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
+    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (written, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
   };
 
   // Admin test (play.html?test=quiz inside the admin panel): exactly the live quiz screens, but questions come from the
@@ -250,21 +250,25 @@
   const PRAC = [
     { kind: "text", q: "Which of Santa’s reindeer has a red nose?", opts: ["Dasher", "Rudolph", "Comet", "Blitzen"], right: 1, pts: 10, lim: 15 },
     { kind: "riddle", q: "I have hands but I can’t clap, and a face but I can’t smile. What am I?", accept: /clock|watch/i, answer: "A clock", pts: 10, lim: 25 },
-    { kind: "image", q: "Guess the picture", accept: /pud/i, answer: "Christmas pudding", pts: 20, lim: 30 }
+    { kind: "image", q: "Guess the picture", accept: /pud/i, answer: "Christmas pudding", pts: 20, lim: 30 },
+    { kind: "word", q: "Guess the word", accept: /snow\s*man/i, answer: "Snowman", pts: 15, lim: 20 }
   ];
+  const WORD_ART = '<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="800" height="500" fill="#183059"/><g fill="#fff" opacity=".8"><circle cx="90" cy="70" r="5"/><circle cx="700" cy="110" r="6"/><circle cx="620" cy="40" r="4"/><circle cx="160" cy="200" r="4"/><circle cx="560" cy="210" r="5"/><circle cx="250" cy="90" r="3"/></g><rect y="420" width="800" height="80" fill="#eef4ff"/><circle cx="400" cy="360" r="105" fill="#fff"/><circle cx="400" cy="215" r="72" fill="#fff"/><rect x="340" y="104" width="120" height="22" rx="4" fill="#1b2440"/><rect x="362" y="40" width="76" height="72" rx="6" fill="#1b2440"/><rect x="362" y="92" width="76" height="12" fill="#c8202f"/><circle cx="376" cy="200" r="8" fill="#1b2440"/><circle cx="424" cy="200" r="8" fill="#1b2440"/><path d="M400 218l46 12-46 8Z" fill="#f08a24"/><path d="M342 268q58 30 116 0v26q-58 30-116 0Z" fill="#c8202f"/><circle cx="400" cy="330" r="9" fill="#1b2440"/><circle cx="400" cy="368" r="9" fill="#1b2440"/><path d="M300 320l-90-60M500 320l90-60" stroke="#6b4128" stroke-width="12" stroke-linecap="round"/></svg>';
   const PRAC_ART = '<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="800" height="500" fill="#2a1a12"/><circle cx="400" cy="300" r="170" fill="#5a2e17"/><path d="M230 290c20-90 320-90 340 0-50 30-290 30-340 0Z" fill="#fbf4e6"/><path d="M260 286c0 26 18 18 20 40M330 300c0 30 16 20 18 44M450 300c0 30 16 20 18 44M520 286c0 26 18 18 20 40" stroke="#fbf4e6" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M380 130c-20-30-60-30-70-6 30 8 50 12 70 6Zm40 0c20-30 60-30 70-6-30 8-50 12-70 6Z" fill="#1f6b45"/><circle cx="388" cy="140" r="13" fill="#c8202f"/><circle cx="412" cy="140" r="13" fill="#c8202f"/><circle cx="400" cy="126" r="13" fill="#c8202f"/></svg>';
-  let pracScore = 0; const typedK = P => P.kind === "image" || P.kind === "riddle";
+  let pracScore = 0; const typedK = P => P.kind === "image" || P.kind === "riddle" || P.kind === "word";
   function quizPractice() {
     clearQ(); pracScore = 0;
     const card = (n, title, how, score) => el("div", { class: "qtype" }, el("span", { class: "qtn" }, n), el("strong", {}, title), el("p", {}, how), el("p", { class: "qts" }, score));
-    render(steps(), el("p", { class: "eyebrow" }, "Quiz tutorial · doesn’t count"), el("h1", {}, "Three kinds of question"),
+    render(steps(), el("p", { class: "eyebrow" }, "Quiz tutorial · doesn’t count"), el("h1", {}, "Four kinds of question"),
       el("div", { class: "qtypes" },
         card("1", "Written question", "Read the question and tap one of the four answers. Changed your mind? Tap another. Then press the big red Submit button.",
           "Full points if you’re right within 2 seconds, then a little less every second, down to a quarter at the end."),
         card("2", "Riddle", "Work out the riddle and type your answer in the box, then press Submit. Spelling doesn’t need to be perfect.",
           "The faster you answer, the more it’s worth. Riddle answers are marked after the competition closes."),
         card("3", "Guess the picture", "A picture is hidden behind 20 doors that open one at a time. Type what you think it is as soon as you know, then press Submit.",
-          "The fewer doors open when you answer, the more it’s worth. Picture answers are marked after the competition closes.")),
+          "The fewer doors open when you answer, the more it’s worth. Picture answers are marked after the competition closes."),
+        card("4", "Guess the word", "You see the whole picture straight away. Work out the word it shows, type it in the box, then press Submit.",
+          "The faster you answer, the more it’s worth. Answers are marked after the competition closes.")),
       el("p", {}, "For every question: there’s a countdown, wrong answers score nothing, and your first answer is the one that counts. The clock keeps running if you switch tabs. In the real quiz you won’t be told if you were right until your results."),
       el("p", { class: "note" }, "Now try one of each. This tutorial doesn’t count, and your quiz clock hasn’t started."),
       el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => pracAsk(0) }, "Try a written question"),
@@ -292,6 +296,12 @@
       const cov = el("div", { class: "covers" }); for (let i = 0; i < 20; i++) { const c = el("span", {}, "?"); covers.push(c); cov.appendChild(c); }
       order = covers.map((_, i) => i).sort(() => Math.random() - .5);
       pic = el("div", { class: "pic" }); pic.innerHTML = PRAC_ART; pic.appendChild(cov);
+    } else if (P.kind === "word") {
+      typed = el("input", { type: "text", id: "pracTyped", maxlength: "80", autocomplete: "off", spellcheck: "false", placeholder: "Type the word" });
+      form = el("form", { class: "typed" }, el("label", { for: "pracTyped" }, "What’s the word?"), el("div", { class: "row" }, typed, el("button", { class: "btn", type: "submit" }, "Submit answer")),
+        el("p", { class: "hint" }, "The whole picture is showing. The faster you answer, the more it’s worth."));
+      form.addEventListener("submit", e => { e.preventDefault(); if (typed.value.trim()) finish(null); else typed.focus(); });
+      pic = el("div", { class: "pic" }); pic.innerHTML = WORD_ART;
     }
     let picked = -1; const sub = el("button", { class: "btn", type: "button", disabled: "" }, "Submit answer");
     if (!typedK(P)) { opts = P.opts.map((o, i) => { const b = el("button", { class: "opt", type: "button", "aria-pressed": "false" }, o);
@@ -313,7 +323,7 @@
         : "Not this time: the answer was " + (typedK(P) ? P.answer : P.opts[P.right]) + ". A wrong answer scores 0.";
       worth.textContent = "Practice total: " + pracScore + " points";
       const last = n >= PRAC.length - 1;
-      const nx = PRAC[n + 1]; next.appendChild(el("button", { class: "btn", type: "button", onclick: () => last ? pracDone() : pracAsk(n + 1) }, last ? "Finish the tutorial" : "Next: " + (nx.kind === "riddle" ? "a riddle" : nx.kind === "image" ? "guess the picture" : "a written question")));
+      const nx = PRAC[n + 1]; next.appendChild(el("button", { class: "btn", type: "button", onclick: () => last ? pracDone() : pracAsk(n + 1) }, last ? "Finish the tutorial" : "Next: " + (nx.kind === "riddle" ? "a riddle" : nx.kind === "image" ? "guess the picture" : nx.kind === "word" ? "guess the word" : "a written question")));
       next.querySelector("button").focus();
     }
     const tick = () => {
@@ -327,7 +337,7 @@
     const tid = setInterval(tick, 100); qClean.push(() => clearInterval(tid));
     let away = false; const onVis = () => { if (document.hidden) { away = true; return; } tick(); if (away && !done) { fb.className = "feedback no"; fb.textContent = "The clock kept running while you were away, just as it will in the real quiz."; } };
     document.addEventListener("visibilitychange", onVis); qClean.push(() => document.removeEventListener("visibilitychange", onVis));
-    render(steps(), el("div", { class: "qhead" }, el("span", {}, "Tutorial " + (n + 1) + " of " + PRAC.length + " · " + (P.kind === "image" ? "Guess the picture" : P.kind === "riddle" ? "Riddle" : "Written question")), worth),
+    render(steps(), el("div", { class: "qhead" }, el("span", {}, "Tutorial " + (n + 1) + " of " + PRAC.length + " · " + (P.kind === "image" ? "Guess the picture" : P.kind === "word" ? "Guess the word" : P.kind === "riddle" ? "Riddle" : "Written question")), worth),
       clock, el("h1", { class: "qtext" }, P.q), pic || "", form || mcBox, fb, next);
     panel.classList.add("noCopy"); advent(n + 1, PRAC.length);
     tick(); if (typed) typed.focus();
@@ -366,19 +376,20 @@
     const mcBox = el("div", { class: "mcbox" }, el("div", { class: "opts" }, opts), el("div", { class: "actions submitrow" }, submitBtn, el("span", { class: "hint" }, "You can change your answer until you submit. If time runs out, your picked answer is sent.")));
     // picture questions are answered by typing; an admin marks them after the competition closes
     let typed = null, typedForm = null;
-    const isTyped = q.kind === "image" || q.kind === "riddle", riddle = q.kind === "riddle";
+    const isTyped = q.kind === "image" || q.kind === "riddle" || q.kind === "word", riddle = q.kind === "riddle", word = q.kind === "word";
     if (isTyped) {
       typed = el("input", { type: "text", id: "qTyped", maxlength: "80", autocomplete: "off", spellcheck: "false", placeholder: "Type your answer" });
       const send = el("button", { class: "btn", type: "submit" }, "Submit answer");
-      typedForm = el("form", { class: "typed" + (riddle ? " riddleform" : "") }, el("label", { for: "qTyped" }, riddle ? "What am I?" : "What is it?"), el("div", { class: "row" }, typed, send),
+      typedForm = el("form", { class: "typed" + (riddle ? " riddleform" : "") }, el("label", { for: "qTyped" }, riddle ? "What am I?" : word ? "What’s the word?" : "What is it?"), el("div", { class: "row" }, typed, send),
         el("p", { class: "hint" }, riddle ? "Spelling doesn’t need to be perfect. The faster you answer, the more it’s worth. Riddle answers are marked after the competition closes."
+          : word ? "Spelling doesn’t need to be perfect. The faster you answer, the more it’s worth. Answers are marked after the competition closes."
           : "Spelling doesn’t need to be perfect. Picture answers are marked after the competition closes."));
       typedForm.addEventListener("submit", e => { e.preventDefault(); if (typed.value.trim()) answer("text", null); else typed.focus(); });
     }
 
     // picture: canvas for the uncovered tiles, wrapping-paper covers on top
     let pic = null, have = [], tileTimer = null, cvs = null, ctx = null, covers = [];
-    const drawTile = t => { const img = new Image(); img.onload = () => { const c = t.idx % 5, r = Math.floor(t.idx / 5); ctx.drawImage(img, c * 160, r * 125, 160, 125); covers[t.idx].classList.add("gone"); }; img.src = t.data; };
+    const drawTile = t => { const img = new Image(); img.onload = () => { const c = t.idx % 5, r = Math.floor(t.idx / 5); ctx.drawImage(img, c * 160, r * 125, 160, 125); if (covers[t.idx]) covers[t.idx].classList.add("gone"); }; img.src = t.data; };
     async function fetchTiles() {
       try { const rows = await XQ.rpc("quiz_tiles", Object.assign(auth(), { p_question: q.id, p_have: have })) || [];
         rows.forEach(t => { if (have.indexOf(t.idx) < 0) { have.push(t.idx); drawTile(t); } }); } catch (e) {}
@@ -396,6 +407,10 @@
       pic = el("div", { class: "pic" }, cvs, cov);
       fetchTiles().then(scheduleTiles);
       qClean.push(() => clearTimeout(tileTimer));
+    } else if (word) {   // guess the word: the whole picture, straight away
+      cvs = el("canvas", { width: "800", height: "500", role: "img", "aria-label": "Picture for guess the word" }); ctx = cvs.getContext("2d");
+      pic = el("div", { class: "pic" }, cvs);
+      fetchTiles();
     }
 
     const tick = () => {
@@ -451,7 +466,7 @@
       const b = el("button", { class: "btn", type: "button", onclick: () => (lastQ ? quizOver() : ask()) }, lastQ ? "Finish the quiz" : "Next question");
       next.appendChild(b); b.focus();
     }
-    render(steps(), el("div", { class: "qhead" }, el("span", {}, (q.kind === "image" ? "Picture round · " : q.kind === "riddle" ? "Riddle · " : "") + "Question " + q.number + " of " + q.total), worth),
+    render(steps(), el("div", { class: "qhead" }, el("span", {}, (q.kind === "image" ? "Picture round · " : q.kind === "word" ? "Guess the word · " : q.kind === "riddle" ? "Riddle · " : "") + "Question " + q.number + " of " + q.total), worth),
       clock, el("h1", { class: "qtext" }, q.question), pic || "", typedForm || mcBox, fb, next);
     panel.classList.add("noCopy"); liveQ = q.id; advent(q.number, q.total);
     if (typed) typed.focus();
@@ -464,7 +479,7 @@
     render(steps(), el("h1", {}, "Quiz complete"),
       el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, "Questions answered"), el("strong", {}, String(R.quizDone || 0)))),
       el("p", { class: "note" }, "Your quiz score is on your results at the end."),
-      R.quizTyped ? el("p", { class: "note" }, "Plus " + R.quizTyped + " picture answer" + (R.quizTyped === 1 ? "" : "s") + ", marked after the competition closes. Any points will be added to your total then.") : "",
+      R.quizTyped ? el("p", { class: "note" }, "Plus " + R.quizTyped + " typed answer" + (R.quizTyped === 1 ? "" : "s") + ", marked after the competition closes. Any points will be added to your total then.") : "",
       TEST ? testSummary() : el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
   }
 
@@ -482,7 +497,7 @@
     render(el("p", { class: "eyebrow" }, "All done"), el("h1", {}, "Well played, " + (R.name || "you") + "!"),
       el("p", {}, shown ? "You are number " + res.place + " on the leaderboard." : "The results will be revealed on the homepage once the competition closes."),
       el("div", { class: "scores" }, boxes),
-      R.quizTyped ? el("p", { class: "note" }, "Your picture answers are marked after the competition closes; any points are added to your total then.") : "",
+      R.quizTyped ? el("p", { class: "note" }, "Your typed answers are marked after the competition closes; any points are added to your total then.") : "",
       shown ? el("div", { class: "board" }, table) : "",
       el("p", { class: "note" }, "Sleigh Ride and Dispensary Dash are still there for fun: play them as many times as you like."),
       el("div", { class: "actions" }, el("a", { class: "btn", href: "index.html" }, "Back to the games"), shown ? el("a", { class: "btn ghost", href: "index.html#leaderboard" }, "See the leaderboard") : ""));
@@ -503,7 +518,7 @@
       next_question() {
         if (Date.now() > ends) throw new Error("Time is up for this round.");
         while (at < qs.length) { const q = qs[at], sv = served[q.id];
-          if (!sv) { const perm = q.kind === "image" || q.kind === "riddle" ? [] : q.options.map((_, i) => i).sort(() => Math.random() - .5);
+          if (!sv) { const perm = q.kind === "image" || q.kind === "riddle" || q.kind === "word" ? [] : q.options.map((_, i) => i).sort(() => Math.random() - .5);
             const order = Array.from({ length: 20 }, (_, i) => i).sort(() => Math.random() - .5);
             served[q.id] = { at: Date.now(), perm, order, tiles: null }; break; }
           if (!sv.done && age(q) <= q.time_limit + 2) break;
@@ -518,11 +533,11 @@
         const secs = age(q), tout = secs > q.time_limit + 2 || a.p_choice == null, ch = tout ? null : sv.perm[a.p_choice], ok = ch === q.correct_index;
         record(q, { choice: ch == null ? null : q.options[ch], ok, pts: ok ? spdPts(q.points, secs, q.time_limit) : 0, secs, timedOut: tout }); at++; return [{ timed_out: tout }]; },
       submit_quiz_text(a) { const q = qs.find(x => x.id === a.p_question), sv = served[q.id]; if (sv.done) return [{ timed_out: false, potential: 0 }];
-        const secs = age(q), tout = secs > q.time_limit + 2, pot = q.kind === "riddle" ? spdPts(q.points, secs, q.time_limit) : imgPts(q.points, tilesShown(secs, q.time_limit)), match = !tout && !!norm(a.p_text) && norm(a.p_text) === norm(q.answer);
+        const secs = age(q), tout = secs > q.time_limit + 2, pot = q.kind === "riddle" || q.kind === "word" ? spdPts(q.points, secs, q.time_limit) : imgPts(q.points, tilesShown(secs, q.time_limit)), match = !tout && !!norm(a.p_text) && norm(a.p_text) === norm(q.answer);
         record(q, { typed: a.p_text, ok: match, pending: !match && !tout, pts: match ? pot : 0, potential: pot, secs, timedOut: tout }); at++; return [{ timed_out: tout, potential: pot }]; },
       async quiz_tiles(a) { const q = qs.find(x => x.id === a.p_question), sv = served[q.id];
         if (!sv.tiles) { try { sv.tiles = await TEST.tiles(q.id) || []; } catch (e) { sv.tiles = []; } }
-        const n = sv.done ? 20 : tilesShown(age(q), q.time_limit), show = sv.order.slice(0, n);
+        const n = sv.done || q.kind === "word" ? 20 : tilesShown(age(q), q.time_limit), show = sv.order.slice(0, n);
         return sv.tiles.filter(t => show.indexOf(t.idx) >= 0 && (a.p_have || []).indexOf(t.idx) < 0); },
       end_round() { return []; }
     };
@@ -531,7 +546,7 @@
   function testSummary() {
     const log = TEST.log || [], tot = log.reduce((n, r) => n + (r.pts || 0), 0);
     const rows = log.map(r => el("tr", {}, el("td", {}, r.q.question || "Picture"), el("td", {}, r.timedOut ? "Time ran out" : r.typed != null ? "“" + r.typed + "”" : r.choice || "—"),
-      el("td", {}, r.q.kind === "image" || r.q.kind === "riddle" ? (r.q.answer || "") : r.q.options[r.q.correct_index]),
+      el("td", {}, r.q.kind === "image" || r.q.kind === "riddle" || r.q.kind === "word" ? (r.q.answer || "") : r.q.options[r.q.correct_index]),
       el("td", { class: "num" }, r.timedOut ? "0" : r.pending ? "up to " + r.potential + " if you accept it" : String(r.pts)), el("td", { class: "num" }, r.secs != null ? r.secs.toFixed(1) + "s" : "")));
     return el("div", { class: "testsum" }, el("h2", {}, "Admin check (players don’t see this)"),
       el("p", { class: "note" }, "What the server would have scored: " + tot + " points. Typed picture answers that exactly match your answer are counted here; anything else is accepted or rejected in Picture answers."),

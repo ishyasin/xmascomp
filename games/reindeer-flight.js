@@ -185,7 +185,7 @@ function build() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; renderer.outputEncoding = THREE.sRGBEncoding;
-  stage.insertBefore(renderer.domElement, stage.firstChild);
+  stage.insertBefore(renderer.domElement, stage.firstChild); renderer.domElement.style.transition = "filter .3s ease";   // the slight boost blur eases in and out
   const scene = new THREE.Scene();
   // world = everything on the ground; it swings round during a turn. skyG = sky, moon and stars; they keep the new heading after a turn.
   const world = new THREE.Group(), skyG = new THREE.Group(); scene.add(world, skyG);
@@ -1024,7 +1024,15 @@ function build() {
   hudCv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3";
   stage.appendChild(hudCv);
   const hx = hudCv.getContext("2d"), pv = new THREE.Vector3(), hudT = [], HUDC = "rgba(120,255,180,.95)", TGT = 380;
-  let altFlashAt = -9e9, hW = 0, hH = 0, hD = 1, gF = 1, gMax = 1, gamS = 0, pyPrev = null, vsS = 0;
+  // Headings for each leg of the route, as flown on the map (degrees true)
+  const HDG_LEGS = [[0, 125], [COAST_IN, 83], [TURN, 5], [TURN2, 160]];   // St Richard's to Middleton-on-Sea SE; along the coast just N of E; Brighton north to the viaduct; back SSE to the Princess Royal
+  const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+  function trueHdg(d, lap) {
+    let h = lap < 0 ? 15 : 160;   // first time in from the sea, heading NNE for Chichester; later laps start from the Princess Royal
+    for (const [at, to] of HDG_LEGS) h += angDiff(to, h) * sm((d - at + ARC / 2) / ARC);
+    return h;
+  }
+  let blurOn = false, hdgS = 260, altFlashAt = -9e9, hW = 0, hH = 0, hD = 1, gF = 1, gMax = 1, gamS = 0, pyPrev = null, vsS = 0;
   function hudText(t, x, y, size, al, col, w) { hx.font = (w || 700) + " " + size + "px ui-monospace,Consolas,'Courier New',monospace"; hx.textAlign = al || "left"; hx.fillStyle = col || HUDC; hx.fillText(t, x, y); }
   function drawHud(dt) {
     const w = stage.clientWidth, h = stage.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
@@ -1035,13 +1043,20 @@ function build() {
     // the numbers: the same speed (knots) and altitude (feet) as the cockpit instruments
     const kt = speed * 15, ft = py * 120, vy = ty - py, vx = tx - px;
     const bankRad = (robot.rotation.z + player.rotation.z) * 1.4 + trickG.rotation.z, bankDeg = bankRad * 180 / Math.PI;
-    const hdg = (((90 - (tut ? 0 : Hd(dist)) * 180 / Math.PI + vx * 3) % 360) + 360) % 360;
+    // real compass headings: runway Two-Six on the ground, then each leg of the route as it lies on the map, swinging
+    // smoothly through the turns (and through the climb-out turn after take-off)
+    let want;
+    if (tko) want = 260 - player.rotation.y * 180 / Math.PI;   // on the taxiway Santa faces the runway (170), then lines up on 260
+    else if (tut) want = 260;
+    else { const lap = dist < 0 ? -1 : Math.floor(dist / LAP), ld = dist < 0 ? dist : dist - lap * LAP; want = trueHdg(ld, lap) + vx * 3; }
+    hdgS += angDiff(want, hdgS) * Math.min(1, dt * (tko ? 8 : 1.4));
+    const hdg = ((hdgS % 360) + 360) % 360;
     // climb rate -> flight path angle (pitch); how fast that angle changes at this speed, plus the bank, gives the G load
     if (pyPrev === null) pyPrev = py; const vs = dt > 0 ? (py - pyPrev) / dt : 0; pyPrev = py; vsS += (vs * 120 * 60 - vsS) * Math.min(1, dt * 3);
     const gam = Math.atan2(vsS / 60, Math.max(1, kt * 1.688)), gRate = dt > 0 ? (gam - gamS) / dt : 0; gamS += (gam - gamS) * Math.min(1, dt * 4);
     const pitchDeg = Math.max(-30, Math.min(30, gamS * 180 / Math.PI));
     const gT = Math.cos(gamS) / Math.max(.3, Math.cos(Math.max(-1.25, Math.min(1.25, bankRad)))) + Math.max(-2.5, Math.min(6.5, kt * .514 * gRate / 9.81 * .35)) + (trick > 0 ? 2.5 : 0);
-    gF += (gT - gF) * Math.min(1, dt * 2.5); gF = Math.max(-1.5, Math.min(9, gF)); gMax = Math.max(gMax, gF);
+    gF += ((tko ? Math.max(.95, Math.min(1.4, gT)) : gT) - gF) * Math.min(1, dt * 2.5);   // a gentle rotation on take-off, not a fighter's pull gF = Math.max(-1.5, Math.min(9, gF)); gMax = Math.max(gMax, gF);
     const cx = w / 2, cy = h * .40, side = Math.min(w * .3, 360), tapeH = Math.min(200, h * .3);
     // compass heading tape (top centre)
     { const tw = Math.min(380, w * .34), ty0 = 104, ppd = tw / 60;
@@ -1146,11 +1161,14 @@ function build() {
   // Scenery is cleared round the landmarks so nothing is buried in hills, houses or trees.
   const LMX = [[0, 1], [330, 1], [1150, 1], [2500, 1], [2850, 1], [PAV, 1], [5120, 1], [6820, 1], [VIA, 2]];   // 1: clear the left side; 2: both sides
   function applyVis(sg, fade) { const far = !!sg.userData.far, terr = sg.userData.terr, shown = [],
-      f = c => { const u = c.userData; if (u.v !== undefined || u.rd || terr.indexOf(c) >= 0) return; const v = !u.hideF && !u.hideL && !(u.det && far); if (v && !c.visible && fade) shown.push(c); c.visible = v; };
+      f = c => { const u = c.userData; if (u.v !== undefined || u.rd || terr.indexOf(c) >= 0) return; const v = !u.hideF && !u.hideL && !u.hideT && !(u.det && far); if (v && !c.visible && fade) shown.push(c); c.visible = v; };
     sg.userData.inland.children.forEach(f); sg.userData.coast.children[0].children.forEach(f); if (shown.length) fadeIn(shown, 1.4); }
   function setMode(sg) { const d = lapD - sg.position.z, md = modeAt(d), inl = md === "in"; sg.userData.open.visible = md === "sea"; if (md === "sea") { sg.userData.coast.visible = sg.userData.inland.visible = false; return; }
     // at Christmas Village Airfield the runway stays clear: no hedges or cross roads across it
     const field = d > -PRE - 170 && d < -PRE + RWY_L + 40; sg.userData.inland.children.forEach(c => { if (c.userData.clear) c.userData.hideF = field; });
+    // ...and nothing stands on taxiway Alpha or where Santa turns onto the runway: houses, trees and hills there are cleared
+    const taxi = c => { if (!c.userData.clut) return; const r = d - c.position.z; c.userData.hideT = d > -PRE - 200 && d < -PRE + 200 && Math.abs(r + PRE) < 26 && c.position.x > 4 && c.position.x < TAXI_X0 + 40; };
+    sg.userData.inland.children.forEach(taxi); sg.userData.coast.children[0].children.forEach(taxi);
     const m = ((d % LAP) + LAP) % LAP, open = VIEW.some(([a, b]) => m + SEG / 2 >= a && m - SEG / 2 <= b);
     sg.userData.coast.visible = !inl; sg.userData.inland.visible = inl; sg.userData.terr.forEach(t => { t.visible = !open; });
     const lm = d < -100 ? null : LMX.find(([a]) => Math.abs(m - a) < SEG / 2 + 90), clr = c => { if (c.userData.clut) c.userData.hideL = !!(lm && (lm[1] === 2 || c.position.x < 0)); };
@@ -1165,8 +1183,8 @@ function build() {
     keyVis(k, pressed);
     if (k !== " ") return;
     if (!pressed) { boosting = false; return; }
-    if (tko && !tko.go) {
-      if (tko.said && running && !repeat) {
+    if (tko) {   // on the ground Space only releases the brakes; boost (and the supersonic effects) wait until Santa is airborne
+      if (!tko.go && tko.said && running && !repeat) {
         tko.go = tko.t;
         AU.boost();
         bnEl.classList.remove("on");
@@ -1434,7 +1452,10 @@ function build() {
         else { lg.up.rotation.x = -.6 - .55 * sw; lg.el.rotation.x = .3 + 1.05 * Math.max(0, -c); } };
       gait(hL, false, 0); gait(hR, false, -.45); gait(aL, true, -.25); gait(aR, true, -.7);
       deer.rotation.x = Math.sin(ph - .4) * .07; deer.position.y = .1 + Math.cos(ph * 2) * .035; }
-    const bo = (surge > 0 || (boosting && boost > 0)) && run; AU.fly(mv, bo, run); if (bo && !boWas) AU.boost(); boWas = bo; vapour.update(dt, bo, t); flames.forEach((f, i) => { const k = (bo ? 1.7 : 1) * (1 + Math.sin(t * 40 + i) * .12 + Math.random() * .1); f.scale.set(1, k, 1); }); jetL.intensity = (bo ? 2.6 : 1.4) + Math.random() * .4;
+    const bo = (surge > 0 || (boosting && boost > 0)) && run && !tko; AU.fly(mv, bo, run); if (bo && !boWas) AU.boost(); boWas = bo; vapour.update(dt, bo, t);
+    if (bo) shake = Math.max(shake, .1);   // boosting: a gentle, steady buffet...
+    if (bo !== blurOn) { blurOn = bo; renderer.domElement.style.filter = bo ? "blur(.6px)" : ""; }   // ...and the view blurs ever so slightly (the HUD stays sharp)
+    flames.forEach((f, i) => { const k = (bo ? 1.7 : 1) * (1 + Math.sin(t * 40 + i) * .12 + Math.random() * .1); f.scale.set(1, k, 1); }); jetL.intensity = (bo ? 2.6 : 1.4) + Math.random() * .4;
     if (trick > 0) { trick = Math.max(0, trick - dt); const k = 1 - trick / 1.1, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       trickG.rotation.set(0, 0, rollDir * Math.PI * 2 * e); if (trick === 0) trickG.rotation.set(0, 0, 0); }
     if (sparks) { sparks.age += dt; const pa = sparks.p.geometry.attributes.position.array; sparks.vel.forEach((v, i) => { pa[i * 3] += v[0] * dt; pa[i * 3 + 1] += v[1] * dt; pa[i * 3 + 2] += v[2] * dt + mv * dt; v[1] -= 6 * dt; }); sparks.p.geometry.attributes.position.needsUpdate = true; sparks.p.material.opacity = Math.max(0, 1 - sparks.age); if (sparks.age >= 1) { scene.remove(sparks.p); sparks = null; } }

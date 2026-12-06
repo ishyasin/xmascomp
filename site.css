@@ -802,7 +802,8 @@ body.quizmode .stage { min-height: 0; height: calc(100vh - 63px); height: calc(1
 .advent .aarea:not(.haspic) { display: grid; align-items: center; }
 
 /* quiz tutorial: the three kinds of question */
-.qtypes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 6px 0 4px; }
+.qtypes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));   /* four kinds: two by two */ gap: 12px; margin: 6px 0 4px; }
+@media (max-width: 560px) { .qtypes { grid-template-columns: 1fr; } }
 .qtype { position: relative; border: 1px solid var(--line2); border-radius: 12px; padding: 14px 14px 12px 54px; background: rgba(255,255,255,.04); }
 .qtype .qtn { position: absolute; left: 12px; top: 12px; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #7a1d1d; color: #f2e6c8; font: 800 17px "Segoe UI", Arial, sans-serif; }
 .qtype strong { display: block; font-size: 17px; margin-bottom: 4px; }

@@ -163,11 +163,13 @@
             <label class="qchk"><input type="radio" name="qKind" value="text" checked> Written question</label>
             <label class="qchk"><input type="radio" name="qKind" value="image"> Guess the picture</label>
             <label class="qchk"><input type="radio" name="qKind" value="riddle"> Riddle (typed answer)</label>
+            <label class="qchk"><input type="radio" name="qKind" value="word"> Guess the word (whole picture, typed answer)</label>
           </fieldset>
           <div id="qPicBox" hidden>
             <div class="field"><label for="qFile">Picture (JPG or PNG)</label><input id="qFile" type="file" accept="image/jpeg,image/png,image/webp"></div>
             <div class="pic qprev"><canvas id="qCanvas" width="800" height="500" role="img" aria-label="Picture preview"></canvas><div class="qgrid" aria-hidden="true"></div><p class="qempty" id="qEmpty">No picture chosen</p></div>
-            <p class="qhint">Players type their answer, and you mark it in the Typed answers tab after the competition closes. It's cropped to fit (16:10) and cut into 20 tiles. Players start with 1 tile showing, and the rest uncover at random spots over the time limit. A right answer straight away scores full points, falling to 10% when the whole picture is showing.</p>
+            <p class="qhint" id="qWordHint" hidden>Guess the word: players see the whole picture straight away and type the word it shows. The faster a right answer, the more it scores (full points within 2 seconds, down to a quarter at the end). You mark it in the Typed answers tab after the competition closes. It's cropped to fit (16:10).</p>
+            <p class="qhint" id="qPicHint">Players type their answer, and you mark it in the Typed answers tab after the competition closes. It's cropped to fit (16:10) and cut into 20 tiles. Players start with 1 tile showing, and the rest uncover at random spots over the time limit. A right answer straight away scores full points, falling to 10% when the whole picture is showing.</p>
           </div>
           <div class="field"><label for="qText">Question</label><textarea id="qText" rows="3" maxlength="300" required></textarea></div>
           <div class="field" id="qAnsBox" hidden><label for="qAnswer">Answer <span class="hint">(to help you mark; players never see it)</span></label><input id="qAnswer" type="text" maxlength="150" placeholder="e.g. Buzz Lightyear"></div>
@@ -228,7 +230,7 @@
         <div><span>Accepted</span><strong id="mAccepted">0</strong></div>
         <div><span>Rejected</span><strong id="mRejected">0</strong></div>
       </div>
-      <p class="qnote" id="mNote">Players type their answers to picture questions and riddles. Accept or reject each one here once the competition has closed. Accepting adds the points that answer was worth when it was typed (for pictures, fewer the more of the picture was showing; for riddles, fewer the longer they took); rejecting adds none. You can change a verdict; the player's total follows it. Every verdict is in the activity log.</p>
+      <p class="qnote" id="mNote">Players type their answers to picture questions, riddles and guess the word. Accept or reject each one here once the competition has closed. Accepting adds the points that answer was worth when it was typed (for pictures, fewer the more of the picture was showing; for riddles, fewer the longer they took); rejecting adds none. You can change a verdict; the player's total follows it. Every verdict is in the activity log.</p>
       <div class="toolbar">
         <label class="qchk"><input id="mOnlyPending" type="checkbox" checked> Only show answers waiting to be marked</label>
         <button class="btn ghost small" type="button" id="mRefresh">Refresh</button>
@@ -541,8 +543,10 @@
   let qTiles = null;   // new tiles to upload; null = keep the current picture
   const qCtx = $("qCanvas").getContext("2d");
   const qKind = () => (document.querySelector("input[name=qKind]:checked") || {}).value || "text";
-  function qKindUI() { const k = qKind(), img = k === "image", typedQ = k !== "text"; $("qPicBox").hidden = !img; $("qAnsBox").hidden = !typedQ; $("qOptsBox").hidden = typedQ;
-    if (img && !$("qText").value.trim()) $("qText").value = "Who or what is in the picture?"; if (!img && $("qText").value === "Who or what is in the picture?") $("qText").value = "";
+  function qKindUI() { const k = qKind(), img = k === "image" || k === "word", typedQ = k !== "text"; $("qPicBox").hidden = !img; $("qWordHint").hidden = k !== "word"; $("qPicHint").hidden = k !== "image";
+    if (k === "word" && (!$("qText").value.trim() || $("qText").value === "Who or what is in the picture?")) $("qText").value = "Guess the word";
+    if (k !== "word" && $("qText").value === "Guess the word") $("qText").value = ""; $("qAnsBox").hidden = !typedQ; $("qOptsBox").hidden = typedQ;
+    if (k === "image" && !$("qText").value.trim()) $("qText").value = "Who or what is in the picture?"; if (!img && $("qText").value === "Who or what is in the picture?") $("qText").value = "";
     if (k === "riddle" && !$("qText").value.trim()) $("qText").placeholder = "e.g. I have hands but I can’t clap. What am I?"; }
   function qClearPic() { qCtx.clearRect(0, 0, 800, 500); $("qEmpty").hidden = false; qTiles = null; $("qFile").value = ""; }
   document.querySelectorAll("input[name=qKind]").forEach(r => r.addEventListener("change", () => { qKindUI(); if (qKind() !== "text" && $("qSecs").value === "20") $("qSecs").value = 30; if (qKind() === "text" && $("qSecs").value === "30") $("qSecs").value = 20; }));
@@ -583,7 +587,7 @@
     questions.forEach((q, idx) => {
       const tr = document.createElement("tr"); if (!q.active) tr.className = "is-hidden";
       const cell = document.createElement("td"), qt = document.createElement("strong"); qt.className = "qq"; qt.textContent = q.question; cell.appendChild(qt);
-      const meta = document.createElement("span"); meta.className = "qmeta"; meta.textContent = (q.kind === "image" ? "Guess the picture" : q.kind === "riddle" ? "Riddle (typed)" : "Written") + " · " + q.time_limit + " seconds"; cell.appendChild(meta);
+      const meta = document.createElement("span"); meta.className = "qmeta"; meta.textContent = (q.kind === "image" ? "Guess the picture" : q.kind === "word" ? "Guess the word" : q.kind === "riddle" ? "Riddle (typed)" : "Written") + " · " + q.time_limit + " seconds"; cell.appendChild(meta);
       if (!q.active) { const s = document.createElement("span"); s.className = "sub"; s.textContent = "Hidden: not in the quiz"; cell.appendChild(s); }
       const ol = document.createElement("ol"); ol.className = "qlist";
       q.options.forEach((o, i) => { const li = document.createElement("li"); li.textContent = o; if (show && i === q.correct_index) { li.className = "right"; li.append(" ✓"); } ol.appendChild(li); });
@@ -618,7 +622,7 @@
     qEditing = q; $("qMsg").textContent = "";
     $("qText").value = q.question; qInputs.forEach((x, i) => { x.value = q.options[i] || ""; }); if (q.kind === "text") $("qR" + (q.correct_index + 1)).checked = true; $("qAnswer").value = q.answer || "";
     $("qPoints").value = q.points; $("qSecs").value = q.time_limit; $("qActive").checked = q.active;
-    document.querySelector("input[name=qKind][value=" + q.kind + "]").checked = true; qKindUI(); if (q.kind === "image") qLoadPic(q.id); else qClearPic();
+    document.querySelector("input[name=qKind][value=" + q.kind + "]").checked = true; qKindUI(); if (q.kind === "image" || q.kind === "word") qLoadPic(q.id); else qClearPic();
     $("qfTitle").textContent = "Edit question"; $("qSave").textContent = "Save question"; $("qCancel").hidden = false;
     if (q.answered) $("qMsg").textContent = "Already answered by " + q.answered + ", so only “In the quiz” can change.";
     $("qText").focus(); $("qForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -647,12 +651,13 @@
     const empty = img ? null : qInputs.find(i => !i.value.trim()); if (empty) { $("qMsg").textContent = "Fill in all 4 options."; return empty.focus(); }
     if (!img && !right) { $("qMsg").textContent = "Tick the correct option."; return; }
     const secs = Number($("qSecs").value); if (!(secs >= 5 && secs <= 180)) { $("qMsg").textContent = "Seconds to answer must be 5 to 180."; return $("qSecs").focus(); }
-    if (qKind() === "image" && !qTiles && !(qEditing && qEditing.kind === "image")) { $("qMsg").textContent = "Choose a picture."; return $("qFile").focus(); }
+    const picQ = qKind() === "image" || qKind() === "word";
+    if (picQ && !qTiles && !(qEditing && (qEditing.kind === "image" || qEditing.kind === "word"))) { $("qMsg").textContent = "Choose a picture."; return $("qFile").focus(); }
     $("qSave").disabled = true;
     try {
       await rpc("admin_save_question", { p_id: qEditing ? qEditing.id : null, p_question: $("qText").value, p_options: img ? null : qInputs.map(i => i.value), p_correct: img ? null : Number(right.value), p_answer: img ? $("qAnswer").value : null,
         p_points: Number($("qPoints").value || 100), p_sort: qEditing ? qEditing.sort_order : null, p_active: $("qActive").checked,
-        p_kind: qKind(), p_time: secs, p_tiles: qKind() === "image" ? qTiles : null });
+        p_kind: qKind(), p_time: secs, p_tiles: picQ ? qTiles : null });
       qReset(); await loadQuestions(); $("qText").focus();
     } catch (e) { $("qMsg").textContent = e.message; }
     $("qSave").disabled = false;
@@ -698,7 +703,7 @@
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-vapour", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-taxiclear", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-hd", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
