@@ -691,3 +691,15 @@ body.quizmode .stage { min-height: 0; height: calc(100vh - 63px); height: calc(1
 .advent .typed .row { display: block; } .advent .typed .row input { width: 100%; }
 /* admin: entry flagged for copying a quiz question */
 .copybadge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #8f1d2a; color: #fff; font-size: 12px; font-weight: 800; }
+
+/* quiz riddles: the answer box sits centred under the riddle */
+.advent .typed.riddleform { width: min(100%, 640px); margin: 0 auto; align-content: center; height: 100%; }
+.advent .aarea:not(.haspic) { display: grid; align-items: center; }
+
+/* quiz tutorial: the three kinds of question */
+.qtypes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 6px 0 4px; }
+.qtype { position: relative; border: 1px solid var(--line2); border-radius: 12px; padding: 14px 14px 12px 54px; background: rgba(255,255,255,.04); }
+.qtype .qtn { position: absolute; left: 12px; top: 12px; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #7a1d1d; color: #f2e6c8; font: 800 17px "Segoe UI", Arial, sans-serif; }
+.qtype strong { display: block; font-size: 17px; margin-bottom: 4px; }
+.qtype p { margin: 0 0 6px; color: var(--soft); font-size: 14.5px; }
+.qtype .qts { color: var(--gold); font-weight: 600; margin: 0; }
