@@ -7,13 +7,143 @@
 <title>Admin – The Pharmacy Christmas Competition 2026</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
+<style>
+/* ===== Admin panel: professional light theme, ED&G navy header, modular tabs (body.adm) =====
+   The shared components read the colour variables, so redefining them here turns the whole panel light. */
+body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; --line2: #cfd7e6; --teal: #12a0ad; --teal-lt: #0e7c87; --teal-pale: #7fd3da;
+  --gold: #8a5a00; --text: #172033; --soft: #4a5672; --muted: #5b6680; --white: #172033; --bad: #b3261e; --good: #1e7a45;
+  background: #f4f6fa; color: #172033; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+.adm .btn { min-height: 40px; padding: 0 16px; border-radius: 8px; background: #12a0ad; color: #fff; font-weight: 600; font-size: 14px; }
+.adm .btn:hover { background: #0e8792; color: #fff; }
+.adm .btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; }
+.adm .btn.ghost { background: #fff; color: #172033; border: 1px solid #cfd7e6; } .adm .btn.ghost:hover { border-color: #12a0ad; background: #f6fbfc; }
+.adm .btn.bad, .adm .btn.danger:not(.ghost) { background: #c8202f; color: #fff; } .adm .btn.bad:hover { background: #a90d26; }
+.adm .btn.ghost.danger { color: #b3261e; border-color: #f1c4c4; background: #fff5f5; }
+.adm .btn.go { background: #1e7a45; color: #fff; } .adm .btn.go:hover { background: #17643a; }
+/* header */
+.ahead { background: #1a2744; color: #fff; }
+.ahead-in { max-width: 1320px; margin: 0 auto; padding: 0 28px; min-height: 64px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.alogo { display: inline-flex; flex-direction: column; gap: 4px; font: 800 22px/1 Inter, "Segoe UI", sans-serif; color: #fff; }
+.alogo i { font-style: normal; color: #5fd4de; } .alogo sup { font-size: 9px; font-weight: 700; margin-left: 1px; }
+.alogo::after { content: ""; display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #7fd3da 0 33.3%, #12a0ad 33.3% 66.6%, #4caf50 66.6%); }
+.alogo.dark { color: #1a2744; align-self: flex-start; } .alogo.dark i { color: #12a0ad; }
+.adiv { width: 1px; height: 28px; background: rgba(255,255,255,.2); }
+.aname { display: flex; flex-direction: column; } .aname strong { font-size: 15px; } .aname small { font-size: 12px; color: #aeb9d1; }
+.ahead .admin-bar { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.ahead .admin-bar[hidden] { display: none; }
+.ahead .admin-bar a { color: #cfe9f2; font-weight: 600; text-decoration: none; } .ahead .admin-bar a:hover { text-decoration: underline; }
+.aemail { color: #aeb9d1; }
+.ahead .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.3); min-height: 34px; }
+.apill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-weight: 600; background: rgba(255,255,255,.1); color: #dfe6f3; }
+.apill .dot { width: 8px; height: 8px; border-radius: 50%; background: #aeb9d1; }
+.apill.open { background: rgba(76,175,80,.18); color: #b9f0c2; } .apill.open .dot { background: #4caf50; }
+.apill.soon { background: rgba(243,193,75,.18); color: #ffe39a; } .apill.soon .dot { background: #f3c14b; }
+/* tabs bar */
+.adm .admin-wrap { max-width: none; padding: 0; }
+.adm .tabs { background: #fff; border-bottom: 1px solid #e2e7f0; margin: 0; padding: 0 max(28px, calc((100% - 1320px) / 2 + 14px)); gap: 2px; justify-content: flex-start; }
+.adm .tabs button { min-height: 52px; padding: 0 14px; color: #4a5672; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.adm .tabs button[aria-selected="true"] { color: #0e7c87; border-bottom-color: #12a0ad; font-weight: 700; }
+.adm .tabs .badge { padding: 2px 7px; border: 0; background: #c8202f; color: #fff; font-size: 11px; letter-spacing: 0; }
+.apage { max-width: 1320px; margin: 0 auto; padding: 26px 28px 56px; }
+.phead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.phead h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.01em; color: #172033; }
+.phead p { margin: 4px 0 0; color: #5b6680; font-size: 14px; max-width: 760px; }
+.pacts { display: flex; gap: 10px; flex-wrap: wrap; }
+/* modules */
+.adm .box { background: #fff; border: 1px solid #e2e7f0; border-radius: 12px; padding: 20px 22px; gap: 14px; box-shadow: 0 1px 2px rgba(20,30,60,.04); }
+.adm .box h2 { font-size: 16px; font-weight: 700; color: #172033; }
+.adm .box p { color: #4a5672; }
+.adm .box.flush { padding: 0; gap: 0; overflow: hidden; }
+.modsub { margin: -8px 0 0 !important; font-size: 13px !important; color: #5b6680 !important; }
+.modsub.pad { margin: 0 !important; padding: 0 18px 12px; }
+.modtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.linkbtn { border: 0; background: none; padding: 0; color: #0e7c87; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; margin-left: auto; } .linkbtn:hover { text-decoration: underline; }
+.adm .stats, .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 20px; }
+.adm .stats.kpis6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.adm .stats div, .kpi { background: #fff; border: 1px solid #e2e7f0; border-radius: 12px; padding: 16px 18px; }
+.adm .stats span, .kpi span { display: block; font-size: 13px; color: #5b6680; font-weight: 600; }
+.adm .stats strong, .kpi strong { display: block; font-size: 28px; font-weight: 800; color: #172033; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi em { display: block; font-style: normal; font-size: 13px; color: #5b6680; margin-top: 2px; } .kpi em.warn { color: #b3261e; }
+/* overview */
+.ovgrid { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.ovgrid .live { flex: 999 1 560px; min-width: 0; padding: 0; gap: 0; }
+.ovgrid .live h2 { padding: 18px 22px; border-bottom: 1px solid #edf0f5; }
+.lrow { display: flex; align-items: center; gap: 16px; padding: 16px 22px; border-bottom: 1px solid #edf0f5; flex-wrap: wrap; }
+.lrow .lt { flex: 1 1 260px; display: flex; flex-direction: column; } .lrow .lt strong { font-size: 14px; } .lrow .lt span { font-size: 13px; color: #5b6680; }
+.lrow .state { padding: 4px 10px; border-radius: 999px; background: #eef1f6; color: #4a5672; font-size: 12px; font-weight: 700; }
+.lrow .state.open { background: #e6f4ea; color: #1e6b3a; } .lrow .state.soon { background: #fff1dc; color: #8a5a00; } .lrow .state.closed { background: #eef1f6; color: #4a5672; }
+.lrow code.state { background: #f1f4f9; color: #172033; font: 700 13px ui-monospace, Consolas, monospace; letter-spacing: .06em; }
+.live .okmsg, .live .msg { margin: 0; padding: 0 22px; } .live .okmsg:empty, .live .msg:empty { display: none; } .live .okmsg:not(:empty), .live .msg:not(:empty) { padding: 12px 22px; }
+.ovside { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.check li { display: flex; gap: 10px; align-items: center; }
+.check .mk { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c3cbdb; display: grid; place-items: center; font-size: 12px; color: #fff; }
+.check li.ok .mk { background: #2e8b57; border-color: #2e8b57; }
+.log.mini li { padding: 8px 0; font-size: 13px; } .log.mini li:last-child { border-bottom: 0; }
+/* event */
+.evgrid { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.evgrid > form#evForm { flex: 1 1 520px; min-width: 0; }
+.modcol { display: flex; flex-direction: column; gap: 20px; flex: 1 1 420px; min-width: 0; }
+.evgrid > form#evForm > .modcol { flex: none; }
+.saverow { margin-top: 16px; align-items: center; }
+/* entries */
+.adm .toolbar { margin: 0; padding: 14px 18px; border-bottom: 1px solid #edf0f5; }
+.adm .toolbar h2 { margin: 0 auto 0 0; font-size: 16px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #cfd7e6; background: #fff; color: #4a5672; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; }
+.chip.on { background: #172033; border-color: #172033; color: #fff; }
+.adm .board { border: 0; border-radius: 0; background: #fff; }
+.adm .board th { background: #f8fafc; font-size: 12px; color: #5b6680; padding: 12px 16px; }
+.adm .board td { padding: 12px 16px; border-bottom-color: #edf0f5; }
+.adm .board .pos { color: #8a93a8; }
+.adm .board .acts button { min-height: 32px; background: #fff; border-color: #cfd7e6; color: #172033; font-size: 13px; }
+.adm .box.flush > .msg:empty { display: none; } .adm .box.flush > .msg { padding: 10px 18px; margin: 0; }
+.adm .box.danger { margin-top: 20px; border-color: #f1c4c4; }
+.dz { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } .dz > div { flex: 1 1 460px; display: flex; flex-direction: column; gap: 6px; }
+.dz h2 { color: #b3261e !important; } .dz input { width: 170px; }
+.adm .copybadge { background: #fff1dc; color: #8a5a00; } .adm .flag-btn { background: #fde8e8; border-color: #f1c4c4; color: #b3261e; }
+/* quiz */
+.seg { display: inline-flex; gap: 4px; padding: 4px; background: #e9edf4; border-radius: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.seg button { min-height: 34px; padding: 0 16px; border: 0; border-radius: 7px; background: transparent; color: #4a5672; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; }
+.seg button[aria-selected="true"] { background: #fff; color: #172033; font-weight: 700; box-shadow: 0 1px 2px rgba(20,30,60,.12); }
+.qgridx { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.qmain { flex: 999 1 600px; min-width: 0; }
+.qside { flex: 1 1 380px; min-width: 0; position: sticky; top: 16px; }
+.tfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid #edf0f5; flex-wrap: wrap; }
+.tfoot .msg { margin: 0; min-height: 0; }
+.adm .qkind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.adm .qkind .qchk { min-height: 44px; padding: 0 12px; border: 1px solid #cfd7e6; border-radius: 8px; font-size: 13px; }
+.adm .qkind .qchk:has(input:checked) { border: 2px solid #12a0ad; background: #effafb; }
+.adm .qchk.qtut { margin: 0; padding: 10px 12px; border-radius: 8px; background: #f4f6fa; min-height: 0; }
+.adm .qprev { background: #eef1f6; border-radius: 8px; }
+.adm .qnote { margin: 0 0 14px; }
+/* games */
+.adm .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.adm .card { background: #fff; border: 1px solid #e2e7f0; border-radius: 12px; }
+.adm .card .tag { color: #0e7c87; font-size: 12px; } .adm .card h3 { font-size: 20px; color: #172033; } .adm .card p { color: #4a5672; }
+/* sign in, dialogs, inputs */
+.adm .admin-login { margin: 72px auto; padding: 30px; gap: 14px; }
+.adm .admin-login h1 { margin: 6px 0 0; font-size: 24px; font-weight: 800; color: #172033; }
+.adm dialog { background: #fff; color: #172033; border-color: #e2e7f0; box-shadow: 0 24px 60px rgba(20,30,60,.25); }
+.adm dialog::backdrop { background: rgba(20,30,60,.45); }
+.adm .admin-wrap input[type=text], .adm .admin-wrap input[type=email], .adm .admin-wrap input[type=password], .adm .admin-wrap input[type=number], .adm .admin-wrap input[type=datetime-local], .adm .admin-wrap input[type=search], .adm .admin-wrap textarea, .adm .admin-wrap select { background: #fff; color: #172033; border: 1px solid #cfd7e6; border-radius: 8px; min-height: 40px; height: auto; }
+.adm .admin-wrap textarea { padding: 10px 12px; }
+.adm .admin-wrap input:focus, .adm .admin-wrap textarea:focus { outline: none; border-color: #12a0ad; box-shadow: 0 0 0 3px rgba(18,160,173,.18); }
+.adm .comp-list li { background: #fff; border-color: #e2e7f0; } .adm .comp-list .n { color: #172033; }
+.adm .icon-btn { background: #fff; border-color: #cfd7e6; color: #172033; }
+@media (max-width: 900px) { .adm .stats, .kpis, .adm .stats.kpis6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .adiv, .aname small { display: none; } .qside { position: static; } }
+</style>
 </head>
-<body>
-<header class="top">
-  <div class="wrap">
-    <strong style="color:#fff">The Pharmacy Christmas Competition 2026 · Admin</strong>
+<body class="adm">
+<header class="ahead">
+  <div class="ahead-in">
+    <span class="alogo" aria-label="ED&amp;G™"><span>ED<i>&amp;</i>G<sup>™</sup></span></span>
+    <span class="adiv" aria-hidden="true"></span>
+    <span class="aname"><strong>The Pharmacy Christmas Competition 2026</strong><small>Admin</small></span>
     <div class="admin-bar" id="who" hidden>
-      <span>Signed in as <strong id="whoEmail" style="color:#fff"></strong></span>
+      <span class="apill" id="hdrPill"><span class="dot"></span><span id="hdrState">…</span></span>
+      <a href="index.html" target="_blank" rel="noopener">View site ↗</a>
+      <span class="aemail" id="whoEmail"></span>
       <button class="btn ghost small" type="button" id="signOut">Sign out</button>
     </div>
   </div>
@@ -23,7 +153,8 @@
 
   <!-- Sign in -->
   <form class="box admin-login" id="login" novalidate>
-    <h1 style="margin:0;font-size:28px;color:#fff">Admin sign in</h1>
+    <span class="alogo dark" aria-hidden="true"><span>ED<i>&amp;</i>G<sup>™</sup></span></span>
+    <h1>Admin sign in</h1>
     <p>For the competition organiser only.</p>
     <div class="field"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required></div>
     <div class="field"><label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required></div>
@@ -33,97 +164,102 @@
 
   <!-- Admin app -->
   <div id="app" hidden>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px">
-      <h1 style="margin:0;font-size:30px;color:#fff" id="appTitle">Competition admin</h1>
-    </div>
+    <nav class="tabs" role="tablist" aria-label="Admin sections">
+      <button role="tab" id="tOverview" aria-controls="pOverview" aria-selected="true" type="button">Overview</button>
+      <button role="tab" id="tEvent" aria-controls="pEvent" aria-selected="false" type="button" tabindex="-1">Event</button>
+      <button role="tab" id="tEntries" aria-controls="pEntries" aria-selected="false" type="button" tabindex="-1">Entries</button>
+      <button role="tab" id="tQuiz" aria-controls="pQuiz" aria-selected="false" type="button" tabindex="-1">Quiz</button>
+      <button role="tab" id="tMark" aria-controls="pMark" aria-selected="false" type="button" tabindex="-1">Marking <span class="badge" id="markBadge" hidden></span></button>
+      <button role="tab" id="tTest" aria-controls="pTest" aria-selected="false" type="button" tabindex="-1">Games</button>
+      <button role="tab" id="tLog" aria-controls="pLog" aria-selected="false" type="button" tabindex="-1">Activity</button>
+    </nav>
+    <div class="apage">
 
-    <!-- Quick controls: open/close and access code -->
-    <section class="box quick" aria-label="Quick controls">
-      <div class="quick-row">
-        <div class="quick-state">
-          <span class="lbl">The competition is</span>
-          <strong id="qState">…</strong>
-          <span class="hint" id="qWhen"></span>
-        </div>
-        <button class="btn big" type="button" id="toggleBtn" disabled>…</button>
+    <!-- Overview -->
+    <section id="pOverview" role="tabpanel" aria-labelledby="tOverview">
+      <div class="phead"><div><h1>Overview</h1><p>What needs you today, at a glance.</p></div>
+        <div class="pacts"><button class="btn ghost" type="button" data-test="quiz">Test the quiz</button><button class="btn" type="button" id="ovGoMark">Mark answers</button></div></div>
+      <div class="kpis">
+        <div class="kpi"><span>Entries</span><strong id="ovEntries">–</strong><em id="ovEntriesSub"></em></div>
+        <div class="kpi"><span>Answers to mark</span><strong id="ovMark">–</strong><em class="warn">Riddles, pictures and words</em></div>
+        <div class="kpi"><span>Flagged entries</span><strong id="ovFlags">–</strong><em id="ovFlagsSub"></em></div>
+        <div class="kpi"><span>Quiz questions</span><strong id="ovQs">–</strong><em id="ovQsSub"></em></div>
       </div>
-      <div class="quick-row">
-        <div class="quick-state">
-          <span class="lbl">Results (leaderboard and placings)</span>
-          <strong id="rState">…</strong>
-          <span class="hint">Hidden from players until you reveal them. You can always see scores in Entries.</span>
+      <div class="ovgrid">
+        <section class="box mod live" aria-label="Live controls">
+          <h2>Live controls</h2>
+          <div class="lrow"><div class="lt"><strong>Competition</strong><span id="qWhen"></span></div><span class="state" id="qState">…</span><button class="btn small" type="button" id="toggleBtn" disabled>…</button></div>
+          <div class="lrow"><div class="lt"><strong>Results</strong><span>Leaderboard and placings stay hidden from players until you reveal them.</span></div><span class="state" id="rState">…</span><button class="btn small" type="button" id="resultsBtn" disabled>…</button></div>
+          <div class="lrow"><div class="lt"><strong>Email check</strong><span>Players confirm their NHSmail with a 6-digit code before the quiz starts.</span></div><span class="state" id="vState">…</span><button class="btn small" type="button" id="verifyBtn" disabled>…</button></div>
+          <div class="lrow"><div class="lt"><strong>Access code</strong><span id="ovAttempts"></span></div><code class="state code" id="ovCode">…</code><button class="btn small ghost" type="button" id="ovGoCode">Change</button></div>
+          <p class="okmsg" id="ovOk" role="status"></p><p class="msg" id="ovMsg" role="alert"></p>
+        </section>
+        <div class="ovside">
+          <section class="box mod"><h2>Ready for launch</h2><ul class="check" id="ovCheck"></ul></section>
+          <section class="box mod"><div class="modtop"><h2>Recent activity</h2><button class="linkbtn" type="button" id="ovGoLog">All activity</button></div><ul class="log mini" id="ovLog"></ul></section>
         </div>
-        <button class="btn big" type="button" id="resultsBtn" disabled>…</button>
       </div>
-      <div class="quick-row">
-        <div class="quick-state">
-          <span class="lbl">Email check (6-digit code to their NHSmail)</span>
-          <strong id="vState">…</strong>
-          <span class="hint">When on, players must type a code emailed to their @nhs.net address before the quiz starts, so nobody can enter with a made-up address. Only switch it on once Resend is connected to this Supabase project (see the README), and test it with your own NHSmail first.</span>
-        </div>
-        <button class="btn big" type="button" id="verifyBtn" disabled>…</button>
-      </div>
-      <form class="quick-row" id="codeForm" novalidate>
-        <div class="field" style="flex:1 1 320px">
-          <label for="fCode">Access code to get into the games</label>
-          <div class="inline">
-            <input id="fCode" class="code" type="text" maxlength="40" autocomplete="off" spellcheck="false" required aria-describedby="codeHint">
-            <button class="btn ghost small" type="button" id="genCode">Generate</button>
-            <button class="btn small" type="submit" id="codeBtn">Set code</button>
-          </div>
-          <span class="hint" id="codeHint">Players type this on the homepage. 3 to 40 characters, not case-sensitive. Changing it doesn't affect anyone already playing.</span>
-        </div>
-      </form>
-      <p class="hint" id="qAttempts" style="margin:0;font-size:14px;color:#c9d3e6"></p>
-      <p class="okmsg" id="qOk" role="status"></p>
-      <p class="msg" id="qMsg" role="alert"></p>
     </section>
-    <div class="tabs" role="tablist" aria-label="Admin sections">
-      <button role="tab" id="tEvent" aria-controls="pEvent" aria-selected="true" type="button">Event</button>
-      <button role="tab" id="tEntries" aria-controls="pEntries" aria-selected="false" type="button" tabindex="-1">Entries and scores</button>
-      <button role="tab" id="tQuiz" aria-controls="pQuiz" aria-selected="false" type="button" tabindex="-1">Quiz questions</button>
-      <button role="tab" id="tMark" aria-controls="pMark" aria-selected="false" type="button" tabindex="-1">Typed answers <span class="badge" id="markBadge" hidden></span></button>
-      <button role="tab" id="tTest" aria-controls="pTest" aria-selected="false" type="button" tabindex="-1">Test the games</button>
-      <button role="tab" id="tLog" aria-controls="pLog" aria-selected="false" type="button" tabindex="-1">Activity log</button>
-    </div>
 
     <!-- Event -->
-    <section id="pEvent" role="tabpanel" aria-labelledby="tEvent">
+    <section id="pEvent" role="tabpanel" aria-labelledby="tEvent" hidden>
+      <div class="phead"><div><h1>Event</h1><p>When it runs, what players see, and how they get in.</p></div></div>
+      <div class="evgrid">
       <form id="evForm" novalidate>
-        <div class="grid2">
-          <div class="box">
-            <h2>Schedule</h2>
+        <div class="modcol">
+          <div class="box mod">
+            <h2>Schedule</h2><p class="modsub">The homepage counts down to the opening time.</p>
             <div class="field"><label for="fName">Event name</label><input id="fName" type="text" maxlength="80" required></div>
             <div class="field"><label for="fStart">Opens</label><input id="fStart" type="datetime-local" required><span class="hint">The homepage counts down to this time. Entries open at this time.</span></div>
             <div class="field"><label for="fEnd">Closes</label><input id="fEnd" type="datetime-local" required><span class="hint">No new entries after this. All entries (names, emails and scores) are deleted automatically 7 days after this time, so reveal the results and contact winners before then.</span></div>
           </div>
-          <div class="box">
+          <div class="box mod">
             <h2>The menu</h2>
             <p>After the access code, players pick from these tiles. Only <strong>The Christmas Quiz</strong> is scored and counts for the prizes (name and @nhs.net email, one go). Sleigh Ride and Dispensary Dash are just for fun: no entry needed, play as often as they like. Tick the ones to show; the arrows set the order.</p>
             <ul class="comp-list" id="comps"></ul>
             <div class="field"><label for="fMins">Quiz time limit (minutes)</label><input id="fMins" type="number" min="1" max="15" step="1" required style="max-width:140px"><span class="hint" id="totalHint"></span></div>
           </div>
         </div>
-        <div class="inline" style="margin-top:18px;align-items:center">
+        <div class="inline saverow">
           <button class="btn" type="submit" id="saveBtn">Save changes</button>
           <span class="okmsg" id="evOk" role="status"></span>
         </div>
         <p class="msg" id="evMsg" role="alert"></p>
       </form>
-      <form class="box" id="prizeForm" novalidate style="margin-top:22px;max-width:640px">
+        <div class="modcol">
+          <form class="box mod" id="codeForm" novalidate>
+            <h2>Getting in</h2><p class="modsub">Players type the access code on the homepage. The email check is on the Overview.</p>
+            <div class="field">
+              <label for="fCode">Access code</label>
+              <div class="inline">
+                <input id="fCode" class="code" type="text" maxlength="40" autocomplete="off" spellcheck="false" required aria-describedby="codeHint">
+                <button class="btn ghost small" type="button" id="genCode">Generate</button>
+                <button class="btn small" type="submit" id="codeBtn">Set code</button>
+              </div>
+              <span class="hint" id="codeHint">3 to 40 characters, not case-sensitive. Changing it doesn't affect anyone already playing.</span>
+            </div>
+            <p class="hint" id="qAttempts"></p>
+            <p class="okmsg" id="cOk" role="status"></p>
+            <p class="msg" id="cMsg" role="alert"></p>
+          </form>
+      <form class="box mod" id="prizeForm" novalidate>
         <h2>Prizes</h2>
-        <p>Shown on the homepage as 1st, 2nd and 3rd prizes, sponsored by Pharmacy Board. Leave one blank to show "To be revealed".</p>
+        <p class="modsub">Shown on the homepage, sponsored by Pharmacy Board. Leave one blank to show “To be revealed”.</p>
         <div class="field"><label for="p1">1st prize</label><input id="p1" type="text" maxlength="120"></div>
         <div class="field"><label for="p2">2nd prize</label><input id="p2" type="text" maxlength="120"></div>
         <div class="field"><label for="p3">3rd prize</label><input id="p3" type="text" maxlength="120"></div>
         <div class="inline" style="align-items:center"><button class="btn" type="submit" id="prizeBtn">Save prizes</button><span class="okmsg" id="prizeOk" role="status"></span></div>
         <p class="msg" id="prizeMsg" role="alert"></p>
       </form>
+        </div>
+      </div>
     </section>
 
     <!-- Entries -->
     <section id="pEntries" role="tabpanel" aria-labelledby="tEntries" hidden>
-      <div class="stats">
+      <div class="phead"><div><h1>Entries</h1><p>Everyone who entered the quiz. Emails are deleted 7 days after closing.</p></div>
+        <div class="pacts"><button class="btn ghost" type="button" id="refresh">Refresh</button><button class="btn ghost" type="button" id="csv">Export CSV</button></div></div>
+      <div class="stats kpis6">
         <div><span>Entries</span><strong id="sAll">0</strong></div>
         <div><span>Finished</span><strong id="sDone">0</strong></div>
         <div><span>In progress or abandoned</span><strong id="sLive">0</strong></div>
@@ -131,42 +267,81 @@
         <div><span>Entries flagged</span><strong id="sFlag">0</strong></div>
         <div><span>Copied a quiz question</span><strong id="sCopy">0</strong></div>
       </div>
-      <div class="toolbar">
-        <label for="search" class="sr-only">Search entries</label>
-        <input id="search" type="search" placeholder="Search by name or email">
-        <button class="btn ghost small" type="button" id="refresh">Refresh</button>
-        <button class="btn ghost small" type="button" id="csv">Export CSV</button>
-      </div>
-      <div class="board">
-        <table id="entries">
-          <caption class="sr-only">All entries</caption>
-          <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Flight <small>(old, not scored)</small></th><th scope="col" class="num">Dash <small>(old, not scored)</small></th><th scope="col" class="num">Quiz</th><th scope="col" class="num">Total</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
-        </table>
-      </div>
-      <p class="msg" id="enMsg" role="alert"></p>
-      <div class="box danger" style="margin-top:28px">
-        <h3>Reset for launch</h3>
-        <p>Wipe the slate clean before the event: deletes every entry (including test attempts) with all their scores, flags, quiz answers and typed answers, clears any wrong-code lockouts, and hides the results again. Your questions, settings, prizes, access code and admins are kept. This can't be undone.</p>
+      <section class="box mod flush">
+        <div class="toolbar">
+          <label for="search" class="sr-only">Search entries</label>
+          <input id="search" type="search" placeholder="Search by name or email">
+          <div class="chips" role="group" aria-label="Show">
+            <button type="button" class="chip on" data-ef="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-ef="done" aria-pressed="false">Finished</button>
+            <button type="button" class="chip" data-ef="live" aria-pressed="false">In progress</button>
+            <button type="button" class="chip" data-ef="flag" aria-pressed="false">Flagged</button>
+          </div>
+        </div>
+        <div class="board">
+          <table id="entries">
+            <caption class="sr-only">All entries</caption>
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Flight <small>(old)</small></th><th scope="col" class="num">Dash <small>(old)</small></th><th scope="col" class="num">Quiz</th><th scope="col" class="num">Total</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="msg" id="enMsg" role="alert"></p>
+      </section>
+      <section class="box mod danger">
+        <div class="dz"><div><h2>Reset for launch</h2>
+        <p>Wipe the slate clean before the event: deletes every entry (including test attempts) with all their scores, flags, quiz answers and typed answers, clears any wrong-code lockouts, and hides the results again. Your questions, settings, prizes, access code and admins are kept. This can't be undone.</p></div>
         <form class="inline" id="wipeForm" novalidate>
           <label for="wipeTxt" class="sr-only">Type RESET to confirm</label>
-          <input id="wipeTxt" type="text" placeholder="Type RESET" autocomplete="off" style="max-width:220px">
-          <button class="btn bad small" type="submit">Reset for launch</button>
-        </form>
-      </div>
+          <input id="wipeTxt" type="text" placeholder="Type RESET" autocomplete="off">
+          <button class="btn bad" type="submit">Reset for launch</button>
+        </form></div>
+      </section>
     </section>
 
-    <!-- Quiz questions -->
+    <!-- Quiz -->
     <section id="pQuiz" role="tabpanel" aria-labelledby="tQuiz" hidden>
-      <div class="stats">
+      <div class="phead"><div><h1>Quiz</h1><p>Players get the questions one at a time, in a different random order each, with the options shuffled. The server marks every answer.</p></div>
+        <div class="pacts"><button class="btn ghost" type="button" data-test="quiz">Test the quiz</button></div></div>
+      <div class="stats kpis4">
         <div><span>Questions in the quiz</span><strong id="qOn">0</strong></div>
         <div><span>Tutorial questions</span><strong id="qTutN">0</strong></div>
-        <div><span>Hidden</span><strong id="qOff">0</strong></div>
+        <div><span>Switched off</span><strong id="qOff">0</strong></div>
         <div><span>Total points available</span><strong id="qPts">0</strong></div>
       </div>
-      <p class="qnote">Questions and answers are stored only in the database. Players get one question at a time, with the questions in a different random order for each player (so people sitting together aren’t on the same question), the 4 options in a different order for each player, and nothing that shows which is right. The order of the list below is only for your own tidiness. The server marks each answer.</p>
-      <div class="grid2">
-        <form class="box" id="qForm" novalidate>
+      <div class="seg" role="tablist" aria-label="Quiz sections">
+        <button type="button" role="tab" id="qsQuiz" aria-selected="true">Questions</button>
+        <button type="button" role="tab" id="qsTut" aria-selected="false" tabindex="-1">Tutorial</button>
+        <button type="button" role="tab" id="qsImport" aria-selected="false" tabindex="-1">Import many</button>
+      </div>
+      <div class="qgridx">
+        <div class="qmain">
+          <section class="box mod flush" id="qListBox">
+            <div class="toolbar">
+              <h2 id="qListTitle">Questions, in list order</h2>
+              <label class="qchk"><input id="qShow" type="checkbox"> Show answers</label>
+              <button class="btn ghost small" type="button" id="qRefresh">Refresh</button>
+            </div>
+            <p class="modsub pad" id="qListNote">The order here is only for your own tidiness; players get a random order.</p>
+            <div class="board">
+              <table id="qTable">
+                <caption class="sr-only">Quiz questions</caption>
+                <thead><tr><th scope="col">#</th><th scope="col">Question and options</th><th scope="col" class="num">Points</th><th scope="col" class="num">Answered</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="tfoot"><p class="msg" id="qlMsg" role="alert"></p><button class="btn ghost small danger" type="button" id="qClear">Delete all questions</button></div>
+          </section>
+          <div id="qImportBox" hidden>
+        <form class="box mod" id="qBulk" novalidate>
+          <h2>Import many questions</h2>
+          <p>Paste from Excel or a CSV, one question per line: <strong>Question, Option 1, Option 2, Option 3, Option 4, Correct (1 to 4)</strong>, and optionally Points and Seconds to answer (5 to 180, 20 if blank). A heading row is skipped. Picture questions are added one at a time with the form.</p>
+          <div class="field"><label for="qPaste" class="sr-only">Questions to add</label><textarea id="qPaste" rows="7" placeholder="Which vitamin is made in the skin in sunlight?, Vitamin A, Vitamin C, Vitamin D, Vitamin K, 3"></textarea></div>
+          <p class="msg" id="qbMsg" role="alert"></p>
+          <div class="inline"><button class="btn" type="submit" id="qbGo">Add these questions</button><button class="btn ghost" type="button" id="qTpl">Download template</button></div>
+        </form>
+          </div>
+        </div>
+        <form class="box mod qside" id="qForm" novalidate>
           <h2 id="qfTitle">Add a question</h2>
           <fieldset class="qkind"><legend>Type of question</legend>
             <label class="qchk"><input type="radio" name="qKind" value="text" checked> MCQ (multiple choice)</label>
@@ -197,60 +372,41 @@
           <p class="msg" id="qMsg" role="alert"></p>
           <div class="inline"><button class="btn" type="submit" id="qSave">Add question</button><button class="btn ghost" type="button" id="qCancel" hidden>Cancel edit</button></div>
         </form>
-        <form class="box" id="qBulk" novalidate>
-          <h2>Add many at once</h2>
-          <p>Paste from Excel or a CSV, one question per line: <strong>Question, Option 1, Option 2, Option 3, Option 4, Correct (1 to 4)</strong>, and optionally Points and Seconds to answer (5 to 180, 20 if blank). A heading row is skipped. Picture questions are added one at a time with the form.</p>
-          <div class="field"><label for="qPaste" class="sr-only">Questions to add</label><textarea id="qPaste" rows="7" placeholder="Which vitamin is made in the skin in sunlight?, Vitamin A, Vitamin C, Vitamin D, Vitamin K, 3"></textarea></div>
-          <p class="msg" id="qbMsg" role="alert"></p>
-          <div class="inline"><button class="btn" type="submit" id="qbGo">Add these questions</button><button class="btn ghost" type="button" id="qTpl">Download template</button></div>
-        </form>
       </div>
-      <div class="toolbar" style="margin-top:22px">
-        <h2 style="margin:0 auto 0 0;font-size:20px">Questions, in the order they're asked</h2>
-        <label class="qchk"><input id="qShow" type="checkbox"> Show answers</label>
-        <button class="btn ghost small" type="button" id="qRefresh">Refresh</button>
-        <button class="btn ghost small danger" type="button" id="qClear">Delete all questions</button>
-      </div>
-      <div class="board">
-        <table id="qTable">
-          <caption class="sr-only">Quiz questions</caption>
-          <thead><tr><th scope="col">#</th><th scope="col">Question and options</th><th scope="col" class="num">Points</th><th scope="col" class="num">Answered</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
-        </table>
-      </div>
-      <p class="msg" id="qlMsg" role="alert"></p>
     </section>
 
-    <!-- Test the games (admin only, nothing saved) -->
+    <!-- Games: test plays, nothing saved -->
     <section id="pTest" role="tabpanel" aria-labelledby="tTest" hidden>
-      <p class="qnote">Play any round as a player would, with your round length. Test plays aren't saved: no access code, no entry, no email, and nothing goes on the leaderboard. Works whether the competition is open or closed.</p>
+      <div class="phead"><div><h1>Games</h1><p>Play anything as a player would. Test plays are never saved: no access code, no entry, nothing on the leaderboard.</p></div></div>
       <div class="cards">
-        <article class="card"><div class="body"><span class="tag">Round</span><h3>Sleigh Ride</h3><p>Just for fun: not scored. Includes the tutorial, which you can skip here (players can't). The clock starts when the real flight begins. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
+        <article class="card"><div class="body"><span class="tag">Just for fun</span><h3>Sleigh Ride</h3><p>Not scored. Includes the tutorial, which you can skip here. Keyboard only.</p><button class="btn" type="button" data-test="flight">Play test</button></div></article>
         <article class="card"><div class="body"><span class="tag">Just for fun</span><h3>Dispensary Dash</h3><p>Not scored. Players can play it as often as they like.</p><button class="btn" type="button" data-test="grotto">Play test</button></div></article>
-        <article class="card"><div class="body"><span class="tag">Round</span><h3>The Christmas Quiz</h3><p>Every question that's in the quiz, in order, with the options shuffled as players see them.</p><button class="btn" type="button" data-test="quiz">Play test</button></div></article>
+        <article class="card"><div class="body"><span class="tag">Counts for the prizes</span><h3>The Christmas Quiz</h3><p>Every question that's in the quiz, in order, with the options shuffled as players see them.</p><button class="btn" type="button" data-test="quiz">Play test</button></div></article>
       </div>
       <p class="okmsg" id="testMsg" role="status" style="margin-top:16px"></p>
       <section class="panel" id="testQuiz" hidden aria-live="polite" style="margin-top:20px;max-width:none"></section>
     </section>
 
-    <!-- Log -->
     <section id="pMark" role="tabpanel" aria-labelledby="tMark" hidden>
+      <div class="phead"><div><h1>Marking</h1><p>Typed answers to riddles, pictures and guess the word. Mark them once the competition has closed.</p></div></div>
       <div class="stats">
         <div><span>Waiting to be marked</span><strong id="mPending">0</strong></div>
         <div><span>Accepted</span><strong id="mAccepted">0</strong></div>
         <div><span>Rejected</span><strong id="mRejected">0</strong></div>
       </div>
-      <p class="qnote" id="mNote">Players type their answers to picture questions, riddles and guess the word. Accept or reject each one here once the competition has closed. Accepting adds the points that answer was worth when it was typed (for pictures, fewer the more of the picture was showing; for riddles, fewer the longer they took); rejecting adds none. You can change a verdict; the player's total follows it. Every verdict is in the activity log.</p>
+      <div class="box mod"><p class="qnote" id="mNote">Players type their answers to picture questions, riddles and guess the word. Accept or reject each one here once the competition has closed. Accepting adds the points that answer was worth when it was typed (for pictures, fewer the more of the picture was showing; for riddles, fewer the longer they took); rejecting adds none. You can change a verdict; the player's total follows it. Every verdict is in the activity log.</p>
       <div class="toolbar">
         <label class="qchk"><input id="mOnlyPending" type="checkbox" checked> Only show answers waiting to be marked</label>
         <button class="btn ghost small" type="button" id="mRefresh">Refresh</button>
       </div>
       <div id="mList"><p class="empty">Loading…</p></div>
-      <p class="msg" id="mMsg" role="alert"></p>
+      <p class="msg" id="mMsg" role="alert"></p></div>
     </section>
     <section id="pLog" role="tabpanel" aria-labelledby="tLog" hidden>
-      <div class="box"><h2>Recent admin changes</h2><ul class="log" id="log"></ul></div>
+      <div class="phead"><div><h1>Activity</h1><p>Every change made in this admin panel.</p></div></div>
+      <div class="box mod"><ul class="log" id="log"></ul></div>
     </section>
+    </div>
   </div>
 
   <!-- Flags for an entry -->
@@ -287,6 +443,7 @@
   const NAMES = { flight: "Sleigh Ride", grotto: "Dispensary Dash", quiz: "The Christmas Quiz" };
   const db = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: "xmasAdminAuth", autoRefreshToken: true } });
   let settings = null, comps = [], entries = [], editing = null;
+  let qSub = "quiz", enFilter = "all";   // Quiz sub-tab and Entries filter
 
   async function rpc(name, args) {
     let res;
@@ -312,6 +469,7 @@
     $("whoEmail").textContent = me.email || "";
     $("login").hidden = true; $("app").hidden = false; $("who").hidden = false;
     await loadSettings();
+    selectTab("tOverview");
   }
   $("login").addEventListener("submit", async e => {
     e.preventDefault();
@@ -325,13 +483,14 @@
   $("signOut").addEventListener("click", async () => { await db.auth.signOut(); location.reload(); });
 
   // ---------- Tabs ----------
-  const tabs = [["tEvent", "pEvent"], ["tEntries", "pEntries"], ["tQuiz", "pQuiz"], ["tMark", "pMark"], ["tTest", "pTest"], ["tLog", "pLog"]];
+  const tabs = [["tOverview", "pOverview"], ["tEvent", "pEvent"], ["tEntries", "pEntries"], ["tQuiz", "pQuiz"], ["tMark", "pMark"], ["tTest", "pTest"], ["tLog", "pLog"]];
   function selectTab(id) {
     tabs.forEach(([t, p]) => { const on = t === id; $(t).setAttribute("aria-selected", on); $(t).tabIndex = on ? 0 : -1; $(p).hidden = !on; });
     if (id === "tEntries") loadEntries();
     if (id === "tLog") loadLog();
     if (id === "tQuiz") loadQuestions();
     if (id === "tMark") loadMarking();
+    if (id === "tOverview") refreshOverview();
   }
   tabs.forEach(([t], i) => {
     $(t).addEventListener("click", () => selectTab(t));
@@ -346,9 +505,12 @@
   function status() {
     if (!settings) return;
     const now = Date.now(), s = new Date(settings.event_starts_at).getTime(), e = new Date(settings.event_ends_at).getTime(), st = $("qState"), btn = $("toggleBtn");
-    if (now < s) { st.textContent = "Closed (counting down)"; st.className = "soon"; $("qWhen").textContent = "Opens automatically " + fmt(s) + ", closes " + fmt(e) + "."; }
-    else if (now < e) { st.textContent = "Open"; st.className = "open"; $("qWhen").textContent = "Players with the code can enter. Closes automatically " + fmt(e) + "."; }
-    else { st.textContent = "Closed"; st.className = "closed"; $("qWhen").textContent = "Closed " + fmt(e) + ". Nobody new can enter."; }
+    if (now < s) { st.textContent = "Not open yet"; st.className = "state soon"; $("qWhen").textContent = "Opens automatically " + fmt(s) + ", closes " + fmt(e) + "."; }
+    else if (now < e) { st.textContent = "Open"; st.className = "state open"; $("qWhen").textContent = "Players with the code can enter. Closes automatically " + fmt(e) + "."; }
+    else { st.textContent = "Closed"; st.className = "state closed"; $("qWhen").textContent = "Closed " + fmt(e) + ". Nobody new can enter."; }
+    { const pill = $("hdrPill"), open = now >= s && now < e;
+      pill.className = "apill " + (open ? "open" : now < s ? "soon" : "closed");
+      $("hdrState").textContent = open ? "Open · closes " + fmt(e) : now < s ? "Opens " + fmt(s) : "Closed"; }
     btn.disabled = false;
     if (now >= s && now < e) { btn.textContent = "Close the competition"; btn.className = "btn big bad"; }
     else { btn.textContent = "Open the competition"; btn.className = "btn big go"; }
@@ -393,7 +555,8 @@
       const r = await rpc("admin_code_attempts"); const a = Array.isArray(r) ? r[0] : r;
       const n = Number(a.last_hour) || 0, l = Number(a.locked_connections) || 0;
       $("qAttempts").textContent = "Wrong code attempts in the last hour: " + n + (l ? ". " + l + (l === 1 ? " connection is" : " connections are") + " locked out for guessing." : ".");
-      $("qAttempts").style.color = l ? "#e8b830" : "#c9d3e6";
+      $("qAttempts").style.color = l ? "#8a5a00" : "";
+      $("ovAttempts").textContent = n + (n === 1 ? " wrong attempt" : " wrong attempts") + " in the last hour" + (l ? ", " + l + " locked out" : "") + ".";
     } catch (e) { $("qAttempts").textContent = ""; }
   }
   setInterval(() => { if (settings) loadAttempts(); }, 60000);
@@ -409,56 +572,57 @@
   }
   $("evForm").addEventListener("submit", e => { e.preventDefault(); save(); });
   // Quick controls save only what they change; everything else stays as last saved.
-  async function quickSave(overrides, okText) {
-    $("qMsg").textContent = ""; $("qOk").textContent = ""; $("toggleBtn").disabled = true; $("codeBtn").disabled = true;
+  async function quickSave(overrides, okText, area) {   // area: "ov" (Overview's live controls) or "c" (Event's access code)
+    const M = $(area === "c" ? "cMsg" : "ovMsg"), K = $(area === "c" ? "cOk" : "ovOk");
+    M.textContent = ""; K.textContent = ""; $("toggleBtn").disabled = true; $("codeBtn").disabled = true;
     const args = Object.assign({
       p_event_name: settings.event_name, p_starts_at: settings.event_starts_at, p_ends_at: settings.event_ends_at,
       p_access_code: settings.access_code, p_rounds: settings.rounds, p_round_seconds: settings.round_seconds
     }, overrides);
-    try { const r = await rpc("admin_save_settings", args); fill(Array.isArray(r) ? r[0] : r); $("qOk").textContent = okText; }
-    catch (e) { $("qMsg").textContent = e.message; status(); }
+    try { const r = await rpc("admin_save_settings", args); fill(Array.isArray(r) ? r[0] : r); K.textContent = okText; }
+    catch (e) { M.textContent = e.message; status(); }
     $("codeBtn").disabled = false;
   }
-  function verifyUI(s) { $("vState").textContent = s.verify_email ? "On" : "Off"; $("verifyBtn").textContent = s.verify_email ? "Switch email check off" : "Switch email check on"; $("verifyBtn").disabled = false; }
+  function verifyUI(s) { $("vState").textContent = s.verify_email ? "On" : "Off"; $("vState").className = "state " + (s.verify_email ? "open" : "closed"); $("verifyBtn").textContent = s.verify_email ? "Switch off" : "Switch on"; $("verifyBtn").disabled = false; }
   $("verifyBtn").addEventListener("click", async () => {
     const on = !settings.verify_email;
     if (!confirm(on ? "Switch the email check on? From now on players must type the 6-digit code emailed to their NHSmail before the quiz starts. Make sure Resend is connected and you've tested it with your own NHSmail." : "Switch the email check off? Players will be able to enter with any @nhs.net address again, without a code.")) return;
     $("verifyBtn").disabled = true;
     try { await rpc("admin_set_verify", { p_on: on }); settings.verify_email = on; verifyUI(settings); }
-    catch (e) { alert(e.message); $("verifyBtn").disabled = false; }
+    catch (e) { $("ovMsg").textContent = e.message; $("verifyBtn").disabled = false; }
   });
-  function resultsUI(s) { $("rState").textContent = s.results_public ? "Revealed" : "Hidden"; $("resultsBtn").textContent = s.results_public ? "Hide results" : "Reveal results"; $("resultsBtn").disabled = false; }
+  function resultsUI(s) { $("rState").textContent = s.results_public ? "Revealed" : "Hidden"; $("rState").className = "state " + (s.results_public ? "open" : "closed"); $("resultsBtn").textContent = s.results_public ? "Hide results" : "Reveal results"; $("resultsBtn").disabled = false; }
   $("resultsBtn").addEventListener("click", async () => {
     const show = !settings.results_public;
     if (!confirm(show ? "Reveal the results? The leaderboard appears on the homepage and players see their placing." : "Hide the results again? The leaderboard disappears from the homepage.")) return;
     $("resultsBtn").disabled = true;
     try { await rpc("admin_set_results", { p_show: show }); settings.results_public = show; resultsUI(settings); }
-    catch (e) { $("qMsg").textContent = e.message; $("resultsBtn").disabled = false; }
+    catch (e) { $("ovMsg").textContent = e.message; $("resultsBtn").disabled = false; }
   });
   $("toggleBtn").addEventListener("click", () => {
     const now = new Date();
     if (isOpen()) {
       if (!confirm("Close the competition now? Nobody new can enter. Anyone already playing can finish.")) return;
       const start = new Date(settings.event_starts_at);
-      quickSave({ p_starts_at: (start < now ? start : new Date(now.getTime() - 60e3)).toISOString(), p_ends_at: now.toISOString() }, "Closed. The homepage now says the competition has finished.");
+      quickSave({ p_starts_at: (start < now ? start : new Date(now.getTime() - 60e3)).toISOString(), p_ends_at: now.toISOString() }, "Closed. The homepage now says the competition has finished.", "ov");
     } else {
       const end = new Date(settings.event_ends_at), newEnd = end > now ? end : new Date(now.getTime() + 24 * 3600e3);
       if (!confirm("Open the competition now? Anyone with the access code (" + settings.access_code + ") can enter until " + fmt(newEnd) + ".")) return;
-      quickSave({ p_starts_at: now.toISOString(), p_ends_at: newEnd.toISOString() }, "Open. Players can enter now with the access code.");
+      quickSave({ p_starts_at: now.toISOString(), p_ends_at: newEnd.toISOString() }, "Open. Players can enter now with the access code.", "ov");
     }
   });
   $("codeForm").addEventListener("submit", e => {
     e.preventDefault();
     const c = $("fCode").value.trim();
-    if (c === settings.access_code) { $("qOk").textContent = "That is already the code."; return; }
-    quickSave({ p_access_code: c }, "Access code set to " + c + ".");
+    if (c === settings.access_code) { $("cOk").textContent = "That is already the code."; return; }
+    quickSave({ p_access_code: c }, "Access code set to " + c + ".", "c");
   });
   $("genCode").addEventListener("click", () => {
     const words = ["SLEIGH", "TINSEL", "HOLLY", "SNOW", "ELF", "STAR", "BAUBLE", "CRACKER", "MISTLETOE", "REINDEER"];
     const a = new Uint32Array(3); crypto.getRandomValues(a);
     const w1 = words[a[0] % words.length]; let w2 = words[a[1] % words.length]; if (w2 === w1) w2 = words[(a[1] + 1) % words.length];
     $("fCode").value = w1 + "-" + w2 + "-" + String(1000 + (a[2] % 9000));
-    $("qMsg").textContent = ""; $("qOk").textContent = "New code generated. Press Set code to use it.";
+    $("cMsg").textContent = ""; $("cOk").textContent = "New code generated. Press Set code to use it.";
   });
   setInterval(status, 30000);
 
@@ -473,8 +637,9 @@
   }
   function renderEntries() {
     const q = $("search").value.trim().toLowerCase(), tb = $("entries").tBodies[0]; tb.textContent = "";
-    const rows = entries.filter(e => !q || (e.player_name || "").toLowerCase().includes(q) || (e.email || "").toLowerCase().includes(q));
-    if (!rows.length) { const tr = document.createElement("tr"), c = td(entries.length ? "No entries match your search." : "No entries yet.", "empty"); c.colSpan = 10; tr.appendChild(c); tb.appendChild(tr); return; }
+    const rows = entries.filter(e => (!q || (e.player_name || "").toLowerCase().includes(q) || (e.email || "").toLowerCase().includes(q))
+      && (enFilter === "all" || (enFilter === "done" ? !!e.finished_at : enFilter === "live" ? !e.finished_at : Number(e.flags) > 0)));
+    if (!rows.length) { const tr = document.createElement("tr"), c = td(entries.length ? "No entries match." : "No entries yet.", "empty"); c.colSpan = 10; tr.appendChild(c); tb.appendChild(tr); return; }
     rows.forEach(e => {
       const tr = document.createElement("tr"); if (e.hidden) tr.className = "is-hidden";
       const name = td(e.player_name);
@@ -589,7 +754,7 @@
       $("qEmpty").hidden = rows.length > 0; } catch (e) { $("qMsg").textContent = e.message; }
   }
   function qReset() {
-    qEditing = null; $("qForm").reset(); $("qPoints").value = 100; $("qSecs").value = 20; $("qActive").checked = true; $("qTut").checked = false; qClearPic(); qKindUI();
+    qEditing = null; $("qForm").reset(); $("qPoints").value = 100; $("qSecs").value = 20; $("qActive").checked = true; $("qTut").checked = typeof qSub !== "undefined" && qSub === "tut"; qClearPic(); qKindUI();
     $("qfTitle").textContent = "Add a question"; $("qSave").textContent = "Add question"; $("qCancel").hidden = true; $("qMsg").textContent = "";
   }
   async function loadQuestions() {
@@ -600,9 +765,11 @@
     const real = questions.filter(q => !q.tutorial), on = real.filter(q => q.active), tb = $("qTable").tBodies[0], show = $("qShow").checked; tb.textContent = "";
     $("qOn").textContent = on.length; $("qOff").textContent = real.length - on.length; $("qTutN").textContent = questions.filter(q => q.tutorial && q.active).length;
     $("qPts").textContent = on.reduce((a, q) => a + q.points, 0).toLocaleString("en-GB");
-    if (!questions.length) { const tr = document.createElement("tr"), c = td("No questions yet. Add one above.", "empty"); c.colSpan = 5; tr.appendChild(c); tb.appendChild(tr); return; }
+    const mine = q => (qSub === "tut") === !!q.tutorial;
+    if (!questions.some(mine)) { const tr = document.createElement("tr"), c = td(qSub === "tut" ? "No tutorial questions yet: players get the built-in four. Add one with the form and tick “Use in the quiz tutorial instead”." : "No questions yet. Add one with the form.", "empty"); c.colSpan = 5; tr.appendChild(c); tb.appendChild(tr); return; }
     let n = 0;
     questions.forEach((q, idx) => {
+      if (!mine(q)) return;
       const tr = document.createElement("tr"); if (!q.active) tr.className = "is-hidden";
       const cell = document.createElement("td"), qt = document.createElement("strong"); qt.className = "qq"; qt.textContent = q.question; cell.appendChild(qt);
       const meta = document.createElement("span"); meta.className = "qmeta"; meta.textContent = (q.kind === "image" ? "Guess the picture" : q.kind === "word" ? "Guess the word" : q.kind === "riddle" ? "Riddle (typed)" : "MCQ") + " · " + q.time_limit + " seconds"; cell.appendChild(meta);
@@ -828,6 +995,61 @@
       li.append(t, s, extra ? ": " + extra : ""); ul.appendChild(li);
     });
   }
+
+  // ---------- Overview: a summary of the other tabs ----------
+  let ovTimer = null;
+  async function refreshOverview() {
+    await Promise.allSettled([loadEntries(), loadQuestions(), loadMarking(), loadLog()]);
+    fillOverview();
+  }
+  function fillOverview() {
+    const done = entries.filter(e => e.finished_at).length, flagged = entries.filter(e => Number(e.flags) > 0).length, copied = entries.filter(e => Number(e.copied) > 0).length;
+    $("ovEntries").textContent = entries.length; $("ovEntriesSub").textContent = done + " finished · " + (entries.length - done) + " in progress";
+    $("ovMark").textContent = $("mPending").textContent || "0";
+    $("ovFlags").textContent = flagged; $("ovFlagsSub").textContent = copied ? copied + " copied a question" : "Nothing copied";
+    const real = questions.filter(q => !q.tutorial && q.active), tut = questions.filter(q => q.tutorial && q.active);
+    $("ovQs").textContent = real.length; $("ovQsSub").textContent = "+ " + tut.length + " in the tutorial · " + real.reduce((a, q) => a + q.points, 0).toLocaleString("en-GB") + " pts";
+    $("ovCode").textContent = settings ? settings.access_code : "…";
+    const now = Date.now(), starts = settings ? new Date(settings.event_starts_at).getTime() : 0;
+    const items = [
+      [real.length > 0, "Quiz questions added", "tQuiz"],
+      [tut.length > 0, tut.length ? "Tutorial questions set" : "Tutorial questions set (the built-in four are used if not)", "tQuiz"],
+      [!!(settings && settings.verify_email), "Email check switched on", null],
+      [!!($("p1").value || $("p2").value || $("p3").value), "Prizes entered", "tEvent"],
+      [!!(settings && (starts > now || entries.length === 0 || now >= starts)), starts > now ? "Opening time set (" + fmt(starts) + ")" : "Opening time set", "tEvent"]
+    ];
+    const ul = $("ovCheck"); ul.textContent = "";
+    items.forEach(([ok, label, go]) => { const li = document.createElement("li"); li.className = ok ? "ok" : "";
+      const m = document.createElement("span"); m.className = "mk"; m.textContent = ok ? "✓" : ""; m.setAttribute("aria-hidden", "true");
+      const t = document.createElement("span"); t.textContent = label; li.append(m, t);
+      const sr = document.createElement("span"); sr.className = "sr-only"; sr.textContent = ok ? " (done)" : " (to do)"; li.appendChild(sr);
+      if (!ok && go) { const b = document.createElement("button"); b.type = "button"; b.className = "linkbtn"; b.textContent = "Go"; b.addEventListener("click", () => selectTab(go)); li.appendChild(b); }
+      ul.appendChild(li); });
+    const src = $("log").children, dst = $("ovLog"); dst.textContent = "";
+    for (let i = 0; i < Math.min(5, src.length); i++) dst.appendChild(src[i].cloneNode(true));
+    clearTimeout(ovTimer); ovTimer = setTimeout(() => { if (!$("pOverview").hidden) refreshOverview(); }, 60000);
+  }
+  $("ovGoMark").addEventListener("click", () => selectTab("tMark"));
+  $("ovGoLog").addEventListener("click", () => selectTab("tLog"));
+  $("ovGoCode").addEventListener("click", () => { selectTab("tEvent"); $("fCode").focus(); });
+
+  // ---------- Quiz sub-tabs: the real quiz, the tutorial, importing ----------
+  function selectQSub(k) {
+    qSub = k; [["qsQuiz", "quiz"], ["qsTut", "tut"], ["qsImport", "import"]].forEach(([id, key]) => { const on = key === k; $(id).setAttribute("aria-selected", on); $(id).tabIndex = on ? 0 : -1; });
+    $("qListBox").hidden = k === "import"; $("qImportBox").hidden = k !== "import";
+    $("qListTitle").textContent = k === "tut" ? "Tutorial questions (practice only)" : "Questions, in list order";
+    $("qListNote").textContent = k === "tut" ? "Players do these in the compulsory tutorial, in this order (up to 8). Never scored. With none set, the built-in four are used." : "The order here is only for your own tidiness; players get a random order.";
+    if (!qEditing) $("qTut").checked = k === "tut";
+    renderQuestions();
+  }
+  [["qsQuiz", "quiz"], ["qsTut", "tut"], ["qsImport", "import"]].forEach(([id, key], i, arr) => {
+    $(id).addEventListener("click", () => selectQSub(key));
+    $(id).addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const n = arr[(i + (e.key === "ArrowRight" ? 1 : arr.length - 1)) % arr.length]; selectQSub(n[1]); $(n[0]).focus(); });
+  });
+
+  // ---------- Entries filters ----------
+  document.querySelectorAll("[data-ef]").forEach(b => b.addEventListener("click", () => {
+    enFilter = b.dataset.ef; document.querySelectorAll("[data-ef]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); renderEntries(); }));
 
   // ---------- Start ----------
   (async () => {
