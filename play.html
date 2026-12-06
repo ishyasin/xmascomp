@@ -36,7 +36,7 @@
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js?v=2026-12-06-shell", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
-    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first 2 seconds gets full points, falling to a quarter of the points as the countdown runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (MCQ, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
+    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first half of the countdown gets full points, then a little less every second until time runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (MCQ, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
   };
 
   // Admin test (play.html?test=quiz inside the admin panel): exactly the live quiz screens, but questions come from the
@@ -244,9 +244,9 @@
   // covered; the server releases tiles one by one, and the sooner a right answer arrives the more it scores.
   let qClean = [];
   const clearQ = () => { qClean.forEach(f => f()); qClean = []; };
-  // Same sums as the server: pictures by tiles showing, multiple choice by speed (full points in the first 2 seconds, down to a quarter)
-  const worthNow = (pts, el, lim) => { const shown = Math.min(20, 1 + Math.floor(19 * Math.max(0, el) / lim)); return Math.max(Math.ceil(pts * .1), Math.round(pts * (20 - shown) / 19)); };
-  const speedNow = (pts, el, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, el - 2) / Math.max(1, lim - 2)))));
+  // Same sums as the server (tutorial only): full points for the first half of the time, then falling (to 10% for pictures, a quarter for the rest)
+  const worthNow = (pts, el, lim) => { const shown = Math.min(20, 1 + Math.floor(19 * Math.max(0, el) / lim)); return Math.max(Math.ceil(pts * .1), Math.round(pts * (1 - .9 * Math.min(1, Math.max(0, shown - 10) / 10)))); };
+  const speedNow = (pts, el, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, el - lim / 2) / Math.max(1, lim / 2)))));
 
   // ---- Quiz practice: runs in the browser only, scores nothing, and the round's clock hasn't started ----
   const PRAC = [
@@ -284,11 +284,11 @@
     render(steps(), el("p", { class: "eyebrow" }, "Quiz tutorial · doesn’t count"), el("h1", {}, "Four kinds of question"),
       el("div", { class: "qtypes" },
         card("1", "MCQ", "Read the question and tap one of the four answers. Changed your mind? Tap another. Then press the big red Submit button.",
-          "Full points if you’re right within 2 seconds, then a little less every second, down to a quarter at the end."),
+          "Full points if you’re right in the first half of the countdown, then a little less every second."),
         card("2", "Riddle", "Work out the riddle and type your answer in the box, then press Submit. Spelling doesn’t need to be perfect.",
           "The faster you answer, the more it’s worth. Riddle answers are marked after the competition closes."),
         card("3", "Guess the picture", "A picture is hidden behind 20 doors that open one at a time. Type what you think it is as soon as you know, then press Submit.",
-          "The fewer doors open when you answer, the more it’s worth. Picture answers are marked after the competition closes."),
+          "Full points if you answer before half the doors are open, then a little less for each door. Picture answers are marked after the competition closes."),
         card("4", "Guess the word", "You see the whole picture straight away. Work out the word it shows, type it in the box, then press Submit.",
           "The faster you answer, the more it’s worth. Answers are marked after the competition closes.")),
       el("p", {}, "For every question: there’s a countdown, wrong answers score nothing, and your first answer is the one that counts. The clock keeps running if you switch tabs. In the real quiz you won’t be told if you were right until your results."),
@@ -389,7 +389,7 @@
     let answered = false;
     const fb = el("p", { class: "feedback", role: "status" }), next = el("div", { class: "actions" });
     const bar = el("i"), secs = el("span", { class: "qsecs" }), clock = el("div", { class: "qtime", role: "timer", "aria-label": "Time left for this question" }, el("div", { class: "track" }, bar), secs);
-    const worth = el("span", {}, q.points + " points");
+    const worth = el("span", {}, "");   // the live quiz never shows what a question is worth
     // Multiple choice: tap an answer to pick it (tap another to change your mind), then Submit. If time runs out,
     // whatever is picked is sent. Speed points count from when the answer is submitted.
     let picked = null;
@@ -441,7 +441,6 @@
       const left = Math.max(0, lim - elapsed());
       bar.style.width = (left / lim * 100) + "%"; clock.classList.toggle("warn", left <= 5);
       secs.textContent = Math.ceil(left) + "s";
-      if (!answered) worth.textContent = "Worth " + (q.kind === "image" ? worthNow(q.points, elapsed(), lim) : speedNow(q.points, elapsed(), lim)) + " points now";
       if (left <= 0 && !answered) { if (typed) answer(typed.value.trim() ? "text" : null, null); else answer(picked ? Number(picked.dataset.i) : null, picked); }   // time up: send what has been typed or picked
     };
     const tickId = setInterval(tick, 100); qClean.push(() => clearInterval(tickId)); tick();
@@ -459,8 +458,7 @@
           const a = Array.isArray(rows) ? rows[0] : rows;
           R.quizDone += 1; R.quizTyped = (R.quizTyped || 0) + (a.timed_out ? 0 : 1); save();
           fb.className = "feedback " + (a.timed_out ? "no" : "ok");
-          fb.textContent = a.timed_out ? "Time's up, so that answer didn't count." : "Answer saved: “" + typed.value.trim() + "”. It's marked after the competition closes, worth " + a.potential + " points if right.";
-          worth.textContent = q.points + " points";
+          fb.textContent = a.timed_out ? "Time's up, so that answer didn't count." : "Answer saved: “" + typed.value.trim() + "”. It's marked after the competition closes.";
           fetchTiles();   // the whole picture, now it's answered
         } catch (e) {
           if (/time is up/i.test(e.message)) return quizOver();

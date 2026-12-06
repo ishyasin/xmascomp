@@ -351,7 +351,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
         <form class="box mod" id="qBulk" novalidate>
           <h2>Import many questions</h2>
           <p>MCQs only, one per row: <strong>Question, Option 1, Option 2, Option 3, Option 4, Correct (1 to 4)</strong>, then optionally Points and Seconds to answer (5 to 180, 20 if blank). A heading row is skipped. Picture questions, riddles and guess the word are added one at a time with the form.</p>
-          <div class="drop" id="qDrop" tabindex="0" role="button" aria-describedby="qDropHint"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><strong>Drag and drop your Excel sheet here</strong><span id="qDropHint">or click to choose a file (.xlsx or .csv). The first sheet is read.</span><input type="file" id="qFile" accept=".xlsx,.xlsm,.csv" hidden></div>
+          <div class="drop" id="qDrop" tabindex="0" role="button" aria-describedby="qDropHint"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><strong>Drag and drop your Excel sheet here</strong><span id="qDropHint">or click to choose a file (.xlsx or .csv). The first sheet is read.</span><input type="file" id="qXlFile" accept=".xlsx,.xlsm,.csv" hidden></div>
           <p class="okmsg" id="qbOk" role="status"></p>
           <div class="xprev" id="qbPrev" hidden></div>
           <div class="field"><label for="qPaste" id="qPasteLbl">Or paste them here</label><textarea id="qPaste" rows="7" placeholder="Which vitamin is made in the skin in sunlight?, Vitamin A, Vitamin C, Vitamin D, Vitamin K, 3"></textarea></div>
@@ -371,8 +371,8 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
           <div id="qPicBox" hidden>
             <div class="field"><label for="qFile">Picture (JPG or PNG)</label><input id="qFile" type="file" accept="image/jpeg,image/png,image/webp"></div>
             <div class="pic qprev"><canvas id="qCanvas" width="800" height="500" role="img" aria-label="Picture preview"></canvas><div class="qgrid" aria-hidden="true"></div><p class="qempty" id="qEmpty">No picture chosen</p></div>
-            <p class="qhint" id="qWordHint" hidden>Guess the word: players see the whole picture straight away and type the word it shows. The faster a right answer, the more it scores (full points within 2 seconds, down to a quarter at the end). You mark it in the Typed answers tab after the competition closes. It's cropped to fit (16:10).</p>
-            <p class="qhint" id="qPicHint">Players type their answer, and you mark it in the Typed answers tab after the competition closes. It's cropped to fit (16:10) and cut into 20 tiles. Players start with 1 tile showing, and the rest uncover at random spots over the time limit. A right answer straight away scores full points, falling to 10% when the whole picture is showing.</p>
+            <p class="qhint" id="qWordHint" hidden>Guess the word: players see the whole picture straight away and type the word it shows. The faster a right answer, the more it scores (full points in the first half of the time, falling to a quarter at the end). You mark it in the Typed answers tab after the competition closes. It's cropped to fit (16:10).</p>
+            <p class="qhint" id="qPicHint">Players type their answer, and you mark it in the Typed answers tab after the competition closes. It's cropped to fit (16:10) and cut into 20 tiles. Players start with 1 tile showing, and the rest uncover at random spots over the time limit. A right answer scores full points until half the tiles are showing (the first half of the time), falling to 10% when the whole picture is showing.</p>
           </div>
           <div class="field"><label for="qText">Question</label><textarea id="qText" rows="3" maxlength="300" required></textarea></div>
           <div class="field" id="qAnsBox" hidden><label for="qAnswer">Answer <span class="hint">(to help you mark; players never see it)</span></label><input id="qAnswer" type="text" maxlength="150" placeholder="e.g. Buzz Lightyear"></div>
@@ -933,12 +933,12 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       const n = rows.length - (/^[1-4]$/.test(rows[0][5] || "") ? 0 : 1);
       $("qbOk").textContent = "Read " + n + (n === 1 ? " question" : " questions") + " from " + file.name + ". Check them below, then press Add these questions.";
     } catch (e) { $("qbMsg").textContent = e.message; }
-    $("qFile").value = "";
+    $("qXlFile").value = "";
   }
   const drop = $("qDrop");
-  drop.addEventListener("click", () => $("qFile").click());
-  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("qFile").click(); } });
-  $("qFile").addEventListener("change", () => takeFile($("qFile").files[0]));
+  drop.addEventListener("click", () => $("qXlFile").click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("qXlFile").click(); } });
+  $("qXlFile").addEventListener("change", () => takeFile($("qXlFile").files[0]));
   // the whole import panel takes a drop, so a near miss doesn't open the file in the browser
   ["dragenter", "dragover"].forEach(t => $("qImportBox").addEventListener(t, e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; drop.classList.add("over"); }));
   $("qImportBox").addEventListener("dragleave", e => { if (!$("qImportBox").contains(e.relatedTarget)) drop.classList.remove("over"); });
