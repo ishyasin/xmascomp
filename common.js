@@ -29,7 +29,7 @@
     return {
       name: e.event_name, rounds: (e.rounds || []).filter(r => ROUNDS[r]), roundSeconds: e.round_seconds,
       startsAt: new Date(e.starts_at).getTime(), endsAt: new Date(e.ends_at).getTime(),
-      prizes: [e.prize_1 || "", e.prize_2 || "", e.prize_3 || ""], resultsPublic: !!e.results_public,
+      prizes: [e.prize_1 || "", e.prize_2 || "", e.prize_3 || ""], resultsPublic: !!e.results_public, verifyEmail: !!e.verify_email,
       now: () => Date.now() + skew
     };
   }

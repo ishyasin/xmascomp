@@ -55,6 +55,14 @@
         </div>
         <button class="btn big" type="button" id="resultsBtn" disabled>…</button>
       </div>
+      <div class="quick-row">
+        <div class="quick-state">
+          <span class="lbl">Email check (6-digit code to their NHSmail)</span>
+          <strong id="vState">…</strong>
+          <span class="hint">When on, players must type a code emailed to their @nhs.net address before the quiz starts, so nobody can enter with a made-up address. Only switch it on once Resend is connected to this Supabase project (see the README), and test it with your own NHSmail first.</span>
+        </div>
+        <button class="btn big" type="button" id="verifyBtn" disabled>…</button>
+      </div>
       <form class="quick-row" id="codeForm" novalidate>
         <div class="field" style="flex:1 1 320px">
           <label for="fCode">Access code to get into the games</label>
@@ -368,7 +376,7 @@
   $("fMins").addEventListener("input", totalHint);
   function fill(s) {
     settings = s;
-    resultsUI(s);
+    resultsUI(s); verifyUI(s);
     $("p1").value = s.prize_1 || ""; $("p2").value = s.prize_2 || ""; $("p3").value = s.prize_3 || "";
     $("fName").value = s.event_name; $("fStart").value = toInput(s.event_starts_at); $("fEnd").value = toInput(s.event_ends_at);
     $("fCode").value = s.access_code; $("fMins").value = Math.round(s.round_seconds / 60);
@@ -411,6 +419,14 @@
     catch (e) { $("qMsg").textContent = e.message; status(); }
     $("codeBtn").disabled = false;
   }
+  function verifyUI(s) { $("vState").textContent = s.verify_email ? "On" : "Off"; $("verifyBtn").textContent = s.verify_email ? "Switch email check off" : "Switch email check on"; $("verifyBtn").disabled = false; }
+  $("verifyBtn").addEventListener("click", async () => {
+    const on = !settings.verify_email;
+    if (!confirm(on ? "Switch the email check on? From now on players must type the 6-digit code emailed to their NHSmail before the quiz starts. Make sure Resend is connected and you've tested it with your own NHSmail." : "Switch the email check off? Players will be able to enter with any @nhs.net address again, without a code.")) return;
+    $("verifyBtn").disabled = true;
+    try { await rpc("admin_set_verify", { p_on: on }); settings.verify_email = on; verifyUI(settings); }
+    catch (e) { alert(e.message); $("verifyBtn").disabled = false; }
+  });
   function resultsUI(s) { $("rState").textContent = s.results_public ? "Revealed" : "Hidden"; $("resultsBtn").textContent = s.results_public ? "Hide results" : "Reveal results"; $("resultsBtn").disabled = false; }
   $("resultsBtn").addEventListener("click", async () => {
     const show = !settings.results_public;
@@ -795,7 +811,7 @@
   $("mRefresh").addEventListener("click", loadMarking);
 
   // ---------- Log ----------
-  const LABEL = { settings_saved: "Event settings saved", entry_updated: "Entry edited", entry_deleted: "Entry deleted", all_entries_deleted: "All entries deleted", question_added: "Question added", question_updated: "Question edited", question_deleted: "Question deleted", answer_accepted: "Picture answer accepted", answer_rejected: "Picture answer rejected", prizes_saved: "Prizes saved", results_revealed: "Results revealed", results_hidden: "Results hidden" };
+  const LABEL = { email_check_on: "Email check switched on", email_check_off: "Email check switched off", reset_for_launch: "Reset for launch", question_to_tutorial: "Question moved to the tutorial", question_to_quiz: "Question moved back to the quiz", questions_cleared: "All questions cleared", settings_saved: "Event settings saved", entry_updated: "Entry edited", entry_deleted: "Entry deleted", all_entries_deleted: "All entries deleted", question_added: "Question added", question_updated: "Question edited", question_deleted: "Question deleted", answer_accepted: "Picture answer accepted", answer_rejected: "Picture answer rejected", prizes_saved: "Prizes saved", results_revealed: "Results revealed", results_hidden: "Results hidden" };
   async function loadLog() {
     const ul = $("log"); ul.textContent = "";
     let rows; try { rows = await rpc("admin_get_log", { p_limit: 100 }); } catch (e) { const li = document.createElement("li"); li.textContent = e.message; ul.appendChild(li); return; }

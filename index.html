@@ -154,6 +154,25 @@
         <p class="hint" style="margin:0;font-size:13px;color:#5b6a8f">You can only enter the quiz once. A short tutorial comes first; the clock starts when the real quiz does.</p>
       </form>
 
+      <!-- The email check: the 6-digit code emailed to their NHSmail (only when the admin has switched it on) -->
+      <form class="gate" id="gVerify" hidden novalidate>
+        <h2>Check your NHSmail</h2>
+        <p id="vSent">We’ve emailed you a 6-digit code.</p>
+        <div class="field">
+          <label for="otp">Your 6-digit code</label>
+          <div class="inline">
+            <input id="otp" class="code otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" spellcheck="false" required aria-describedby="otpMsg otpHint">
+            <button class="btn" type="submit" id="otpBtn">Go to the quiz</button>
+          </div>
+          <span class="hint" id="otpHint">It can take a minute to arrive. Check your Junk folder too. The code expires after 10 minutes.</span>
+        </div>
+        <p class="msg" id="otpMsg" role="alert"></p>
+        <div class="inline">
+          <button class="btn ghost" type="button" id="resendBtn" disabled>Resend code</button>
+          <button class="btn ghost" type="button" id="changeEmail">Use a different email</button>
+        </div>
+      </form>
+
       <!-- After the event -->
       <div class="gate" id="gDone" hidden>
         <h2>This year's event has finished</h2>
@@ -201,7 +220,7 @@
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const gates = ["gLoading", "gSoon", "gCode", "gHub", "gEnter", "gDone"];
+  const gates = ["gLoading", "gSoon", "gCode", "gHub", "gEnter", "gVerify", "gDone"];
   const show = id => gates.forEach(g => { $(g).hidden = g !== id; });
   let ev = null, code = "", tick = null;
   // The access code opens the menu for this browser tab, so coming back from the quiz or a game lands on the menu again.
@@ -287,6 +306,10 @@
       return;
     }
     if (ev.name) { $("eventName").textContent = ev.name; document.title = ev.name + " – ED&G™"; }
+    if (ev.verifyEmail) {   // the email check is on: the button sends the code, and the notice says why
+      $("enterBtn").textContent = "Email me a code";
+      $("emailNotice").querySelector("span").innerHTML = "We’ll email you a 6-digit code to check this address is yours, and use it only to make sure each person enters once. It is never shown on the leaderboard and is <strong>deleted 7 days after the competition ends</strong>. <a href=\"privacy.html\">Privacy notice</a>";
+    }
     ev.prizes.forEach((p, i) => { if (p) $("prize" + (i + 1)).textContent = p; });
     $("startsText").textContent = "Opens " + XQ.fmtDate(ev.startsAt) + ".";
     $("closesText").textContent = "Entries close " + XQ.fmtDate(ev.endsAt) + ".";
@@ -313,14 +336,66 @@
     if (!name) { $("enterMsg").textContent = "Enter your name."; $("player").focus(); return; }
     if (!/^[a-z0-9][a-z0-9._'-]*@nhs\.net$/i.test(email)) { $("enterMsg").textContent = "Enter your @nhs.net email address."; $("email").focus(); return; }
     $("enterBtn").disabled = true; $("enterMsg").textContent = "";
+    if (ev && ev.verifyEmail) { await sendCode(name, email); $("enterBtn").disabled = false; return; }
+    await enter(name, email);
+  });
+
+  // ---- The email check: Supabase Auth emails a random 6-digit code (sent through Resend); the quiz starts only once it's typed in ----
+  let pending = null, resendT = null;
+  const auth = () => XQ.db && XQ.db.auth;
+  function resendCountdown(s) {
+    clearInterval(resendT); const b = $("resendBtn"); b.disabled = true;
+    const tick = () => { if (s <= 0) { clearInterval(resendT); b.disabled = false; b.textContent = "Resend code"; return; } b.textContent = "Resend code (" + s + "s)"; s--; };
+    tick(); resendT = setInterval(tick, 1000);
+  }
+  async function sendCode(name, email, again) {
+    const msg = again ? $("otpMsg") : $("enterMsg");
+    try {
+      if (!again) {
+        const st = await XQ.rpc("entry_email_status", { p_code: code, p_email: email });
+        if (st === "used") { msg.textContent = "This email address has already been used to enter."; return; }
+        if (st === "bad_code") { try { sessionStorage.removeItem(CODE_KEY); } catch (x) {} code = ""; show("gCode"); card.classList.remove("menu"); $("codeMsg").textContent = "The access code has changed. Enter the new code."; return; }
+        if (st === "closed") { msg.textContent = "Entries are closed."; return; }
+        if (st === "locked") { msg.textContent = "Too many wrong codes. Please wait 10 minutes and try again."; return; }
+        if (st === "bad_email") { msg.textContent = "Enter your @nhs.net email address."; return; }
+      }
+      const { error } = await auth().signInWithOtp({ email, options: { shouldCreateUser: true } });
+      if (error) { msg.textContent = /rate|seconds|security purposes/i.test(error.message) ? "A code was sent very recently. Please wait a minute, then try again." : "We couldn't send the code just now. Please try again in a minute."; return; }
+      pending = { name, email };
+      $("vSent").textContent = "We’ve emailed a 6-digit code to " + email + ". Type it below to go to the quiz.";
+      if (!again) { show("gVerify"); $("otp").value = ""; $("otpMsg").textContent = ""; $("otp").focus(); }
+      else { $("otpMsg").textContent = "A new code is on its way. Use the newest email."; }
+      resendCountdown(60);
+    } catch (err) { msg.textContent = err.message; }
+  }
+  $("resendBtn").addEventListener("click", () => { if (pending) sendCode(pending.name, pending.email, true); });
+  $("changeEmail").addEventListener("click", () => { clearInterval(resendT); pending = null; show("gEnter"); $("email").focus(); });
+  $("otp").addEventListener("input", () => { $("otp").value = $("otp").value.replace(/\D/g, "").slice(0, 6); });
+  $("gVerify").addEventListener("submit", async e => {
+    e.preventDefault();
+    const tok = $("otp").value.trim();
+    if (!/^\d{6}$/.test(tok)) { $("otpMsg").textContent = "Enter the 6-digit code from the email."; $("otp").focus(); return; }
+    if (!pending) { show("gEnter"); return; }
+    $("otpBtn").disabled = true; $("otpMsg").textContent = "";
+    try {
+      const { error } = await auth().verifyOtp({ email: pending.email, token: tok, type: "email" });
+      if (error) { $("otpMsg").textContent = "That code isn't right or has expired. Check the newest email, or resend a code."; $("otpBtn").disabled = false; return; }
+      await enter(pending.name, pending.email, true);
+    } catch (err) { $("otpMsg").textContent = err.message; }
+    $("otpBtn").disabled = false;
+  });
+
+  async function enter(name, email, verified) {
+    const msgEl = verified ? $("otpMsg") : $("enterMsg");
     try {
       const rows = await XQ.rpc("start_run", { p_code: code, p_name: name, p_email: email });
       const r = Array.isArray(rows) ? rows[0] : rows;
       if (!r || !r.run_id) { try { sessionStorage.removeItem(CODE_KEY); } catch (x) {} code = ""; show("gCode"); card.classList.remove("menu"); $("codeMsg").textContent = "The access code has changed. Enter the new code."; $("enterBtn").disabled = false; return; }
       XQ.run.set({ id: r.run_id, token: r.token, name, step: 0, best: {} });
+      if (verified) { try { await auth().signOut(); } catch (x) {} }   // the sign-in was only to prove the email; the entry has its own token
       location.href = "play.html";
-    } catch (err) { $("enterMsg").textContent = err.message; $("enterBtn").disabled = false; }
-  });
+    } catch (err) { msgEl.textContent = err.message; $("enterBtn").disabled = false; }
+  }
 
   init();
 })();
