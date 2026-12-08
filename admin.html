@@ -146,6 +146,15 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
 .finalbox .acts button { min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #cfd7e6; background: #fff; color: #172033; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; }
 .finalbox .acts button.del { border-color: #f1c4c4; color: #b3261e; background: #fff5f5; }
 .blindnote { margin: 0; padding: 10px 18px; background: #fff8e6; border-bottom: 1px solid #f3e2b3; color: #6b4b00; font-size: 13px; }
+/* dispensary dash drugs */
+.ddbox { margin-top: 20px; }
+.ddbox .modtop h2 { margin: 0; }
+.ddbox .state { padding: 4px 10px; border-radius: 999px; background: #eef1f6; color: #4a5672; font-size: 12px; font-weight: 700; } .ddbox .state.open { background: #e6f4ea; color: #1e6b3a; }
+.ddbox .drop span b { color: #172033; }
+.adm .ddbox .okmsg:empty, .adm .ddbox .msg:empty { display: none; }
+.stpill { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #fde8e8; color: #b3261e; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.stpill.st0 { background: #e3f1fb; color: #0b5c8f; } .stpill.st1 { background: #eef1f6; color: #4a5672; } .stpill.st2 { background: #f1e8fb; color: #6a2c9a; }
+.xprev .xerr { color: #b3261e; font-size: 12px; margin-top: -2px; }
 /* games */
 .adm .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .adm .card { background: #fff; border: 1px solid #e2e7f0; border-radius: 12px; }
@@ -418,6 +427,14 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       </div>
       <p class="okmsg" id="testMsg" role="status" style="margin-top:16px"></p>
       <section class="panel" id="testQuiz" hidden aria-live="polite" style="margin-top:20px;max-width:none"></section>
+      <div class="box mod ddbox" id="ddBox">
+        <div class="modtop"><h2>Dispensary Dash drugs</h2><span class="state" id="ddState">…</span></div>
+        <p class="modsub" id="ddNote">The drugs that ride the belt, and where each one is stored.</p>
+        <div class="drop" id="ddDrop" tabindex="0" role="button" aria-describedby="ddDropHint"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><strong>Drag and drop your drug list (Excel) here</strong><span id="ddDropHint">or click to choose a file (.xlsx or .csv). One drug per row: <b>Drug name</b>, <b>Storage</b> (Cold Store, Ambient or CD Cupboard), and optionally <b>Looks like</b>: another drug in the list with a look-alike or sound-alike name, used for the trickier rounds from level 3.</span><input type="file" id="ddFile" accept=".xlsx,.xlsm,.csv" hidden></div>
+        <p class="okmsg" id="ddOk" role="status"></p><p class="msg" id="ddMsg" role="alert"></p>
+        <div class="xprev" id="ddPrev" hidden></div>
+        <div class="inline"><button class="btn" type="button" id="ddSave" hidden>Save this list</button><button class="btn ghost" type="button" id="ddCancel" hidden>Cancel</button><button class="btn ghost" type="button" id="ddTpl">Download Excel template</button><button class="btn ghost danger" type="button" id="ddReset" hidden>Use the built-in list</button></div>
+      </div>
     </section>
 
     <section id="pMark" role="tabpanel" aria-labelledby="tMark" hidden>
@@ -531,6 +548,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     if (id === "tQuiz") loadQuestions();
     if (id === "tMark") loadMarking();
     if (id === "tOverview") refreshOverview();
+    if (id === "tTest") loadDash();
   }
   tabs.forEach(([t], i) => {
     $(t).addEventListener("click", () => selectTab(t));
@@ -994,7 +1012,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-shell", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-06-shell", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-06-shell", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-08-onesign", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
@@ -1018,7 +1036,8 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     window.__xmasGameStart = () => { if (!tTimerId && tGame === key) tStart(timeUp); };
     const watch = setInterval(() => { best = Math.max(best, live());
       if (!window.__pdOpen) { clearInterval(watch); if (tGame === key) { tGame = null; tStop(); $("testMsg").textContent = "Test finished. Best score this test: " + best.toLocaleString("en-GB") + " (not saved)."; } } }, 400);
-    window[g.global].open(key === "flight" ? { canSkip: true } : undefined);   // admins can skip the tutorial
+    let drugs = null; if (key === "grotto") try { drugs = await rpc("get_dash_drugs"); } catch (e) {}
+    window[g.global].open(key === "flight" ? { canSkip: true } : { drugs });   // admins can skip the tutorial; the Dash uses the saved drug list
   }
   // The quiz test is the live quiz itself: play.html runs full screen in test mode, with your questions,
   // the practice, the live look and rules, and an admin check of the answers at the end. Nothing is saved.
@@ -1082,6 +1101,89 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     try { await rpc("admin_mark_typed", { p_run: r.run_id, p_question: r.question_id, p_accept: accept }); r.verdict = accept ? "accepted" : "rejected"; touched.add(keyOf(r)); renderMarking(); finUI(); }
     catch (e) { $("mMsg").textContent = e.message; btn.disabled = false; }
   }
+  // ---------- Dispensary Dash drugs: Excel upload, preview, save (empty list = the game's built-in one) ----------
+  const STORES = ["Cold Store", "Ambient", "CD Cupboard"];
+  const storeOf = t => { const k = String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (/^(0|coldstore|cold|fridge|refrigerat\w*|refrigerator|28c?|2to8c?)$/.test(k)) return 0;
+    if (/^(1|ambient|roomtemp\w*|shelf|ambientshelf)$/.test(k)) return 1;
+    if (/^(2|cd|cds|cdcupboard|controlleddrugs?|controlleddrugscupboard|controlleddrugcupboard|controlled)$/.test(k)) return 2;
+    return null; };
+  let ddSaved = [], ddNew = null;
+  async function loadDash() {
+    try { ddSaved = await rpc("get_dash_drugs") || []; } catch (e) { $("ddMsg").textContent = e.message; return; }
+    ddUI();
+  }
+  function ddCounts(list) { return STORES.map((n, i) => list.filter(d => +d.storage === i).length + " " + n).join(", "); }
+  function ddUI() {
+    const custom = ddSaved.length > 0, st = $("ddState");
+    st.textContent = custom ? "Your list · " + ddSaved.length + " drugs" : "Built-in list"; st.className = "state " + (custom ? "open" : "closed");
+    $("ddNote").textContent = custom ? "The game uses your uploaded list: " + ddCounts(ddSaved) + ". Upload a new sheet to replace it." : "The game uses its built-in list. Download the template (it has the current drugs in it), edit it in Excel and drop it back here.";
+    $("ddReset").hidden = !custom || !!ddNew;
+    const has = !!ddNew; $("ddSave").hidden = !has; $("ddCancel").hidden = !has; $("ddPrev").hidden = !has;
+    if (!has) { $("ddPrev").innerHTML = ""; return; }
+    const bad = ddNew.rows.filter(r => r.err).length, short = STORES.filter((n, i) => ddNew.rows.filter(r => !r.err && r.storage === i).length < 2);
+    $("ddSave").disabled = !!(bad || short.length || !ddNew.rows.length);
+    $("ddPrev").innerHTML = '<div class="xhead"><strong>' + ddNew.rows.length + ' drugs in ' + esc(ddNew.file) + '</strong>'
+      + (bad ? '<span class="xbad">' + bad + ' to fix (red)</span>' : short.length ? '<span class="xbad">Each storage needs at least 2 drugs: add more to ' + esc(short.join(" and ")) + '</span>' : '<span class="xgood">All look fine · ' + esc(ddCounts(ddNew.rows)) + '</span>') + '</div>'
+      + '<table><thead><tr><th>#</th><th>Drug</th><th>Storage</th><th>Looks like</th></tr></thead><tbody>'
+      + ddNew.rows.map((r, i) => '<tr' + (r.err ? ' class="bad"' : '') + '><td>' + (i + 1) + '</td><td><div class="xq">' + esc(r.name || "(no name)") + '</div>' + (r.err ? '<div class="xerr">' + esc(r.err) + '</div>' : '') + '</td><td>'
+        + (r.storage == null ? '<span class="stpill">' + esc(r.rawStore || "(blank)") + '</span>' : '<span class="stpill st' + r.storage + '">' + STORES[r.storage] + '</span>') + '</td><td>' + esc(r.lookalike || "") + '</td></tr>').join("")
+      + '</tbody></table>';
+  }
+  async function ddTake(file) {
+    $("ddMsg").textContent = ""; $("ddOk").textContent = ""; $("ddFile").value = "";
+    if (!file) return;
+    let rows; try { rows = await readSheet(file); } catch (e) { $("ddMsg").textContent = e.message; return; }
+    if (rows.length && storeOf(rows[0][1]) == null && /drug|name|storage/i.test(rows[0].join(" "))) rows = rows.slice(1);   // heading row
+    if (!rows.length) { $("ddMsg").textContent = "There are no drugs in the first sheet of " + file.name + "."; return; }
+    const seen = {}, list = rows.map(r => ({ name: (r[0] || "").replace(/\s+/g, " ").trim(), rawStore: r[1] || "", storage: storeOf(r[1]), lookalike: (r[2] || "").replace(/\s+/g, " ").trim() }));
+    const names = new Set(list.map(r => r.name.toLowerCase()));
+    list.forEach(r => {
+      const k = r.name.toLowerCase();
+      r.err = r.name.length < 2 || r.name.length > 60 ? "The name needs 2 to 60 characters."
+        : r.storage == null ? "Storage must be Cold Store, Ambient or CD Cupboard."
+        : seen[k] ? "This drug is in the list twice."
+        : r.lookalike && !names.has(r.lookalike.toLowerCase()) ? "Looks like: “" + r.lookalike + "” isn't in the list. Use the exact name of another drug in the list, or leave it blank."
+        : r.lookalike && r.lookalike.toLowerCase() === k ? "Looks like can't be the drug itself." : "";
+      seen[k] = 1;
+    });
+    if (list.length > 400) { $("ddMsg").textContent = "Up to 400 drugs (that sheet has " + list.length + ")."; return; }
+    ddNew = { file: file.name, rows: list }; ddUI();
+    $("ddOk").textContent = "Read " + list.length + " drugs. Check them below, then press Save this list.";
+  }
+  $("ddDrop").addEventListener("click", () => $("ddFile").click());
+  $("ddDrop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ddFile").click(); } });
+  $("ddFile").addEventListener("change", () => ddTake($("ddFile").files[0]));
+  ["dragenter", "dragover"].forEach(t => $("ddBox").addEventListener(t, e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; $("ddDrop").classList.add("over"); }));
+  $("ddBox").addEventListener("dragleave", e => { if (!$("ddBox").contains(e.relatedTarget)) $("ddDrop").classList.remove("over"); });
+  $("ddBox").addEventListener("drop", e => { e.preventDefault(); $("ddDrop").classList.remove("over"); ddTake(e.dataTransfer.files[0]); });
+  $("ddCancel").addEventListener("click", () => { ddNew = null; $("ddOk").textContent = ""; $("ddMsg").textContent = ""; ddUI(); });
+  $("ddSave").addEventListener("click", async () => {
+    if (!ddNew) return; $("ddMsg").textContent = ""; $("ddSave").disabled = true;
+    try {
+      const n = await rpc("admin_set_dash_drugs", { p_rows: ddNew.rows.map(r => ({ name: r.name, storage: r.storage, lookalike: r.lookalike || null })) });
+      ddNew = null; await loadDash(); $("ddOk").textContent = "Saved " + n + " drugs. Dispensary Dash uses them from the next game anyone starts.";
+    } catch (e) { $("ddMsg").textContent = e.message; $("ddSave").disabled = false; }
+  });
+  $("ddReset").addEventListener("click", async () => {
+    if (!confirm("Go back to the game's built-in drug list? Your uploaded list is removed.")) return;
+    $("ddMsg").textContent = "";
+    try { await rpc("admin_set_dash_drugs", { p_rows: [] }); await loadDash(); $("ddOk").textContent = "Back to the built-in list."; } catch (e) { $("ddMsg").textContent = e.message; }
+  });
+  $("ddTpl").addEventListener("click", async () => {
+    $("ddMsg").textContent = "";
+    try {
+      let list = ddSaved;
+      if (!list.length) { if (!window.XmasGrotto) await loadScript(TEST.grotto.file); list = window.XmasGrotto.builtin(); }
+      const X = await loadXlsx(), ws = X.utils.aoa_to_sheet([["Drug name", "Storage", "Looks like (optional)"]].concat(list.map(d => [d.name, STORES[+d.storage], d.lookalike || ""])));
+      ws["!cols"] = [{ wch: 48 }, { wch: 14 }, { wch: 40 }];
+      const how = X.utils.aoa_to_sheet([["How to fill this in"], [""], ["Drug name", "2 to 60 characters. Shown on the prescription as it rides the belt."], ["Storage", "Cold Store, Ambient or CD Cupboard. Each needs at least 2 drugs."],
+        ["Looks like", "Optional. The exact name of another drug in this list with a look-alike or sound-alike name, stored somewhere else. These pairs come up together from level 3."], [""], ["Only the first sheet is read. Up to 400 drugs."]]);
+      how["!cols"] = [{ wch: 14 }, { wch: 110 }];
+      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Drugs"); X.utils.book_append_sheet(wb, how, "How to fill in"); X.writeFile(wb, "dispensary-dash-drugs.xlsx");
+    } catch (e) { $("ddMsg").textContent = e.message; }
+  });
+
   // ---------- Final scores: finalise (locks marking, shows the admin the results), then publish ----------
   function finUI() {
     if (!settings) return;

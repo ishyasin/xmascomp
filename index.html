@@ -230,7 +230,7 @@
   // ---- The menu: the quiz (counts for the prizes, needs name and email, one go) and two games just for fun (no entry, play freely) ----
   const GAMES = {
     flight: { file: "games/reindeer-flight.js?v=2026-12-06-shell", global: "XmasSleigh" },
-    grotto: { file: "games/grotto-dash.js?v=2026-12-06-shell", global: "XmasGrotto" }
+    grotto: { file: "games/grotto-dash.js?v=2026-12-08-onesign", global: "XmasGrotto" }
   };
   // the games ask for weekly boards and send scores this way; for-fun play saves nothing
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
@@ -252,7 +252,10 @@
     // Sleigh Ride's tutorial is compulsory the first time only: on any replay (the game opened before, finished or not) it can be skipped
     let done = false; try { done = localStorage.getItem("xmasFlightTut") === "1" || localStorage.getItem("xmasFlightPlayed") === "1"; } catch (e) {}
     if (k === "flight") try { localStorage.setItem("xmasFlightPlayed", "1"); } catch (e) {}
-    window[g.global].open(k === "flight" ? { canSkip: done, onTutorialDone: () => { try { localStorage.setItem("xmasFlightTut", "1"); } catch (e) {} } } : undefined);
+    // Dispensary Dash uses the admin's uploaded drug list (or its built-in one if there isn't one or it can't be fetched in time)
+    let drugs = null;
+    if (k === "grotto") try { drugs = await Promise.race([XQ.rpc("get_dash_drugs"), new Promise(r => setTimeout(() => r(null), 4000))]); } catch (e) {}
+    window[g.global].open(k === "flight" ? { canSkip: done, onTutorialDone: () => { try { localStorage.setItem("xmasFlightTut", "1"); } catch (e) {} } } : { drugs });
   }
   $("tiles").addEventListener("click", e => {
     const t = e.target.closest(".tile"); if (!t) return;
