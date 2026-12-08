@@ -36,7 +36,7 @@
       how: ["Keyboard only, like a plane joystick: \u2193 or S climbs, \u2191 or W dives, \u2190 \u2192 or A D steer. Hold Space to boost.", "On the runway, wait for the tower to clear you, then press Space once to take off.", "A short practice tutorial comes first. Your clock starts when the real flight begins.", "From St Richard's along the coast past Worthing Pier, the West Pier and the i360, then inland along Eastern Road between the Palace Pier and the Royal Pavilion, past the Royal Sussex County Hospital, and up to the Princess Royal. Fly through wreaths; a golden wreath does an aileron roll.", "Fly as many times as you like."] },
     grotto: { file: "games/grotto-dash.js?v=2026-12-06-shell", global: "XmasGrotto", live: () => (window.XmasGrotto && window.XmasGrotto.live ? window.XmasGrotto.live() : 0),
       how: ["Prescriptions come along the dispensing belt.", "Press ← for the Cold Store, ↓ for Ambient, → for the CD Cupboard.", "Wrong storage counts as an error: it breaks your streak and scores nothing. The game ends when the belt backs up.", "Play as many times as you like. Your best game counts."] },
-    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right answer in the first half of the countdown gets full points, then a little less every second until time runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (MCQ, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
+    quiz: { how: ["One question at a time, each with its own countdown.", "Speed scores: a right MCQ answer within 3 seconds gets full points, then a little less every second until time runs out. Wrong answers score nothing.", "Riddles: type your answer; the faster you answer, the more a right answer scores. Picture questions: the picture is uncovered one tile at a time. Type what you think it is; the fewer tiles showing when you answer, the more a right answer scores. Guess the word: the whole picture shows straight away; type the word it shows, and the faster you answer, the more a right answer scores. These are marked after the competition closes.", "Your first answer is the one that counts, and you won’t be told whether it was right until your results at the end.", "The countdown keeps running if you switch to another tab or app.", "A short tutorial comes first, showing the four kinds of question (MCQ, riddle, guess the picture, guess the word) with one to try of each. Everyone does it; it doesn’t count, and your clock doesn’t start until the real quiz."] }
   };
 
   // Admin test (play.html?test=quiz inside the admin panel): exactly the live quiz screens, but questions come from the
@@ -255,6 +255,7 @@
   const clearQ = () => { qClean.forEach(f => f()); qClean = []; };
   // Same sums as the server (tutorial only): full points for the first half of the time, then falling (to 10% for pictures, a quarter for the rest)
   const worthNow = (pts, el, lim) => { const shown = Math.min(20, 1 + Math.floor(19 * Math.max(0, el) / lim)); return Math.max(Math.ceil(pts * .1), Math.round(pts * (1 - .9 * Math.min(1, Math.max(0, shown - 10) / 10)))); };
+  const mcqNow = (pts, el, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, el - 3) / Math.max(1, lim - 3)))));   // MCQs: full points within 3 seconds
   const speedNow = (pts, el, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, el - lim / 2) / Math.max(1, lim / 2)))));
 
   // ---- Quiz practice: runs in the browser only, scores nothing, and the round's clock hasn't started ----
@@ -293,7 +294,7 @@
     render(steps(), el("p", { class: "eyebrow" }, "Quiz tutorial · doesn’t count"), el("h1", {}, "Four kinds of question"),
       el("div", { class: "qtypes" },
         card("1", "MCQ", "Read the question and tap one of the four answers. Changed your mind? Tap another. Then press the big red Submit button.",
-          "Full points if you’re right in the first half of the countdown, then a little less every second."),
+          "Full points if you’re right within 3 seconds, then a little less every second."),
         card("2", "Riddle", "Work out the riddle and type your answer in the box, then press Submit. Spelling doesn’t need to be perfect.",
           "The faster you answer, the more it’s worth. Riddle answers are marked after the competition closes."),
         card("3", "Guess the picture", "A picture is hidden behind 20 doors that open one at a time. Type what you think it is as soon as you know, then press Submit.",
@@ -313,7 +314,7 @@
     const fb = el("p", { class: "feedback", role: "status" }), next = el("div", { class: "actions" });
     const bar = el("i"), secs = el("span", { class: "qsecs" }), clock = el("div", { class: "qtime", role: "timer" }, el("div", { class: "track" }, bar), secs);
     const worth = el("span", {}, "");
-    const now = () => P.kind === "image" ? worthNow(P.pts, elapsed(), P.lim) : speedNow(P.pts, elapsed(), P.lim);
+    const now = () => P.kind === "image" ? worthNow(P.pts, elapsed(), P.lim) : P.kind === "text" ? mcqNow(P.pts, elapsed(), P.lim) : speedNow(P.pts, elapsed(), P.lim);
     let opts = [], typed = null, form = null, pic = null, covers = [], order = [];
     if (P.kind === "riddle") {
       typed = el("input", { type: "text", id: "pracTyped", maxlength: "80", autocomplete: "off", spellcheck: "false", placeholder: "Type your answer" });
@@ -541,6 +542,7 @@
     const qs = TEST.questions.slice().sort(() => Math.random() - .5), served = {}, log = TEST.log = []; let ends = 0, at = 0;   // shuffled, as each player gets them
     const tilesShown = (secs, lim) => Math.min(20, 1 + Math.floor(19 * Math.max(0, secs) / lim));
     const imgPts = (pts, shown) => Math.max(Math.ceil(pts * .1), Math.round(pts * (1 - .9 * Math.min(1, Math.max(0, shown - 10) / 10))));
+    const mcqPts = (pts, secs, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, secs - 3) / Math.max(1, lim - 3)))));
     const spdPts = (pts, secs, lim) => Math.max(Math.ceil(pts * .25), Math.round(pts * (1 - .75 * Math.min(1, Math.max(0, secs - lim / 2) / Math.max(1, lim / 2)))));
     const norm = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const age = q => (Date.now() - served[q.id].at) / 1000;
@@ -563,7 +565,7 @@
       },
       submit_quiz_answer(a) { const q = qs.find(x => x.id === a.p_question), sv = served[q.id]; if (sv.done) return [{ timed_out: false }];
         const secs = age(q), tout = secs > q.time_limit + 2 || a.p_choice == null, ch = tout ? null : sv.perm[a.p_choice], ok = ch === q.correct_index;
-        record(q, { choice: ch == null ? null : q.options[ch], ok, pts: ok ? spdPts(q.points, secs, q.time_limit) : 0, secs, timedOut: tout }); at++; return [{ timed_out: tout }]; },
+        record(q, { choice: ch == null ? null : q.options[ch], ok, pts: ok ? mcqPts(q.points, secs, q.time_limit) : 0, secs, timedOut: tout }); at++; return [{ timed_out: tout }]; },
       submit_quiz_text(a) { const q = qs.find(x => x.id === a.p_question), sv = served[q.id]; if (sv.done) return [{ timed_out: false, potential: 0 }];
         const secs = age(q), tout = secs > q.time_limit + 2, pot = q.kind === "riddle" || q.kind === "word" ? spdPts(q.points, secs, q.time_limit) : imgPts(q.points, tilesShown(secs, q.time_limit)), match = !tout && !!norm(a.p_text) && norm(a.p_text) === norm(q.answer);
         record(q, { typed: a.p_text, ok: match, pending: !match && !tout, pts: match ? pot : 0, potential: pot, secs, timedOut: tout }); at++; return [{ timed_out: tout, potential: pot }]; },
