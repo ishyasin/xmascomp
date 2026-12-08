@@ -848,6 +848,17 @@ body:has(.panel.xgreen) header.top, body.quizmode header.top { background: rgba(
 .xgreen .scores .big strong { color: #1f6b45; }
 .xgreen a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 
+/* The 5-minute clock on the games (homepage): in the games' top bar, red and pulsing in the last 10 seconds */
+.timer.gtimer { top: 10px; left: calc(50% + 120px); z-index: 2147483000; }
+.timer.gtimer .gl { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 17px; color: #fff; }
+.timer.gtimer.last { background: #b3202c; border-color: #ffb3bd; animation: gpulse 1s ease-in-out infinite; } .timer.gtimer.last .lbl { color: #ffe3e7; }
+@keyframes gpulse { 50% { box-shadow: 0 0 0 6px rgba(255, 90, 110, .35); transform: scale(1.06); } }
+.gwarn { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); z-index: 2147483001; padding: 14px 28px; border-radius: 16px; background: rgba(179, 32, 44, .94); color: #fff;
+  font: 800 clamp(22px, 4vw, 40px)/1.2 Inter, "Segoe UI", system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0, 0, 0, .45); pointer-events: none; }
+.gwarn[hidden] { display: none; }
+@media (max-width: 760px) { .timer.gtimer { left: auto; right: 10px; top: 62px; } }
+@media (prefers-reduced-motion: reduce) { .timer.gtimer.last { animation: none; } }
+
 /* Phones and tablets: "best on a laptop or desktop" notice at the top of the page */
 .mobnote { position: relative; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f3c14b; color: #2b1d12; font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
 .mobnote svg { flex: none; } .mobnote p { margin: 0; flex: 1; } .mobnote strong { font-weight: 800; }

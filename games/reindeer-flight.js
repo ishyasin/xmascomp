@@ -1377,10 +1377,13 @@ function build() {
     if (invul > 0 || trick > 0 || ldg || turnT > 0 || tko) return;   // nothing can hurt Santa mid-turn
     if (tut) { AU.hit(); invul = 1; shake = .4; showBanner("Ouch! In the real flight that costs a heart"); return; }
     AU.hit(); hearts--; invul = 1.6; shake = .5; combo = 0; heartsTxt();
-    if (hearts <= 0) { alive = false; AU.over(); const total = score; if (total > best) { best = total; try { localStorage.setItem("cfbest", best); } catch (e) {} bestEl.textContent = "Best " + best; }
-      ov.querySelector("h2").textContent = "Score " + total.toLocaleString("en-GB"); ov.querySelector(".sub").innerHTML = Math.floor(Math.max(0, dist + PRE)) + " m flown. Santa needs a cup of tea.<br><b class=\"fun\">Just for fun · not scored</b>"; $("go").textContent = "Fly again (Enter)"; $("go").hidden = false; $("go").classList.remove("ghost"); tutGo.hidden = true; landEl.style.display = "none"; ov.hidden = false; $("board").innerHTML = "";
-      if (total > 0 && typeof sb !== "undefined") { try { Promise.resolve(sb.rpc("submit_coast_score", { p_score: total, p_metres: Math.floor(Math.max(0, dist + PRE)) })).then(() => { if (!dead) loadBoard(); }).catch(() => {}); } catch (e) {} } else loadBoard(); }
+    if (hearts <= 0) gameOver("", "Santa needs a cup of tea.");
   }
+  // The end of a flight: out of hearts, or the 5-minute game clock running out. The page's clock stops either way.
+  function gameOver(head, why) { alive = false; AU.over(); const total = score; if (total > best) { best = total; try { localStorage.setItem("cfbest", best); } catch (e) {} bestEl.textContent = "Best " + best; }
+      ov.querySelector("h2").textContent = head + "Score " + total.toLocaleString("en-GB"); ov.querySelector(".sub").innerHTML = Math.floor(Math.max(0, dist + PRE)) + " m flown. " + why + "<br><b class=\"fun\">Just for fun · not scored</b>"; $("go").textContent = "Fly again (Enter)"; $("go").hidden = false; $("go").classList.remove("ghost"); tutGo.hidden = true; landEl.style.display = "none"; ov.hidden = false; $("board").innerHTML = "";
+      if (total > 0 && typeof sb !== "undefined") { try { Promise.resolve(sb.rpc("submit_coast_score", { p_score: total, p_metres: Math.floor(Math.max(0, dist + PRE)) })).then(() => { if (!dead) loadBoard(); }).catch(() => {}); } catch (e) {} } else loadBoard();  try { window.__xmasGameEnded && window.__xmasGameEnded("flight"); } catch (e) {} }
+  function timeUp() { if (running && alive && !tut && !dead) gameOver("Time's up! ", "Five minutes of flying: well done."); }
   function burst() {
     if (sparks) { scene.remove(sparks.p); }
     const n = 90, pos = new Float32Array(n * 3), vel = []; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, b = Math.random() * 3.14 - 1.57, sp = 4 + Math.random() * 9; vel.push([Math.cos(a) * Math.cos(b) * sp, Math.sin(b) * sp, Math.sin(a) * Math.cos(b) * sp]); }
@@ -1636,7 +1639,7 @@ function build() {
     if (afterTut === true) { things.forEach(o => world.remove(o)); things.length = 0; li = 0; lapS = 0; pi = 0; ppi = 0; cruise = 0; dist = lapD = -PRE + 140; speed = 30; tx = px = 0; ty = py = 7; player.position.set(0, py, 0); nextAt = 80;
       segs.forEach(sg => setMode(sg)); locNow = ""; showBanner("The real flight starts now \u00b7 head for Chichester"); }
     else onRunway();
-    try { window.__xmasGameStart && window.__xmasGameStart("flight"); } catch (e) {} }
+    window.__xmasTimeUp = timeUp; try { window.__xmasGameStart && window.__xmasGameStart("flight"); } catch (e) {} }
   // The tutorial starts on the runway too: Santa takes off, then the practice steps begin in the air.
   function startTut() { AU.init(); bonus = 0; reset(); running = true; ov.hidden = true; tut = { pending: true }; tutEl.hidden = true; onRunway(); scEl.textContent = "Practice"; }
   $("go").onclick = startReal; tutGo.onclick = startTut;
@@ -1673,5 +1676,5 @@ function closeGame() {
   if (root) { root.remove(); root = null; }
   loading = false; window.__pdOpen = false;
 }
-window.XmasSleigh = { open, close: () => { window.__xmasLive = null; closeGame(); } };
+window.XmasSleigh = { open, close: () => { window.__xmasLive = null; closeGame(); }, timeUp: () => { try { window.__xmasTimeUp && window.__xmasTimeUp(); } catch (e) {} } };
 })();

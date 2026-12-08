@@ -149,6 +149,8 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
 /* picture box takes a dragged photo */
 .adm .qprev.over { outline: 3px dashed #12a0ad; outline-offset: 3px; }
 .adm .qempty { text-align: center; padding: 0 16px; }
+.qtinfo { margin: 0; padding: 12px 14px; border-radius: 8px; background: #f4f6fa; font-size: 14px; color: #4a5672; line-height: 1.5; } .qtinfo strong { color: #172033; }
+.flabel { font-weight: 600; font-size: 14px; color: #172033; }
 /* dispensary dash drugs */
 .ddbox { margin-top: 20px; }
 .ddbox .modtop h2 { margin: 0; }
@@ -258,7 +260,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
             <h2>The menu</h2>
             <p>After the access code, players pick from these tiles. Only <strong>The Christmas Quiz</strong> is scored and counts for the prizes (name and @nhs.net email, one go). Sleigh Ride and Dispensary Dash are just for fun: no entry needed, play as often as they like. Tick the ones to show; the arrows set the order.</p>
             <ul class="comp-list" id="comps"></ul>
-            <div class="field"><label for="fMins">Quiz time limit (minutes)</label><input id="fMins" type="number" min="1" max="15" step="1" required style="max-width:140px"><span class="hint" id="totalHint"></span></div>
+            <div class="field"><span class="flabel">Time</span><p class="qtinfo" id="qtInfo">…</p><span class="hint" id="totalHint"></span></div>
           </div>
         </div>
         <div class="inline saverow">
@@ -436,7 +438,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
         <div class="drop" id="ddDrop" tabindex="0" role="button" aria-describedby="ddDropHint"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><strong>Drag and drop your drug list (Excel) here</strong><span id="ddDropHint">or click to choose a file (.xlsx or .csv). One drug per row: <b>Drug name</b>, <b>Storage</b> (Cold Store, Ambient or CD Cupboard), and optionally <b>Looks like</b>: another drug in the list with a look-alike or sound-alike name, used for the trickier rounds from level 3.</span><input type="file" id="ddFile" accept=".xlsx,.xlsm,.csv" hidden></div>
         <p class="okmsg" id="ddOk" role="status"></p><p class="msg" id="ddMsg" role="alert"></p>
         <div class="xprev" id="ddPrev" hidden></div>
-        <div class="inline"><button class="btn" type="button" id="ddSave" hidden>Save this list</button><button class="btn ghost" type="button" id="ddCancel" hidden>Cancel</button><button class="btn ghost" type="button" id="ddTpl">Download Excel template</button><button class="btn ghost danger" type="button" id="ddReset" hidden>Use the built-in list</button></div>
+        <div class="inline"><button class="btn" type="button" id="ddSave" hidden>Replace all drugs with this list</button><button class="btn ghost" type="button" id="ddCancel" hidden>Cancel</button><button class="btn ghost" type="button" id="ddTpl">Export current drugs (Excel)</button><button class="btn ghost danger" type="button" id="ddReset" hidden>Use the built-in list</button></div>
       </div>
     </section>
 
@@ -593,16 +595,24 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     totalHint();
   }
   function totalHint() {
-    const n = comps.filter(c => c.on).length, m = Number($("fMins").value) || 0;
-    $("totalHint").textContent = !n ? "Tick at least one." : comps.some(c => c.on && c.key === "quiz") ? "The quiz gets " + m + (m === 1 ? " minute" : " minutes") + " after its tutorial. The games aren't timed." : "The quiz isn't ticked, so nothing is scored and there are no prizes to win.";
+    const n = comps.filter(c => c.on).length;
+    $("totalHint").textContent = !n ? "Tick at least one." : comps.some(c => c.on && c.key === "quiz") ? "" : "The quiz isn't ticked, so nothing is scored and there are no prizes to win.";
   }
-  $("fMins").addEventListener("input", totalHint);
+  // The quiz's overall time is worked out from the questions (each countdown, plus 8 seconds each to read and move on); each game play gets 5 minutes.
+  const quizSecs = qs => { const live = qs.filter(q => q.active && !q.tutorial); return { n: live.length, cd: live.reduce((a, q) => a + (q.time_limit || 20), 0), total: Math.max(60, live.reduce((a, q) => a + (q.time_limit || 20) + 8, 0)) }; };
+  const mmss = n => Math.floor(n / 60) + " min" + (n % 60 ? " " + (n % 60) + " s" : "");
+  async function qtInfo() {
+    let qs = questions; if (!qs.length) try { qs = await rpc("admin_list_questions") || []; } catch (e) { return; }
+    const q = quizSecs(qs);
+    $("qtInfo").innerHTML = "<strong>Quiz: " + mmss(q.total) + "</strong>, worked out from your questions: " + q.n + (q.n === 1 ? " question" : " questions") + " with " + mmss(q.cd) + " of countdowns, plus 8 seconds each to read and move on. Change a question's seconds to change it."
+      + "<br><strong>Games: 5 minutes a go</strong>, with a warning in the last 10 seconds. Players can play again as often as they like.";
+  }
   function fill(s) {
     settings = s;
     resultsUI(s); verifyUI(s);
     $("p1").value = s.prize_1 || ""; $("p2").value = s.prize_2 || ""; $("p3").value = s.prize_3 || "";
     $("fName").value = s.event_name; $("fStart").value = toInput(s.event_starts_at); $("fEnd").value = toInput(s.event_ends_at);
-    $("fCode").value = s.access_code; $("fMins").value = Math.round(s.round_seconds / 60);
+    $("fCode").value = s.access_code; qtInfo();
     const on = s.rounds || [];
     comps = on.map(k => ({ key: k, on: true })).concat(["flight", "grotto", "quiz"].filter(k => !on.includes(k)).map(k => ({ key: k, on: false })));
     renderComps(); status();
@@ -625,7 +635,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     $("evMsg").textContent = ""; $("evOk").textContent = ""; $("saveBtn").disabled = true;
     const args = Object.assign({
       p_event_name: $("fName").value.trim(), p_starts_at: fromInput($("fStart").value), p_ends_at: fromInput($("fEnd").value),
-      p_access_code: $("fCode").value.trim(), p_rounds: comps.filter(c => c.on).map(c => c.key), p_round_seconds: Math.round((Number($("fMins").value) || 0) * 60)
+      p_access_code: $("fCode").value.trim(), p_rounds: comps.filter(c => c.on).map(c => c.key), p_round_seconds: settings.round_seconds || 300
     }, overrides || {});
     try { const r = await rpc("admin_save_settings", args); fill(Array.isArray(r) ? r[0] : r); $("evOk").textContent = okText || "Saved."; }
     catch (e) { $("evMsg").textContent = e.message; }
@@ -1023,11 +1033,11 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   });
 
   // ---------- Test the games (runs entirely in this page; nothing is sent to the player functions) ----------
-  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-08-lightspeed", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-08-onesign", global: "XmasGrotto" } };
+  const TEST = { flight: { file: "games/reindeer-flight.js?v=2026-12-08-timed", global: "XmasSleigh" }, grotto: { file: "games/grotto-dash.js?v=2026-12-08-timed", global: "XmasGrotto" } };
   let tTimerId = null, tEnd = 0, tGame = null;
   // the games look for these: give them a do-nothing score service so test plays are never submitted
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
-  const roundSecs = () => (settings && settings.round_seconds) || 300;
+  let roundSecsNow = 300; const roundSecs = () => roundSecsNow;
   function tStop() { clearInterval(tTimerId); tTimerId = null; $("tTimer").classList.add("hidden"); $("tTimer").classList.remove("warn"); }
   function tStart(onEnd) {
     tStop(); tEnd = performance.now() + roundSecs() * 1000; $("tTimer").classList.remove("hidden");
@@ -1041,10 +1051,11 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     try { if (!window[g.global]) await loadScript(g.file); } catch (e) { $("testMsg").textContent = e.message; return; }
     tGame = key; let best = 0;
     const live = () => { try { return key === "grotto" ? window.XmasGrotto.live() || 0 : (window.__xmasLive ? window.__xmasLive() || 0 : 0); } catch (e) { return 0; } };
-    const timeUp = () => { best = Math.max(best, live()); try { window[g.global].close(); } catch (e) {} tGame = null;
+    const timeUp = () => { best = Math.max(best, live()); try { window[g.global].timeUp(); } catch (e) {}
       $("testMsg").textContent = "Time's up. Test score: " + best.toLocaleString("en-GB") + " (not saved)."; };
-    // a real attempt starting (take-off, or start in Dispensary Dash) starts the test clock once
-    window.__xmasGameStart = () => { if (!tTimerId && tGame === key) tStart(timeUp); };
+    // each real attempt (take-off, or start in Dispensary Dash) gets 5 minutes, as players do; game over stops the clock
+    window.__xmasGameStart = () => { if (tGame === key) { roundSecsNow = 300; tStart(timeUp); } };
+    window.__xmasGameEnded = () => { if (tGame === key) tStop(); };
     const watch = setInterval(() => { best = Math.max(best, live());
       if (!window.__pdOpen) { clearInterval(watch); if (tGame === key) { tGame = null; tStop(); $("testMsg").textContent = "Test finished. Best score this test: " + best.toLocaleString("en-GB") + " (not saved)."; } } }, 400);
     let drugs = null; if (key === "grotto") try { drugs = await rpc("get_dash_drugs"); } catch (e) {}
@@ -1061,6 +1072,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     const x = document.createElement("button"); x.type = "button"; x.className = "btn ghost qtestx"; x.textContent = "Close test";
     const close = () => { wrap.remove(); delete window.__xmasQuizTest; document.body.style.overflow = ""; $("testMsg").textContent = "Quiz test closed (nothing was saved)."; };
     x.addEventListener("click", close); wrap.append(fr, x); document.body.appendChild(wrap); document.body.style.overflow = "hidden";
+    roundSecsNow = quizSecs(qs.map(q => Object.assign({ active: true }, q))).total;
     window.__xmasQuizTest = { questions: qs, roundSeconds: roundSecs(), tiles: id => rpc("admin_question_tiles", { p_id: id }), close,
       again: () => { window.__xmasQuizTest.log = []; fr.src = "play.html?test=quiz&t=" + Date.now(); } };
   }
@@ -1128,7 +1140,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   function ddUI() {
     const custom = ddSaved.length > 0, st = $("ddState");
     st.textContent = custom ? "Your list · " + ddSaved.length + " drugs" : "Built-in list"; st.className = "state " + (custom ? "open" : "closed");
-    $("ddNote").textContent = custom ? "The game uses your uploaded list: " + ddCounts(ddSaved) + ". Upload a new sheet to replace it." : "The game uses its built-in list. Download the template (it has the current drugs in it), edit it in Excel and drop it back here.";
+    $("ddNote").textContent = custom ? "The game uses your uploaded list: " + ddCounts(ddSaved) + ". Export it to Excel to edit; uploading a sheet replaces the whole list." : "The game uses its built-in list. Export the current drugs to Excel, edit them, and drop the file back here: it replaces the whole list.";
     $("ddReset").hidden = !custom || !!ddNew;
     const has = !!ddNew; $("ddSave").hidden = !has; $("ddCancel").hidden = !has; $("ddPrev").hidden = !has;
     if (!has) { $("ddPrev").innerHTML = ""; return; }
@@ -1160,7 +1172,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     });
     if (list.length > 400) { $("ddMsg").textContent = "Up to 400 drugs (that sheet has " + list.length + ")."; return; }
     ddNew = { file: file.name, rows: list }; ddUI();
-    $("ddOk").textContent = "Read " + list.length + " drugs. Check them below, then press Save this list.";
+    $("ddOk").textContent = "Read " + list.length + " drugs. Check them below, then press Replace all drugs with this list.";
   }
   $("ddDrop").addEventListener("click", () => $("ddFile").click());
   $("ddDrop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ddFile").click(); } });
@@ -1170,10 +1182,12 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   $("ddBox").addEventListener("drop", e => { e.preventDefault(); $("ddDrop").classList.remove("over"); ddTake(e.dataTransfer.files[0]); });
   $("ddCancel").addEventListener("click", () => { ddNew = null; $("ddOk").textContent = ""; $("ddMsg").textContent = ""; ddUI(); });
   $("ddSave").addEventListener("click", async () => {
-    if (!ddNew) return; $("ddMsg").textContent = ""; $("ddSave").disabled = true;
+    if (!ddNew) return; $("ddMsg").textContent = "";
+    if (!confirm("Replace all " + (ddSaved.length || "the built-in") + " drugs in the game with the " + ddNew.rows.length + " in " + ddNew.file + "? The old list is removed.")) return;
+    $("ddSave").disabled = true;
     try {
       const n = await rpc("admin_set_dash_drugs", { p_rows: ddNew.rows.map(r => ({ name: r.name, storage: r.storage, lookalike: r.lookalike || null })) });
-      ddNew = null; await loadDash(); $("ddOk").textContent = "Saved " + n + " drugs. Dispensary Dash uses them from the next game anyone starts.";
+      ddNew = null; await loadDash(); $("ddOk").textContent = "Done: the game now has exactly the " + n + " drugs from your sheet (the old list is gone). Dispensary Dash uses them from the next game anyone starts.";
     } catch (e) { $("ddMsg").textContent = e.message; $("ddSave").disabled = false; }
   });
   $("ddReset").addEventListener("click", async () => {
@@ -1191,7 +1205,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       const how = X.utils.aoa_to_sheet([["How to fill this in"], [""], ["Drug name", "2 to 60 characters. Shown on the prescription as it rides the belt."], ["Storage", "Cold Store, Ambient or CD Cupboard. Each needs at least 2 drugs."],
         ["Looks like", "Optional. The exact name of another drug in this list with a look-alike or sound-alike name, stored somewhere else. These pairs come up together from level 3."], [""], ["Only the first sheet is read. Up to 400 drugs."]]);
       how["!cols"] = [{ wch: 14 }, { wch: 110 }];
-      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Drugs"); X.utils.book_append_sheet(wb, how, "How to fill in"); X.writeFile(wb, "dispensary-dash-drugs.xlsx");
+      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Drugs"); X.utils.book_append_sheet(wb, how, "How to fill in"); X.writeFile(wb, "dispensary-dash-drugs-" + new Date().toISOString().slice(0, 10) + ".xlsx");
     } catch (e) { $("ddMsg").textContent = e.message; }
   });
 

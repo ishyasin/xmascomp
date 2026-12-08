@@ -59,7 +59,7 @@ function end(t,p){S.mode="over";AU.over();
   const acc=S.ok+S.bad?Math.round(S.ok/(S.ok+S.bad)*100):0;const nb=S.score>S.best;if(nb){S.best=S.score;try{localStorage.setItem("gdBest",S.best)}catch(e){}}
   $("#eT").textContent=t;$("#eP").textContent=p;$("#eS").textContent=S.score.toLocaleString("en-GB")+" points";
   $("#eB").textContent=(nb&&S.score>0?"New best. ":"Best "+S.best.toLocaleString("en-GB")+". ")+"Level "+S.lvl+" \u00b7 "+S.ok+" right, "+S.bad+(S.bad===1?" error":" errors")+" \u00b7 "+acc+"% accuracy.";
-  $("#ovEnd").hidden=false;board($("#eBoard"));sendScore()}
+  $("#ovEnd").hidden=false;board($("#eBoard"));sendScore();try{window.__xmasGameEnded&&window.__xmasGameEnded("grotto")}catch(e){}}
 function update(dt){
   S.t+=dt;S.banner=Math.max(0,S.banner-dt);S.moodT=Math.max(0,S.moodT-dt);S.shake=Math.max(0,S.shake-dt);for(let i=0;i<3;i++)S.flash[i]=Math.max(0,S.flash[i]-dt);
   const v=speed();
@@ -456,5 +456,5 @@ function closeGame(){
   if(root){if(root._ro)root._ro.disconnect();if(root._hro)root._hro.disconnect();document.body.style.overflow=root._prev||"";root._st.remove();root.remove();root=null}
   window.__pdOpen=false;
 }
-window.XmasGrotto={open,close:closeGame,live:()=>(S.mode==="play"?S.score:0),builtin:()=>BUILTIN.map(d=>({name:d[0],storage:d[1],lookalike:(LASA0.find(p=>p[0]===d[0])||[])[1]||""}))};
+window.XmasGrotto={open,close:closeGame,timeUp:()=>{if(S.mode==="play")end("Time\u2019s up!","Five minutes of dispensing: well done.")},live:()=>(S.mode==="play"?S.score:0),builtin:()=>BUILTIN.map(d=>({name:d[0],storage:d[1],lookalike:(LASA0.find(p=>p[0]===d[0])||[])[1]||""}))};
 })();

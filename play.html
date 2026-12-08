@@ -146,7 +146,7 @@
       steps(),
       el("p", { class: "eyebrow" }, key === "quiz" ? "Counts for the prizes · one go only" : "Round " + (R.step + 1) + " of " + ev.rounds.length),
       el("h1", {}, info.name),
-      el("p", {}, resumed ? "Your clock for this round is still running." : "You have " + mins + (mins === 1 ? " minute" : " minutes") + (GAME[key] && GAME[key].clockOnTakeOff ? ". The clock starts when the real flight begins, after the practice tutorial." : ". The clock starts when you press the button.")),
+      el("p", {}, resumed ? "Your clock for this round is still running." : key === "quiz" ? "Every question has its own countdown, and the whole quiz takes about " + mins + (mins === 1 ? " minute" : " minutes") + ". Your clock starts when you press the button." : "You have " + mins + (mins === 1 ? " minute" : " minutes") + (GAME[key] && GAME[key].clockOnTakeOff ? ". The clock starts when the real flight begins, after the practice tutorial." : ". The clock starts when you press the button.")),
       XQ.ROUNDS[key].fun ? el("p", { class: "funnote" }, "Just for fun: this round is not part of your competition score.") : "",
       el("ul", { class: "howto" }, GAME[key].how.map(t => el("li", {}, t))),
       key === "quiz" && !resumed

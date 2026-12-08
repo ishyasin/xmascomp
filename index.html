@@ -229,8 +229,8 @@
 
   // ---- The menu: the quiz (counts for the prizes, needs name and email, one go) and two games just for fun (no entry, play freely) ----
   const GAMES = {
-    flight: { file: "games/reindeer-flight.js?v=2026-12-08-lightspeed", global: "XmasSleigh" },
-    grotto: { file: "games/grotto-dash.js?v=2026-12-08-onesign", global: "XmasGrotto" }
+    flight: { file: "games/reindeer-flight.js?v=2026-12-08-timed", global: "XmasSleigh" },
+    grotto: { file: "games/grotto-dash.js?v=2026-12-08-timed", global: "XmasGrotto" }
   };
   // the games ask for weekly boards and send scores this way; for-fun play saves nothing
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
@@ -244,6 +244,31 @@
     if (r && r.id && r.finished) { q.classList.add("done"); $("quizSm").textContent = "Done: your entry is in. See you on the leaderboard!"; }
     else if (r && r.id) $("quizSm").textContent = "You have a quiz in progress. Carry on where you left off.";
   }
+  // ---- Each game play lasts up to 5 minutes. The clock starts when real play begins (after Sleigh Ride's tutorial) and restarts on every
+  // new go. In the last 10 seconds it turns red, a warning appears and it ticks each second; at 0 the game ends on its own score screen. ----
+  const GAME_SECS = 300;
+  const gT = document.createElement("div"); gT.className = "timer gtimer hidden"; gT.setAttribute("role", "timer"); gT.setAttribute("aria-live", "off");
+  gT.innerHTML = '<span class="lbl">Time left</span><span class="gl">5:00</span>'; document.body.appendChild(gT);
+  const gW = document.createElement("div"); gW.className = "gwarn"; gW.hidden = true; gW.setAttribute("role", "alert"); document.body.appendChild(gW);
+  let gEnd = 0, gId = null, gTick = -1;
+  function gStop() { clearInterval(gId); gId = null; gT.classList.add("hidden"); gT.classList.remove("last"); gW.hidden = true; }
+  function gBeep(hi) { try { const A = window.__gAC || (window.__gAC = new (window.AudioContext || window.webkitAudioContext)()), t0 = A.currentTime, o = A.createOscillator(), g = A.createGain();
+    o.frequency.value = hi ? 1320 : 880; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.14, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + .14);
+    o.connect(g); g.connect(A.destination); o.start(t0); o.stop(t0 + .16); } catch (e) {} }
+  function gWarn(txt, ms) { gW.textContent = txt; gW.hidden = false; clearTimeout(gW._t); gW._t = setTimeout(() => { gW.hidden = true; }, ms); }
+  function gStart(k) {
+    gStop(); gEnd = performance.now() + GAME_SECS * 1000; gTick = -1; gT.classList.remove("hidden");
+    const step = () => {
+      if (!window.__pdOpen) { gStop(); return; }   // the game was closed
+      const left = Math.max(0, Math.ceil((gEnd - performance.now()) / 1000));
+      gT.querySelector(".gl").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); gT.classList.toggle("last", left <= 10);
+      if (left <= 10 && left > 0 && left !== gTick) { gTick = left; gBeep(false); if (left === 10) gWarn("10 seconds left!", 2200); }
+      if (left <= 0) { clearInterval(gId); gId = null; gBeep(true); gWarn("Time\u2019s up!", 1800); try { window[GAMES[k].global].timeUp(); } catch (e) {} setTimeout(() => { if (!gId) gT.classList.add("hidden"); }, 1800); }
+    };
+    step(); gId = setInterval(step, 200);
+  }
+  window.__xmasGameStart = k => { if (GAMES[k]) gStart(k); };
+  window.__xmasGameEnded = () => { if (gId) gStop(); };
   async function playGame(k) {
     const g = GAMES[k]; $("hubMsg").textContent = "";
     if (window.__pdOpen) return;
