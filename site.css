@@ -848,6 +848,14 @@ body:has(.panel.xgreen) header.top, body.quizmode header.top { background: rgba(
 .xgreen .scores .big strong { color: #1f6b45; }
 .xgreen a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 
+/* "Get ready to type an answer": shown for 3 seconds before a typed question, question hidden */
+.panel.advent .getready { grid-row: 2 / -1; align-self: center; display: grid; justify-items: center; gap: clamp(10px, 2vh, 18px); text-align: center; padding: 20px; }
+.getready .grk { margin: 0; color: #f3c14b; font: 700 clamp(14px, 2.2vh, 18px) Inter, "Segoe UI", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.panel.advent .getready h1.qtext { font: 700 clamp(30px, 6vh, 58px)/1.1 "Mountains of Christmas", Georgia, serif; color: #f7f1e1; }
+.getready .grsub { margin: 0; color: #e8d6a5; font-size: clamp(15px, 2.2vh, 19px); }
+.getready .grnum { display: grid; place-items: center; width: clamp(80px, 14vh, 130px); height: clamp(80px, 14vh, 130px); border-radius: 50%; background: #b3202c; color: #fff;
+  font: 800 clamp(40px, 8vh, 72px) Inter, "Segoe UI", sans-serif; box-shadow: 0 0 0 5px #f3c14b, 0 0 30px rgba(243, 193, 75, .6); }
+
 /* The 5-minute clock on the games (homepage): in the games' top bar, red and pulsing in the last 10 seconds */
 .timer.gtimer { top: 10px; left: calc(50% + 120px); z-index: 2147483000; }
 .timer.gtimer .gl { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 17px; color: #fff; }

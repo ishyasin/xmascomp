@@ -307,8 +307,9 @@
         TEST ? el("button", { class: "btn ghost", type: "button", onclick: e => { e.target.disabled = true; R.quizTut = true; save(); quiz(); } }, "Skip the tutorial (admin test only)") : ""));
     panel.classList.add("xgreen");
   }
-  function pracAsk(n) {
+  async function pracAsk(n) {
     clearQ();
+    if (TYPED_KIND[PL[n].kind]) { await getReady(3, TYPED_KIND[PL[n].kind] + " (practice)", 0, 0); clearQ(); }
     const P = PL[n], t0 = performance.now(), elapsed = () => (performance.now() - t0) / 1000;
     let done = false;
     const fb = el("p", { class: "feedback", role: "status" }), next = el("div", { class: "actions" });
@@ -384,6 +385,27 @@
         el("button", { class: "btn ghost", type: "button", onclick: () => quizPractice() }, "Do the tutorial again")));
     panel.classList.add("xgreen");
   }
+  // On a typed question, the cursor starts in the answer box. If the player clicks elsewhere on the page, their next keystroke
+  // goes back into the box, so typing always lands in the answer.
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !e.key || e.key.length !== 1) return;
+    const box = panel.querySelector("form.typed input:not([disabled])"), a = document.activeElement;
+    if (!box || a === box || (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"))) return;
+    box.focus();
+  }, true);
+  // Before a question answered by typing: "Get ready to type an answer", counting down, with the question hidden. Its clock
+  // starts when the question appears (the server gives typed questions these seconds before their clock).
+  const TYPED_KIND = { riddle: "Riddle", image: "Guess the picture", word: "Guess the word" };
+  function getReady(secs, label, n, total) {
+    return new Promise(done => {
+      const num = el("strong", { class: "grnum" }, String(Math.ceil(secs)));
+      render(el("div", { class: "getready", role: "status" }, el("p", { class: "grk" }, label + (n ? " \u00b7 question " + n + " of " + total : "")),
+        el("h1", { class: "qtext" }, "Get ready to type an answer"), el("p", { class: "grsub" }, "The answer box will be ready: just start typing when the question appears."), num));
+      if (n) advent(n, total); else { panel.classList.remove("xgreen"); panel.classList.add("advent"); document.body.classList.add("quizmode"); }
+      const end = performance.now() + secs * 1000;
+      const id = setInterval(() => { const left = (end - performance.now()) / 1000; if (left <= 0) { clearInterval(id); done(); } else num.textContent = String(Math.ceil(left)); }, 100);
+    });
+  }
   async function ask() {
     if (ending) return;
     clearQ();
@@ -395,6 +417,8 @@
         return render(steps(), el("h1", {}, "The Christmas Quiz"), el("p", {}, "No quiz questions have been added yet, so this round is skipped."), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, "Continue"))); }
       return quizOver();
     }
+    { const ready = Math.max(0, Number(q.seconds_left) - q.time_limit);   // seconds before this question's clock starts
+      if (ready > .1 && TYPED_KIND[q.kind]) { await getReady(ready, TYPED_KIND[q.kind], q.number, q.total); if (ending) return; q.seconds_left = q.time_limit; } }
     const lim = q.time_limit, t0 = performance.now() - (lim - Number(q.seconds_left)) * 1000, elapsed = () => (performance.now() - t0) / 1000;
     let answered = false;
     const fb = el("p", { class: "feedback", role: "status" }), next = el("div", { class: "actions" });
@@ -554,7 +578,7 @@
         while (at < qs.length) { const q = qs[at], sv = served[q.id];
           if (!sv) { const perm = q.kind === "image" || q.kind === "riddle" || q.kind === "word" ? [] : q.options.map((_, i) => i).sort(() => Math.random() - .5);
             const order = Array.from({ length: 20 }, (_, i) => i).sort(() => Math.random() - .5);
-            served[q.id] = { at: Date.now(), perm, order, tiles: null }; break; }
+            served[q.id] = { at: Date.now() + (q.kind === "image" || q.kind === "riddle" || q.kind === "word" ? 3000 : 0), perm, order, tiles: null }; break; }
           if (!sv.done && age(q) <= q.time_limit + 2) break;
           if (!sv.done) record(q, { timedOut: true, pts: 0 });
           at++; }
