@@ -58,7 +58,16 @@
     kids.flat().forEach(k => e.append(k && k.nodeType ? k : String(k == null ? "" : k)));
     return e;
   }
-  function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent"); panel.classList.add("xgreen"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
+  function render(...kids) { panel.textContent = ""; liveQ = null; panel.classList.remove("noCopy", "advent"); panel.classList.add("xgreen"); document.body.classList.remove("quizmode"); kids.flat().forEach(k => k && panel.appendChild(k)); panel.prepend(sparkles()); const h = panel.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus(); } }
+  // Background magic for the quiz board: four-pointed sparkles in ED&G teal and green with Christmas gold and white,
+  // fading in and out at their own pace. Decoration only: hidden from screen readers, never clickable, off with reduced motion (site.css).
+  const SPARK = [[4,12,26,"g",0,5.2],[96,18,22,"t",1.6,6.1],[3,52,18,"w",3.1,4.8],[97,58,24,"g",.8,5.6],[14,30,16,"n",2.4,6.4],[86,36,16,"w",4.2,5],[8,86,22,"t",.3,5.8],
+    [92,90,20,"g",2.9,6.6],[30,16,14,"n",1.2,5.4],[70,14,14,"w",3.7,6],[22,94,16,"g",.5,5.2],[78,94,18,"t",4.6,6.8],[50,8,12,"g",3.4,5.6],[12,68,12,"w",2,6.2],[88,72,14,"n",1,5]];
+  function sparkles() {
+    const d = el("div", { class: "sparkles", "aria-hidden": "true" });
+    SPARK.forEach(([x, y, z, c, dl, du]) => { const s = el("span", { class: "sp " + c }, el("i")); s.style.cssText = "left:" + x + "%;top:" + y + "%;--z:" + z + "px;--dl:" + dl + "s;--du:" + du + "s"; d.appendChild(s); });
+    return d;
+  }
   function steps() { return el("ol", { class: "steps", "aria-label": "Progress" }, ev.rounds.map((r, i) => el("li", { class: i < R.step ? "done" : i === R.step ? "now" : "", "aria-label": XQ.ROUNDS[r].name + (i < R.step ? ", done" : i === R.step ? ", now" : "") }))); }
   function errorPanel(msg) { if (/entry not found/i.test(msg)) { XQ.run.clear(); msg = "This entry no longer exists. Go back to the homepage to start again."; } render(el("h1", {}, "Something went wrong"), el("p", {}, msg), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Try again"), el("a", { class: "btn ghost", href: "index.html" }, "Homepage"))); }
   const best = k => (R.best[k] || 0).toLocaleString("en-GB");

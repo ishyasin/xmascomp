@@ -105,7 +105,7 @@ const CSS = `
 #cfRoot .ov button.ghost{border-radius:999px}
 @media (max-width:700px){#cfRoot .cftitle{display:none}}
 `;
-const HTML = `<div class="masthead" aria-label="ED&amp;G\u2122"><span>ED<i>&amp;</i>G<sup>&trade;</sup></span></div><div class="cftitle">Sleigh Ride</div><button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>Score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="touch" id="cftouch" hidden><div><button data-control="arrowleft" aria-label="Steer left">←</button> <button data-control="arrowright" aria-label="Steer right">→</button></div><div><button data-control="arrowdown" aria-label="Climb">Climb</button> <button data-control="arrowup" aria-label="Dive">Dive</button> <button data-control=" " aria-label="Take off or boost">Boost</button></div></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Ride is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><h2>Sleigh Ride</h2><p class="byedg">by <b>ED<span>&amp;</span>G</b><sup>&trade;</sup></p><div class="sub">Take off from Christmas Village and fly the Sussex coast, from St Richard’s past Worthing Pier and Brighton to the Princess Royal. Fly through wreaths to build a streak, collect presents to refill boost, and hit a golden wreath to roll.<br><b class="fun">Just for fun · not scored</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; Esc to exit</div></div></div>`;
+const HTML = `<div class="masthead" aria-label="ED&amp;G\u2122"><span>ED<i>&amp;</i>G<sup>&trade;</sup></span></div><div class="cftitle">Sleigh Ride</div><button class="cfx" type="button">Exit</button><button class="cfs snd" type="button">Sound on</button><div class="cfg" id="cfstage"><div class="hud"><div><span id="cfsc">0</span><small>Score</small></div><div style="text-align:center"><span id="cfhp">&hearts;&hearts;&hearts;</span><div class="meter"><i id="cfbo"></i></div><small>boost (Space)</small></div><div style="text-align:right"><span id="cfal">0</span> m<small id="cfbest">Best 0</small></div></div><div class="loc" id="cfloc"></div><div class="banner" id="cfbn"></div><div class="touch" id="cftouch" hidden><div><button data-control="arrowleft" aria-label="Steer left">←</button> <button data-control="arrowright" aria-label="Steer right">→</button></div><div><button data-control="arrowdown" aria-label="Climb">Climb</button> <button data-control="arrowup" aria-label="Dive">Dive</button> <button data-control=" " aria-label="Take off or boost">Boost</button></div></div><div class="puff" id="cfpuff"></div><div class="land" id="cfland"></div><div class="tut" id="cftut" hidden><b id="cftstep">Tutorial</b><p id="cfttxt"></p><div class="kb"><div class="kc"><i class="e"></i><i data-k="w">W</i><i class="e"></i><i data-k="a">A</i><i data-k="s">S</i><i data-k="d">D</i></div><div class="sp" data-k=" ">SPACE</div><div class="kc"><i class="e"></i><i data-k="arrowup">&uarr;</i><i class="e"></i><i data-k="arrowleft">&larr;</i><i data-k="arrowdown">&darr;</i><i data-k="arrowright">&rarr;</i></div></div><div class="tbar"><i id="cftbar"></i></div><small id="cftnote">Practice only. The real flight starts as soon as you finish. The Sleigh Ride is just for fun and isn't part of your competition score.</small></div><div class="ahi" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="cfahc"><circle r="40"/></clipPath></defs><g clip-path="url(#cfahc)"><g id="cfahg"><rect x="-120" y="-120" width="240" height="120" fill="#3b82c4"/><rect x="-120" y="0" width="240" height="120" fill="#7a5532"/><line x1="-120" y1="0" x2="120" y2="0" stroke="#fff" stroke-width="1.4"/><line x1="-10" y1="-24" x2="10" y2="-24" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="-12" x2="6" y2="-12" stroke="#fff" stroke-width=".8"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#fff" stroke-width=".8"/><line x1="-10" y1="24" x2="10" y2="24" stroke="#fff" stroke-width=".8"/><text x="13" y="-21" class="ahn">20</text><text x="13" y="-9" class="ahn">10</text><text x="13" y="15" class="ahn">10</text><text x="13" y="27" class="ahn">20</text></g></g><circle r="40" fill="none" stroke="#0b1a40" stroke-width="3"/><circle r="45" fill="none" stroke="#c9d6f5" stroke-width="7" opacity=".9"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-60)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-20)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(-10)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(0)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(10)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(20)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(30)"/><line x1="0" y1="-41.5" x2="0" y2="-44.5" stroke="#0b1a40" stroke-width="1.6" transform="rotate(45)"/><line x1="0" y1="-41.5" x2="0" y2="-47" stroke="#0b1a40" stroke-width="1.6" transform="rotate(60)"/><path d="M0 -40 l-3.2 6 h6.4z" fill="#f2c14e"/><path d="M-26 1 h14 l4 6 l4 -6 h0 M4 1 h0 l4 6 l4 -6 h14" fill="none" stroke="#f2c14e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle r="2" fill="#f2c14e"/></svg></div><div class="route" id="cfroute"><span class="dot" id="cfrdot"></span></div><div class="ov" id="cfov"><h2>Sleigh Ride</h2><p class="byedg">by <b>ED<span>&amp;</span>G</b><sup>&trade;</sup></p><div class="sub">Take off from Christmas Village and fly the Sussex coast, from St Richard’s past Worthing Pier and Brighton to the Princess Royal. Fly through wreaths to build a streak, collect presents to refill boost, and hit a golden wreath to roll.<br><b class="fun">Just for fun · not scored</b></div><div class="cfb" id="cfboard"></div><div class="btns"><button id="cftutgo" type="button">Start the tutorial (Space)</button><button id="cfgo" class="ghost" type="button" hidden>Skip tutorial (Enter)</button></div><div class="keys">&darr;/S climb &middot; &uarr;/W dive &middot; &larr; &rarr; or A D steer &middot; Space boosts &middot; H hyperspace (over the sea) &middot; Esc to exit</div></div></div>`;
 function build() {
   const $ = id => root.querySelector("#cf" + id);
   const stage = root.querySelector(".cfg"), ov = $("ov");
@@ -1041,6 +1041,55 @@ function build() {
   hudCv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3";
   stage.appendChild(hudCv);
   const hx = hudCv.getContext("2d"), pv = new THREE.Vector3(), hudT = [], HUDC = "rgba(120,255,180,.95)", TGT = 380;
+  // ---------- Hyperspace: over the sea after take-off, from a quarter of the way across, H (or tapping the prompt) sends Santa
+  // through a wormhole and out near the Sussex coast. Once per flight. The world is fast-forwarded under the wormhole, so everything
+  // stays where it should be; the skipped distance doesn't score. ----------
+  const wpCv = document.createElement("canvas"); wpCv.setAttribute("aria-hidden", "true");
+  wpCv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;display:none";
+  stage.appendChild(wpCv);
+  const wpx = wpCv.getContext("2d");
+  const hyEl = document.createElement("button"); hyEl.type = "button"; hyEl.hidden = true;
+  hyEl.style.cssText = "position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:5;padding:10px 18px;border-radius:999px;border:2px solid #5fd4de;background:rgba(10,20,50,.82);color:#fff;font:700 15px/1.3 Inter,'Segoe UI',system-ui,sans-serif;box-shadow:0 0 18px rgba(95,212,222,.55);cursor:pointer;white-space:nowrap;animation:cfPulse 1.6s ease-in-out infinite";
+  hyEl.innerHTML = "Keep flying, or press <b style='display:inline-block;min-width:1.6em;padding:0 .35em;margin:0 .15em;border-radius:6px;background:#f3c14b;color:#2b1d12'>H</b> for hyperspace to skip ahead";
+  stage.appendChild(hyEl);
+  let warp = null, warpUsed = false, warpSkip = 0, warpOpen = false;
+  const WARP_FROM = () => SEA_FROM + .25 * (SEA_TO - SEA_FROM), WARP_DEST = () => SEA_TO - 420;
+  const WSTARS = Array.from({ length: 170 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), v: .5 + Math.random() * 1.2, c: ["#5fd4de", "#f3c14b", "#7ee2a8", "#ffffff", "#ffffff", "#c9b8ff"][Math.floor(Math.random() * 6)] }));
+  const canWarp = () => running && alive && !dead && !tut && !tko && !ldg && !appr && !warp && !warpUsed && lapD >= WARP_FROM() && lapD < DESC - 60;
+  function clearAhead() { for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
+  function tryWarp() {
+    if (!canWarp()) { if (running && alive && !tut && !warpUsed && lapD > SEA_FROM - 100 && lapD < WARP_FROM()) showBanner("Hyperspace opens a quarter of the way across the sea"); return; }
+    warp = { ph: "in", t: 0 }; warpUsed = true; hyEl.hidden = true; invul = Math.max(invul, 4); clearAhead(); boosting = false;
+    try { AU.warp(); } catch (e) {} showBanner("Hyperspace!");
+  }
+  on(hyEl, "click", e => { e.preventDefault(); hyEl.blur(); tryWarp(); });
+  function drawWarp(dt) {
+    if (!warp) { if (wpCv.style.display !== "none") wpCv.style.display = "none"; return; }
+    const r = stage.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * d), H = Math.round(r.height * d);
+    if (wpCv.width !== W || wpCv.height !== H) { wpCv.width = W; wpCv.height = H; }
+    wpCv.style.display = "block";
+    const ph = warp.ph, k = ph === "in" ? Math.min(1, warp.t / .7) : ph === "tun" ? 1 : Math.max(0, 1 - warp.t / .8), cx = W / 2, cy = H * .46, R = Math.hypot(W, H) * .6;
+    const sp = ph === "tun" ? 2.6 : ph === "in" ? .6 + 2 * k : 1.2;
+    wpx.clearRect(0, 0, W, H);
+    // the tunnel: deep space in the middle, glowing ED&G teal and Christmas gold at the walls
+    const g = wpx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, "rgba(255,255,255," + .95 * k + ")"); g.addColorStop(.05, "rgba(120,230,240," + .8 * k + ")"); g.addColorStop(.18, "rgba(12,8,40," + .92 * k + ")");
+    g.addColorStop(.6, "rgba(30,14,70," + .9 * k + ")"); g.addColorStop(1, "rgba(8,40,60," + .85 * k + ")");
+    wpx.fillStyle = g; wpx.fillRect(0, 0, W, H);
+    // rings rushing past
+    wpx.lineWidth = 3 * d;
+    for (let i = 0; i < 9; i++) { const f = ((i / 9 + t * .55 * sp) % 1), rr = f * f * R, a = k * Math.min(1, f * 3) * (1 - f * .6);
+      wpx.strokeStyle = (i % 3 === 0 ? "rgba(243,193,75," : i % 3 === 1 ? "rgba(95,212,222," : "rgba(126,226,168,") + a * .55 + ")";
+      wpx.beginPath(); wpx.ellipse(cx, cy, rr, rr * .82, t * .7 + i, 0, Math.PI * 2); wpx.stroke(); }
+    // star streaks flying out of the centre
+    for (const s of WSTARS) { s.r += s.v * sp * dt * (s.r + .03); if (s.r > 1) { s.r = .02 + Math.random() * .1; s.a = Math.random() * Math.PI * 2; }
+      const r0 = s.r * s.r * R, r1 = r0 * (1 + .12 * sp), x = Math.cos(s.a + t * .35), y = Math.sin(s.a + t * .35);
+      wpx.strokeStyle = s.c; wpx.globalAlpha = k * Math.min(1, s.r * 4); wpx.lineWidth = (1 + s.r * 3) * d;
+      wpx.beginPath(); wpx.moveTo(cx + x * r0, cy + y * r0); wpx.lineTo(cx + x * r1, cy + y * r1); wpx.stroke(); }
+    wpx.globalAlpha = 1;
+    // coming out: a white flash that fades
+    if (ph === "out") { const fl = Math.max(0, 1 - warp.t / .45); if (fl > 0) { wpx.fillStyle = "rgba(255,255,255," + fl * .9 + ")"; wpx.fillRect(0, 0, W, H); } }
+  }
   // Headings for each leg of the route, as flown on the map (degrees true)
   const HDG_LEGS = [[0, 125], [COAST_IN, 83], [TURN, 5], [TURN2, 160]];   // St Richard's to Middleton-on-Sea SE; along the coast just N of E; Brighton north to the viaduct; back SSE to the Princess Royal
   const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
@@ -1140,7 +1189,7 @@ function build() {
   // Takeoff from the village runway (real flight only): scripted, no steering until airborne.
   let tko = null, ppi = 0, cruise = 0;   // cruise: 0 climbing to 12,000 ft, 1 reached, 2 descent done
   const PREP = [[SEA_FROM - 20, "Out over the sea"], [SEA_FROM + 500, "Keep going: Sussex is ahead"], [DESC, "Descend to 4,500 ft"], [SEA_TO - 40, "Land ahoy! The Sussex coast"], [-120, "Chichester ahead"]];
-  function reset() { tko = null; turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
+  function reset() { warp = null; warpUsed = false; warpSkip = 0; warpOpen = false; hyEl.hidden = true; tko = null; turnT = 0; tu = 0; skyYaw = 0; world.rotation.y = 0; skyG.rotation.y = 0; puffEl.style.opacity = 0; things.forEach(o => world.remove(o)); things.length = 0; speed = 28; dist = 0; score = 0; hearts = 3; boost = 1; alive = true; nextAt = 40; invul = 0; shake = 0; combo = 0; trick = 0; surge = 0; trickG.rotation.set(0, 0, 0); tx = 0; ty = 6; px = 0; py = 6; player.position.set(0, 6, 0); lapOff = 0; li = 0; lapS = 0; pi = 0; lapNo = 1; lapD = 0; ldg = null; appr = null; speed = 30; nextAt = 150; turnT = 0; pavDone = false;
     bnEl.classList.remove("on"); landEl.style.display = "none"; heartsTxt(); spawnTL(); segs.forEach(sg => setMode(sg)); }
   // The seafront terraces open up where an inland landmark should be in view (Arundel, Lancing, Shoreham).
   const VIEW = [[1040, 1260], [2320, 2540], [2680, 2900], [3560, 4100]];   // seafront terraces hidden here (from the Palace Pier through Kemp Town Santa is inland)
@@ -1223,6 +1272,7 @@ function build() {
       if (k === "enter" && tut && OPTS.canSkip) { startReal(false); return; }
     }
     if (k.startsWith("arrow")) e.preventDefault();
+    if (k === "h") { if (ov.hidden && running) { e.preventDefault(); if (!e.repeat) tryWarp(); } return; }
     setControl(k, true, e.repeat);
   });
   on(window, "keyup", e => setControl(e.key.toLowerCase(), false));
@@ -1288,6 +1338,12 @@ function build() {
         const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 2; fl.frequency.setValueAtTime(1500, t); fl.frequency.exponentialRampToValueAtTime(6000, t + .5);
         const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .12); g.gain.exponentialRampToValueAtTime(.0001, t + .7); o.connect(fl); fl.connect(g); g.connect(master); o.start(t, Math.random()); o.stop(t + .75); },
       hit() { if (!ac) return; const t = T(); noise(.3, "lowpass", 700, .25, t); tone(180, t, .35, "triangle", .2, 70); },
+      warp() { if (!ac) return; const t = T();   // into hyperspace: a long rising whoosh under climbing bells
+        const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 3; fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(5200, t + 1.8);
+        const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .5); g.gain.exponentialRampToValueAtTime(.0001, t + 2.1); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + 2.2);
+        tone(110, t, 1.9, "sawtooth", .05, 880); [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => bell(f, t + .25 + i * .18, .05)); },
+      warpOut() { if (!ac) return; const t = T();   // out of hyperspace: a soft thump and a shimmer
+        tone(70, t, .5, "sine", .35, 40); noise(.5, "lowpass", 600, .3, t); [3136, 2637, 2093, 1568, 1319].forEach((f, i) => bell(f, t + .05 + i * .05, .07)); },
       alert() { if (!ac) return; const t = T(); [523, 659, 784].forEach((f, i) => tone(f, t + i * .12, .5, "sine", .14)); },
       // cockpit warning beeps: terrain = fast, high double beep; too low = slower single beep
       terrain() { if (!ac) return; const t = T(); [0, .13].forEach(d => tone(1250, t + d, .09, "square", .07)); },
@@ -1351,6 +1407,12 @@ function build() {
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const run = running && alive;
     touchEl.hidden = !run;
+    let wv = 0;   // extra speed while fast-forwarding through hyperspace
+    if (warp && run) { warp.t += dt;
+      if (warp.ph === "in" && warp.t >= .7) { warp.ph = "tun"; warp.t = 0; warp.from = lapD; }
+      else if (warp.ph === "tun") { const rem = WARP_DEST() - lapD, step = Math.max(0, Math.min(rem, (WARP_DEST() - warp.from) / 1.3 * dt)); wv = step / dt;
+        if (rem - step <= .5 && warp.t >= 1.2) { warp.ph = "out"; warp.t = 0; warp.arrive = true; } }
+      else if (warp.ph === "out" && warp.t >= .8) warp = null; }
     if (run) {
       const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), ky = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);   // like a plane joystick: down/S climbs, up/W dives
       if ((kx || ky) && !ldg && !tko) { tx = Math.max(-BX, Math.min(BX, tx + kx * dt * 20)); ty = Math.max(BYMIN, Math.min(ceil(), ty + ky * dt * 11)); }
@@ -1394,17 +1456,21 @@ function build() {
       }
       if (tut) { if (!tko) { if (tut.pending) { tut.pending = false; tutEl.hidden = false; tutEnter(0); } else tutTick(dt, kx, ky); } scEl.textContent = "Practice"; }
       else {
-        dist += speed * dt; nextAt -= speed * dt; lapD = dist - lapOff;
+        dist += (speed + wv) * dt; nextAt -= speed * dt; lapD = dist - lapOff; warpSkip += wv * dt;
+        if (warp && warp.arrive) { warp.arrive = false; clearAhead();   // out of the wormhole near the coast, on the glide slope down to 4,500 ft
+          ty = py = Math.min(py, ceilAt(lapD) - 3); if (cruise === 0) cruise = 1; while (ppi < PREP.length && PREP[ppi][0] <= lapD) ppi++;
+          shake = Math.max(shake, .3); try { AU.warpOut(); } catch (e) {} showBanner("Out of hyperspace! Sussex is ahead: descend to 4,500 ft"); }
+        { const ok = canWarp(); if (ok && !warpOpen) { warpOpen = true; try { AU.bonus(); } catch (e) {} } hyEl.hidden = !ok; }
         if (lapD >= LAP) { lapOff += LAP; lapD -= LAP; pi = 0; lapNo++; skyYaw = 0; skyG.rotation.y = 0; }
         spawnTL();
         while (pi < PASS.length && lapD >= PASS[pi].at) { const p = PASS[pi++]; if (p.turn) startTurn(); showBanner((lapNo === 1 && p.text1 || p.text) + (p.at === 0 && lapNo > 1 ? " \u00b7 lap " + lapNo : "")); if (p.bonus) bonus = (bonus || 0) + p.bonus; }
-        if (nextAt <= 0 && turnT <= 0 && !tko) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
+        if (nextAt <= 0 && turnT <= 0 && !tko && !warp) { spawn(lapD); nextAt = 38 + Math.random() * 16 - Math.min(16, dist / 150); }
         let ln = LOC[0][1]; LOC.forEach(l => { if (lapD >= l[0]) ln = l[1]; }); if (lapD < 0) ln = lapD < SEA_FROM ? "Christmas Village" : lapD < SEA_TO ? "Over the sea" : "Sussex coast, near Chichester";
-        while (ppi < PREP.length && lapD >= PREP[ppi][0]) showBanner(PREP[ppi++][1]);
+        while (ppi < PREP.length && lapD >= PREP[ppi][0]) { const m = PREP[ppi++][1]; if (!warp) showBanner(m); }   // nothing announced mid-wormhole
         if (!tko && cruise === 0 && py * 120 >= 11900) { cruise = 1; bonus = (bonus || 0) + 100; AU.bonus(); showBanner("Cruising at 12,000 ft +100"); }
         if (cruise < 2 && lapD >= DESC && lapD < SEA_TO && py <= MAXR + .2) { cruise = 2; bonus = (bonus || 0) + 100; AU.bonus(); showBanner("Down to 4,500 ft for the coast +100"); } if (ln !== locNow) { locNow = ln; locEl.textContent = ln; }
         rdot.style.left = (Math.max(0, lapD) / LAP * 100) + "%";
-        score = Math.floor(Math.max(0, dist + PRE) / 4) + (bonus || 0); scEl.textContent = score; alEl.textContent = Math.floor(Math.max(0, dist + PRE));
+        score = Math.floor(Math.max(0, dist + PRE - warpSkip) / 4) + (bonus || 0); scEl.textContent = score; alEl.textContent = Math.floor(Math.max(0, dist + PRE));
       }
       // landing guidance
       if (appr && !ldg) { const p = appr.p, cx = appr.o.position.x + (p.x0 + p.x1) / 2, ex = cx - px, ey = p.y + 1.4 - py;
@@ -1414,9 +1480,9 @@ function build() {
       else if (ldg) { landEl.innerHTML = ldg.stage === "lift" ? "TAKE OFF" : "TOUCHDOWN"; landEl.style.display = "block"; }
       else landEl.style.display = "none";
     }
-    const mv = run ? speed : running ? Math.max(0, speed - dt * 40) : 0;
+    const mv = (run ? speed : running ? Math.max(0, speed - dt * 40) : 0) + wv;
     boEl.style.width = Math.round(boost * 100) + "%";
-    segs.forEach(s => { s.position.z += mv * dt; if (s.position.z > 40 + SEG) { s.position.z -= SEG * NSEG; setMode(s); }
+    segs.forEach(s => { s.position.z += mv * dt; while (s.position.z > 40 + SEG) { s.position.z -= SEG * NSEG; setMode(s); }
       const far = s.position.z < -DET_NEAR; if (far !== s.userData.far) { s.userData.far = far; applyVis(s, true); } });   // detail fades in as a stretch comes closer
     roadClose(); traffic(dt);
     { const hi = running && !tut && py * 120 > 12000; jetG.visible = hi; const far = py > 80 ? 860 : 260; if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); }
@@ -1469,7 +1535,7 @@ function build() {
         else { lg.up.rotation.x = -.6 - .55 * sw; lg.el.rotation.x = .3 + 1.05 * Math.max(0, -c); } };
       gait(hL, false, 0); gait(hR, false, -.45); gait(aL, true, -.25); gait(aR, true, -.7);
       deer.rotation.x = Math.sin(ph - .4) * .07; deer.position.y = .1 + Math.cos(ph * 2) * .035; }
-    const bo = (surge > 0 || (boosting && boost > 0)) && run && !tko; AU.fly(mv, bo, run); if (bo && !boWas) AU.boost(); boWas = bo; vapour.update(dt, bo, t);
+    const bo = (surge > 0 || (boosting && boost > 0)) && run && !tko; AU.fly(Math.min(mv, 90), bo, run); if (bo && !boWas) AU.boost(); boWas = bo; vapour.update(dt, bo, t);
     if (bo) shake = Math.max(shake, .1);   // boosting: a gentle, steady buffet...
     if (bo !== blurOn) { blurOn = bo; renderer.domElement.style.filter = bo ? "blur(.6px)" : ""; }   // ...and the view blurs ever so slightly (the HUD stays sharp)
     flames.forEach((f, i) => { const k = (bo ? 1.7 : 1) * (1 + Math.sin(t * 40 + i) * .12 + Math.random() * .1); f.scale.set(1, k, 1); }); jetL.intensity = (bo ? 2.6 : 1.4) + Math.random() * .4;
@@ -1520,7 +1586,9 @@ function build() {
       for (let i = 0; i < DN; i++) { const d = dA[i]; d.z += dt * (6 + mv * .35); d.y += d.vy * dt; d.x += d.vx * dt; dP[i * 3] = d.x; dP[i * 3 + 1] = d.y; dP[i * 3 + 2] = d.z; } dG.attributes.position.needsUpdate = true; dust.material.size = .12 + Math.random() * .1; }
     stG.attributes.position.needsUpdate = true; streaks.material.opacity = .15 + Math.min(.4, (mv - 25) * .012);
     // camera
-    const fov = 65 + (bo ? 12 : 0) + (surge > 0 ? 8 : 0) + Math.max(0, mv - 30) * .2; cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    if (warp) { cam.fov = 65 + 45 * (warp.ph === "in" ? Math.min(1, warp.t / .7) : warp.ph === "tun" ? 1 : Math.max(0, 1 - warp.t / .8)); cam.updateProjectionMatrix(); }
+    else { const fov = 65 + (bo ? 12 : 0) + (surge > 0 ? 8 : 0) + Math.max(0, mv - 30) * .2; cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+    drawWarp(dt);
     shake = Math.max(0, shake - dt);
     // chase camera: directly behind Santa, a little above so the reindeer team shows over the sleigh
     cam.position.set(px * .9 + turnK * 3.2 + (shake ? (Math.random() - .5) * shake : 0), py + 4.6 + (shake ? (Math.random() - .5) * shake : 0), 12.5);

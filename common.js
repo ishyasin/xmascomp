@@ -123,4 +123,23 @@
   const fmtDate = t => new Date(t).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
   window.XQ = { C, db, configured, ROUNDS, rpc, getEvent, run, renderBoardHead, renderBoard, loadBoard, snow, fmtDate };
+
+  // Phones and tablets: a notice that the competition works best on a laptop or desktop. Closing it hides it for the visit.
+  (function mobileNote() {
+    const ua = navigator.userAgent || "";
+    const mobile = /Android|iPhone|iPad|iPod|Mobi|Silk|Kindle/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)   // iPads report as a Mac
+      || (matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches);
+    let closed = false; try { closed = sessionStorage.getItem("xmasMobNote") === "1"; } catch (e) {}
+    if (!mobile || closed) return;
+    const show = () => {
+      if (document.querySelector(".mobnote")) return;
+      const n = document.createElement("div"); n.className = "mobnote"; n.setAttribute("role", "note");
+      n.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg>'
+        + '<p><strong>For the best experience, use a laptop or desktop.</strong> Some functions may not work on the mobile version.</p>';
+      const b = document.createElement("button"); b.type = "button"; b.textContent = "OK"; b.setAttribute("aria-label", "Close this message");
+      b.addEventListener("click", () => { n.remove(); try { sessionStorage.setItem("xmasMobNote", "1"); } catch (e) {} });
+      n.appendChild(b); document.body.prepend(n);
+    };
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", show) : show();
+  })();
 })();

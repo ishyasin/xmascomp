@@ -847,3 +847,30 @@ body:has(.panel.xgreen) header.top, body.quizmode header.top { background: rgba(
 .xgreen .board .pos { color: #b3202c; } .xgreen .board .me td { background: rgba(243, 193, 75, .35); }
 .xgreen .scores .big strong { color: #1f6b45; }
 .xgreen a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Phones and tablets: "best on a laptop or desktop" notice at the top of the page */
+.mobnote { position: relative; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f3c14b; color: #2b1d12; font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+.mobnote svg { flex: none; } .mobnote p { margin: 0; flex: 1; } .mobnote strong { font-weight: 800; }
+.mobnote button { flex: none; min-height: 40px; min-width: 52px; padding: 0 14px; border: 0; border-radius: 999px; background: #7a1d1d; color: #fff; font: 700 14px Inter, "Segoe UI", sans-serif; cursor: pointer; }
+.mobnote button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+body.quizmode .mobnote { display: none; }   /* never covers a live question */
+
+/* ===== The quiz board's background: gentle Christmas magic in the ED&G style. Four-pointed sparkles in ED&G teal and green,
+   Christmas gold and white, slowly fade in and out across the board, and a fine glitter drifts upwards behind everything.
+   Only the background moves: the questions stay still. Off for anyone who asks their device to reduce motion. ===== */
+.sparkles { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .panel.advent > :not(.sparkles), .panel.xgreen > :not(.sparkles) { position: relative; z-index: 1; }
+  .panel.advent .sparkles, .panel.xgreen .sparkles { display: block; position: absolute; inset: 5px; border-radius: 11px; overflow: hidden; pointer-events: none; z-index: 0; margin: 0; }
+  .sparkles .sp { position: absolute; width: var(--z); height: var(--z); margin: calc(var(--z) / -2) 0 0 calc(var(--z) / -2); opacity: 0;
+    animation: qspark var(--du) ease-in-out var(--dl) infinite; filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 12px currentColor); }
+  .sparkles .sp i { display: block; width: 100%; height: 100%; background: currentColor; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+  .sparkles .g { color: #f3c14b; } .sparkles .w { color: #fff8e1; } .sparkles .t { color: #5fd4de; } .sparkles .n { color: #7ee2a8; }
+  @keyframes qspark { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 45% { opacity: .95; transform: scale(1) rotate(45deg); } 60% { opacity: .8; transform: scale(.9) rotate(55deg); } }
+  /* fine glitter drifting slowly upwards */
+  .panel.advent::after, .panel.xgreen::after { content: ""; position: absolute; inset: 5px; border-radius: 11px; pointer-events: none; z-index: 0; opacity: .45;
+    background-image: radial-gradient(1.6px 1.6px at 40px 260px, #f3c14b, transparent), radial-gradient(1.2px 1.2px at 170px 180px, #7fd3da, transparent),
+      radial-gradient(1.4px 1.4px at 260px 60px, #fff, transparent), radial-gradient(1.2px 1.2px at 110px 20px, #7ee2a8, transparent), radial-gradient(1px 1px at 210px 290px, #fff, transparent);
+    background-size: 300px 320px; animation: qglitter 34s linear infinite; }
+  @keyframes qglitter { from { background-position: 0 0; } to { background-position: 40px -640px; } }
+}
