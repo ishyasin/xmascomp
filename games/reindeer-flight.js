@@ -1054,7 +1054,7 @@ function build() {
   stage.appendChild(hyEl);
   let warp = null, warpUsed = false, warpSkip = 0, warpOpen = false;
   const WARP_FROM = () => SEA_FROM + .25 * (SEA_TO - SEA_FROM), WARP_DEST = () => SEA_TO - 420;
-  const WSTARS = Array.from({ length: 170 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), v: .5 + Math.random() * 1.2, c: ["#5fd4de", "#f3c14b", "#7ee2a8", "#ffffff", "#ffffff", "#c9b8ff"][Math.floor(Math.random() * 6)] }));
+  const WSTARS = Array.from({ length: 170 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), v: .5 + Math.random() * 1.2, c: ["#ffffff", "#ffffff", "#ffffff", "#dbe8ff", "#b9d2ff", "#9fc0ff", "#ffffff", "#f3c14b"][Math.floor(Math.random() * 8)] }));
   const canWarp = () => running && alive && !dead && !tut && !tko && !ldg && !appr && !warp && !warpUsed && lapD >= WARP_FROM() && lapD < DESC - 60;
   function clearAhead() { for (let i = things.length - 1; i >= 0; i--) { const o = things[i]; if (o.userData.kind !== "lm") { world.remove(o); things.splice(i, 1); } } }
   function tryWarp() {
@@ -1063,33 +1063,49 @@ function build() {
     try { AU.warp(); } catch (e) {} showBanner("Hyperspace!");
   }
   on(hyEl, "click", e => { e.preventDefault(); hyEl.blur(); tryWarp(); });
+  // The jump to lightspeed, with Santa and the reindeer flying through it. Engaging: the stars stretch into streaks over the scene.
+  // At the jump (a blue-white flash) the world disappears and the streaking starfield becomes the 3D scene's background, so Santa
+  // stays in view flying through it. Dropping out: a second flash, the world returns and the streaks shrink back to points.
+  const wbCv = document.createElement("canvas"); wbCv.width = 1280; wbCv.height = 800; const wbx = wbCv.getContext("2d");
+  const warpTex = new THREE.CanvasTexture(wbCv);
+  function starfield(c, W, H, k, st, dt, fill, d) {
+    const cx = W / 2, cy = H * .46, R = Math.hypot(W, H) * .62, sp = .25 + 3.2 * st;
+    c.clearRect(0, 0, W, H);
+    if (k > 0) { c.fillStyle = "rgba(2,4,14," + k + ")"; c.fillRect(0, 0, W, H); }
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, R * .55); g.addColorStop(0, "rgba(90,150,255," + .3 * st * Math.max(k, fill ? 1 : 0) + ")"); g.addColorStop(1, "rgba(90,150,255,0)");
+    c.fillStyle = g; c.fillRect(0, 0, W, H); c.lineCap = "round";
+    for (const s of WSTARS) { if (dt) { s.r += s.v * sp * dt * (s.r + .02); if (s.r > 1.05) { s.r = .01 + Math.random() * .08; s.a = Math.random() * Math.PI * 2; } }
+      const r0 = s.r * s.r * R, len = r0 * (.015 + 1.4 * st) + 1, x = Math.cos(s.a), y = Math.sin(s.a);
+      c.strokeStyle = s.c; c.globalAlpha = Math.min(1, s.r * 6) * (fill ? 1 : Math.min(1, .25 + st)); c.lineWidth = (.7 + s.r * 2.6) * d;
+      c.beginPath(); c.moveTo(cx + x * r0, cy + y * r0); c.lineTo(cx + x * (r0 + len), cy + y * (r0 + len)); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  const warpBg = () => warp && (warp.ph === "tun" || (warp.ph === "out" && warp.t < .2));   // the world is hidden: Santa flies through the starfield
   function drawWarp(dt) {
-    if (!warp) { if (wpCv.style.display !== "none") wpCv.style.display = "none"; return; }
+    if (!warp) { if (wpCv.style.display !== "none") wpCv.style.display = "none"; hudCv.style.visibility = ""; return; }
     const r = stage.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * d), H = Math.round(r.height * d);
     if (wpCv.width !== W || wpCv.height !== H) { wpCv.width = W; wpCv.height = H; }
-    wpCv.style.display = "block";
-    const ph = warp.ph, k = ph === "in" ? Math.min(1, warp.t / .7) : ph === "tun" ? 1 : Math.max(0, 1 - warp.t / .8), cx = W / 2, cy = H * .46, R = Math.hypot(W, H) * .6;
-    const sp = ph === "tun" ? 2.6 : ph === "in" ? .6 + 2 * k : 1.2;
-    wpx.clearRect(0, 0, W, H);
-    // the tunnel: deep space in the middle, glowing ED&G teal and Christmas gold at the walls
-    const g = wpx.createRadialGradient(cx, cy, 0, cx, cy, R);
-    g.addColorStop(0, "rgba(255,255,255," + .95 * k + ")"); g.addColorStop(.05, "rgba(120,230,240," + .8 * k + ")"); g.addColorStop(.18, "rgba(12,8,40," + .92 * k + ")");
-    g.addColorStop(.6, "rgba(30,14,70," + .9 * k + ")"); g.addColorStop(1, "rgba(8,40,60," + .85 * k + ")");
-    wpx.fillStyle = g; wpx.fillRect(0, 0, W, H);
-    // rings rushing past
-    wpx.lineWidth = 3 * d;
-    for (let i = 0; i < 9; i++) { const f = ((i / 9 + t * .55 * sp) % 1), rr = f * f * R, a = k * Math.min(1, f * 3) * (1 - f * .6);
-      wpx.strokeStyle = (i % 3 === 0 ? "rgba(243,193,75," : i % 3 === 1 ? "rgba(95,212,222," : "rgba(126,226,168,") + a * .55 + ")";
-      wpx.beginPath(); wpx.ellipse(cx, cy, rr, rr * .82, t * .7 + i, 0, Math.PI * 2); wpx.stroke(); }
-    // star streaks flying out of the centre
-    for (const s of WSTARS) { s.r += s.v * sp * dt * (s.r + .03); if (s.r > 1) { s.r = .02 + Math.random() * .1; s.a = Math.random() * Math.PI * 2; }
-      const r0 = s.r * s.r * R, r1 = r0 * (1 + .12 * sp), x = Math.cos(s.a + t * .35), y = Math.sin(s.a + t * .35);
-      wpx.strokeStyle = s.c; wpx.globalAlpha = k * Math.min(1, s.r * 4); wpx.lineWidth = (1 + s.r * 3) * d;
-      wpx.beginPath(); wpx.moveTo(cx + x * r0, cy + y * r0); wpx.lineTo(cx + x * r1, cy + y * r1); wpx.stroke(); }
-    wpx.globalAlpha = 1;
-    // coming out: a white flash that fades
-    if (ph === "out") { const fl = Math.max(0, 1 - warp.t / .45); if (fl > 0) { wpx.fillStyle = "rgba(255,255,255," + fl * .9 + ")"; wpx.fillRect(0, 0, W, H); } }
+    wpCv.style.display = "block"; hudCv.style.visibility = "hidden";
+    const ph = warp.ph, T = warp.t;
+    const st = ph === "in" ? Math.pow(Math.min(1, T / .7), 2) : ph === "tun" ? 1 : Math.max(0, 1 - T / .45);   // how far the stars have stretched
+    if (warpBg()) {   // starfield behind Santa (the 3D background); the overlay only carries the flash
+      if (wbCv.width !== Math.round(W / d) || wbCv.height !== Math.round(H / d)) { wbCv.width = Math.round(W / d); wbCv.height = Math.round(H / d); }
+      starfield(wbx, wbCv.width, wbCv.height, 1, st, dt, true, 1); warpTex.needsUpdate = true; wpx.clearRect(0, 0, W, H);
+    } else {   // over the scene: a darkening tint and the stretching stars, Santa still visible beneath
+      const k = ph === "in" ? .6 * Math.min(1, T / .6) : .6 * Math.max(0, 1 - (T - .2) / .6);
+      starfield(wpx, W, H, k, st, dt, false, d);
+    }
+    // the flash: a long horizontal blue-white flare and a burst of light, on the jump and again on the way out
+    const fl = ph === "tun" ? Math.max(0, 1 - T / .4) : ph === "out" ? Math.max(0, 1 - T / .35) : 0;
+    if (fl > 0) { const cx = W / 2, cy = H * .46, R = Math.hypot(W, H) * .62;
+      wpx.save(); wpx.translate(cx, cy); wpx.scale(1, .05);
+      const f = wpx.createRadialGradient(0, 0, 0, 0, 0, W * .7); f.addColorStop(0, "rgba(255,255,255," + fl + ")"); f.addColorStop(.25, "rgba(160,200,255," + .8 * fl + ")"); f.addColorStop(1, "rgba(80,140,255,0)");
+      wpx.fillStyle = f; wpx.beginPath(); wpx.arc(0, 0, W * .7, 0, Math.PI * 2); wpx.fill(); wpx.restore();
+      const b = wpx.createRadialGradient(cx, cy, 0, cx, cy, R * .5); b.addColorStop(0, "rgba(255,255,255," + fl + ")"); b.addColorStop(.3, "rgba(190,215,255," + .5 * fl + ")"); b.addColorStop(1, "rgba(120,170,255,0)");
+      wpx.fillStyle = b; wpx.fillRect(0, 0, W, H);
+      wpx.fillStyle = "rgba(235,242,255," + .4 * fl * fl + ")"; wpx.fillRect(0, 0, W, H); }
   }
+
   // Headings for each leg of the route, as flown on the map (degrees true)
   const HDG_LEGS = [[0, 125], [COAST_IN, 83], [TURN, 5], [TURN2, 160]];   // St Richard's to Middleton-on-Sea SE; along the coast just N of E; Brighton north to the viaduct; back SSE to the Princess Royal
   const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
@@ -1338,12 +1354,13 @@ function build() {
         const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 2; fl.frequency.setValueAtTime(1500, t); fl.frequency.exponentialRampToValueAtTime(6000, t + .5);
         const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .12); g.gain.exponentialRampToValueAtTime(.0001, t + .7); o.connect(fl); fl.connect(g); g.connect(master); o.start(t, Math.random()); o.stop(t + .75); },
       hit() { if (!ac) return; const t = T(); noise(.3, "lowpass", 700, .25, t); tone(180, t, .35, "triangle", .2, 70); },
-      warp() { if (!ac) return; const t = T();   // into hyperspace: a long rising whoosh under climbing bells
-        const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 3; fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(5200, t + 1.8);
-        const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .5); g.gain.exponentialRampToValueAtTime(.0001, t + 2.1); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + 2.2);
-        tone(110, t, 1.9, "sawtooth", .05, 880); [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => bell(f, t + .25 + i * .18, .05)); },
-      warpOut() { if (!ac) return; const t = T();   // out of hyperspace: a soft thump and a shimmer
-        tone(70, t, .5, "sine", .35, 40); noise(.5, "lowpass", 600, .3, t); [3136, 2637, 2093, 1568, 1319].forEach((f, i) => bell(f, t + .05 + i * .05, .07)); },
+      warp() { if (!ac) return; const t = T();   // the jump: a deep hum winding up, then a bright "whoom" as Santa goes (at the flash)
+        tone(55, t, .75, "sawtooth", .07, 240); tone(110, t, .75, "sine", .08, 480);
+        const o = ac.createBufferSource(); o.buffer = nzb; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 4; fl.frequency.setValueAtTime(400, t); fl.frequency.exponentialRampToValueAtTime(3800, t + .7);
+        const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .65); g.gain.exponentialRampToValueAtTime(.0001, t + .95); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + 1);
+        tone(900, t + .68, .55, "sine", .22, 90); noise(.7, "lowpass", 1600, .35, t + .68); bell(2637, t + .7, .05); bell(3520, t + .74, .04); },
+      warpOut() { if (!ac) return; const t = T();   // dropping out: a falling "whoom" and a soft shimmer
+        tone(420, t, .45, "sine", .2, 70); noise(.45, "lowpass", 900, .28, t); [2093, 1568, 1319].forEach((f, i) => bell(f, t + .08 + i * .05, .05)); },
       alert() { if (!ac) return; const t = T(); [523, 659, 784].forEach((f, i) => tone(f, t + i * .12, .5, "sine", .14)); },
       // cockpit warning beeps: terrain = fast, high double beep; too low = slower single beep
       terrain() { if (!ac) return; const t = T(); [0, .13].forEach(d => tone(1250, t + d, .09, "square", .07)); },
@@ -1459,7 +1476,7 @@ function build() {
         dist += (speed + wv) * dt; nextAt -= speed * dt; lapD = dist - lapOff; warpSkip += wv * dt;
         if (warp && warp.arrive) { warp.arrive = false; clearAhead();   // out of the wormhole near the coast, on the glide slope down to 4,500 ft
           ty = py = Math.min(py, ceilAt(lapD) - 3); if (cruise === 0) cruise = 1; while (ppi < PREP.length && PREP[ppi][0] <= lapD) ppi++;
-          shake = Math.max(shake, .3); try { AU.warpOut(); } catch (e) {} showBanner("Out of hyperspace! Sussex is ahead: descend to 4,500 ft"); }
+          invul = Math.min(invul, 1.2); shake = Math.max(shake, .3); try { AU.warpOut(); } catch (e) {} showBanner("Out of hyperspace! Sussex is ahead: descend to 4,500 ft"); }
         { const ok = canWarp(); if (ok && !warpOpen) { warpOpen = true; try { AU.bonus(); } catch (e) {} } hyEl.hidden = !ok; }
         if (lapD >= LAP) { lapOff += LAP; lapD -= LAP; pi = 0; lapNo++; skyYaw = 0; skyG.rotation.y = 0; }
         spawnTL();
@@ -1543,7 +1560,7 @@ function build() {
       trickG.rotation.set(0, 0, rollDir * Math.PI * 2 * e); if (trick === 0) trickG.rotation.set(0, 0, 0); }
     if (sparks) { sparks.age += dt; const pa = sparks.p.geometry.attributes.position.array; sparks.vel.forEach((v, i) => { pa[i * 3] += v[0] * dt; pa[i * 3 + 1] += v[1] * dt; pa[i * 3 + 2] += v[2] * dt + mv * dt; v[1] -= 6 * dt; }); sparks.p.geometry.attributes.position.needsUpdate = true; sparks.p.material.opacity = Math.max(0, 1 - sparks.age); if (sparks.age >= 1) { scene.remove(sparks.p); sparks = null; } }
     if (!alive) { player.rotation.z += dt * 4; player.position.y = Math.max(.8, player.position.y - dt * 8); }
-    invul = Math.max(0, invul - dt); robot.visible = invul > 0 ? Math.floor(t * 18) % 2 === 0 : true; shield.material.opacity = invul > 0 ? .18 : 0;
+    invul = Math.max(0, invul - dt); robot.visible = invul > 0 && !warp ? Math.floor(t * 18) % 2 === 0 : true; shield.material.opacity = invul > 0 && !warp ? .18 : 0;
     // things
     let apprNext = null;
     for (let i = things.length - 1; i >= 0; i--) {
@@ -1582,11 +1599,12 @@ function build() {
     stI.forEach((s, i) => { s.z += mv * dt * 1.4; if (s.z > 12) { s.z = -80; s.x = (Math.random() - .5) * 70; s.y = Math.random() * 18; } sp[i * 6] = s.x; sp[i * 6 + 1] = s.y; sp[i * 6 + 2] = s.z; sp[i * 6 + 3] = s.x; sp[i * 6 + 4] = s.y; sp[i * 6 + 5] = s.z - len; });
     { const q = snG.attributes.position.array, tt = performance.now() / 1000; snow.position.y = Math.max(0, py - 14);   // the snowfall rises with Santa
     for (let i = 0; i < SN; i++) { q[i * 3 + 1] -= dt * (2.2 + (i % 5) * .4); q[i * 3] += Math.sin(tt + i) * dt * .6; q[i * 3 + 2] += mv * dt; if (q[i * 3 + 1] < 0 || q[i * 3 + 2] > 12) { q[i * 3] = (Math.random() - .5) * 90; q[i * 3 + 1] = 8 + Math.random() * 24; q[i * 3 + 2] = -100 - Math.random() * 10; } } snG.attributes.position.needsUpdate = true; }
-    { const wp = new THREE.Vector3(); for (let k = 0; k < 8; k++) { const d = dA[dI]; dI = (dI + 1) % DN; sl.localToWorld(wp.set((Math.random() < .5 ? -.72 : .72) + (Math.random() - .5) * .3, -.45, .9 + Math.random() * .3)); d.x = wp.x; d.y = wp.y; d.z = wp.z; d.vy = -.3 - Math.random() * .6; d.vx = (Math.random() - .5) * .8; }
+    { const wp = new THREE.Vector3(), airborne = running && !tko && !(ldg && ldg.stage !== "lift");   // the magic trail only once Santa has taken off (not on the runway or parked on a pad)
+      for (let k = 0; k < (airborne ? 8 : 0); k++) { const d = dA[dI]; dI = (dI + 1) % DN; sl.localToWorld(wp.set((Math.random() < .5 ? -.72 : .72) + (Math.random() - .5) * .3, -.45, .9 + Math.random() * .3)); d.x = wp.x; d.y = wp.y; d.z = wp.z; d.vy = -.3 - Math.random() * .6; d.vx = (Math.random() - .5) * .8; }
       for (let i = 0; i < DN; i++) { const d = dA[i]; d.z += dt * (6 + mv * .35); d.y += d.vy * dt; d.x += d.vx * dt; dP[i * 3] = d.x; dP[i * 3 + 1] = d.y; dP[i * 3 + 2] = d.z; } dG.attributes.position.needsUpdate = true; dust.material.size = .12 + Math.random() * .1; }
     stG.attributes.position.needsUpdate = true; streaks.material.opacity = .15 + Math.min(.4, (mv - 25) * .012);
     // camera
-    if (warp) { cam.fov = 65 + 45 * (warp.ph === "in" ? Math.min(1, warp.t / .7) : warp.ph === "tun" ? 1 : Math.max(0, 1 - warp.t / .8)); cam.updateProjectionMatrix(); }
+    if (warp) { cam.fov = 65 + 18 * (warp.ph === "in" ? Math.min(1, warp.t / .7) : warp.ph === "tun" ? 1 : Math.max(0, 1 - warp.t / .8)); cam.updateProjectionMatrix(); }
     else { const fov = 65 + (bo ? 12 : 0) + (surge > 0 ? 8 : 0) + Math.max(0, mv - 30) * .2; cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     drawWarp(dt);
     shake = Math.max(0, shake - dt);
@@ -1595,7 +1613,10 @@ function build() {
     cam.lookAt(px * .9, py - 1.8, -16); if (turnK) { cam.rotateY(turnK * .32); cam.rotateZ(turnK * .2); }   // look into the turn and lean with it
     sky.position.x = cam.position.x;
     bend();
-    renderer.render(scene, cam);
+    if (warpBg()) { const bg = scene.background, fog = scene.fog, hid = [];
+      scene.children.forEach(c => { if (c !== player && !c.isLight && c.visible) { c.visible = false; hid.push(c); } });
+      scene.background = warpTex; scene.fog = null; renderer.render(scene, cam); scene.background = bg; scene.fog = fog; hid.forEach(c => { c.visible = true; }); }
+    else renderer.render(scene, cam);
     drawHud(dt);
     if (flirOn && flirEl.getClientRects().length) flirRender();
     unbend();
