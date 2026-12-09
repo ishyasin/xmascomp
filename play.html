@@ -233,7 +233,10 @@
     // one big red Submit button across the bottom of the screen; once answered, the Next button takes its place
     const bar = el("div", { class: "abar" }), form = panel.querySelector("form.typed");
     let sub = panel.querySelector(".submitrow .btn");
-    if (form) { form.id = "qForm"; sub = form.querySelector("button[type=submit]"); if (sub) sub.setAttribute("form", "qForm"); }
+    if (form) { form.id = "qForm"; sub = form.querySelector("button[type=submit]"); if (sub) sub.setAttribute("form", "qForm");
+      // typed questions: say how to lock the answer in
+      const inp = form.querySelector("input[type=text]");
+      if (inp && !form.querySelector(".typehint")) { const h = el("p", { class: "typehint", id: "typeHint" }, "Press Enter or click Submit to lock in your answer."); inp.after(h); inp.setAttribute("aria-describedby", "typeHint"); } }
     if (sub) bar.appendChild(sub);
     const next = [...panel.children].filter(c => c.classList.contains("actions")).pop(); if (next) bar.appendChild(next);
     panel.appendChild(bar);
@@ -293,11 +296,11 @@
       el("div", { class: "qtypes" },
         card("1", "MCQ", "Select one of the four answers, then press the Submit button to lock in your answer.",
           "The faster you answer, the more points you score."),
-        card("2", "Riddle", "Work out the riddle and type your answer in the box, then press Submit. Spelling doesn’t need to be perfect.",
+        card("2", "Riddle", "Work out the riddle and type your answer in the box, then press Enter or click Submit. Spelling doesn’t need to be perfect.",
           "The faster you answer, the more it’s worth. Riddle answers are marked after the competition closes."),
-        card("3", "Guess the picture", "A picture is hidden behind 20 doors that open one at a time. Type what you think it is as soon as you know, then press Submit.",
+        card("3", "Guess the picture", "A picture is hidden behind 20 doors that open one at a time. Type what you think it is as soon as you know, then press Enter or click Submit.",
           "Full points if you answer before half the doors are open, then a little less for each door. Picture answers are marked after the competition closes."),
-        card("4", "Guess the word", "You see the whole picture straight away. Work out the word it shows, type it in the box, then press Submit.",
+        card("4", "Guess the word", "You see the whole picture straight away. Work out the word it shows, type it in the box, then press Enter or click Submit.",
           "The faster you answer, the more it’s worth. Answers are marked after the competition closes.")),
       el("p", {}, "For every question: there’s a countdown, wrong answers score nothing, and your first answer is the one that counts. The clock keeps running if you switch tabs. In the real quiz you won’t be told if you were right until your results."),
       el("p", { class: "note" }, (PL === PRAC ? "Now try one of each." : "Now try " + PL.length + " practice question" + (PL.length === 1 ? "." : "s.")) + " This tutorial doesn’t count, and your quiz clock hasn’t started."),

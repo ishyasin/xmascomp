@@ -848,6 +848,9 @@ body:has(.panel.xgreen) header.top, body.quizmode header.top { background: rgba(
 .xgreen .scores .big strong { color: #1f6b45; }
 .xgreen a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 
+/* under the answer box on typed questions */
+.advent .typehint { margin: 8px 0 0; color: #e8d6a5; font-size: clamp(13px, 1.9vh, 16px); text-align: center; }
+
 /* "Get ready to type an answer": shown for 3 seconds before a typed question, question hidden */
 .panel.advent .getready { grid-row: 2 / -1; align-self: center; display: grid; justify-items: center; gap: clamp(10px, 2vh, 18px); text-align: center; padding: 20px; }
 .getready .grk { margin: 0; color: #f3c14b; font: 700 clamp(14px, 2.2vh, 18px) Inter, "Segoe UI", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
