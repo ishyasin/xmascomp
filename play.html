@@ -204,7 +204,7 @@
     R.step += 1; save();
     render(steps(), el("h1", {}, (early ? "Round finished: " : "Time's up: ") + info.name),
       el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, info.fun ? "Your best flight (just for fun, not scored)" : "Your best score"), el("strong", {}, best(key)))),
-      el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
+      el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "Finish" : "Next round")));
   }
 
   // Players can select and copy as normal, but whatever they copy or drag out of a question becomes this message.
@@ -291,8 +291,8 @@
     const card = (n, title, how, score) => el("div", { class: "qtype" }, el("span", { class: "qtn" }, n), el("strong", {}, title), el("p", {}, how), el("p", { class: "qts" }, score));
     render(steps(), el("p", { class: "eyebrow" }, "Quiz tutorial · doesn’t count"), el("h1", {}, "Four kinds of question"),
       el("div", { class: "qtypes" },
-        card("1", "MCQ", "Read the question and tap one of the four answers. Changed your mind? Tap another. Then press the big red Submit button.",
-          "Full points if you’re right within 3 seconds, then a little less every second."),
+        card("1", "MCQ", "Select one of the four answers, then press the Submit button to lock in your answer.",
+          "The faster you answer, the more points you score."),
         card("2", "Riddle", "Work out the riddle and type your answer in the box, then press Submit. Spelling doesn’t need to be perfect.",
           "The faster you answer, the more it’s worth. Riddle answers are marked after the competition closes."),
         card("3", "Guess the picture", "A picture is hidden behind 20 doors that open one at a time. Type what you think it is as soon as you know, then press Submit.",
@@ -532,9 +532,8 @@
     R.step += 1; save();
     render(steps(), el("h1", {}, "Quiz complete"),
       el("div", { class: "scores" }, el("div", { class: "big" }, el("span", {}, "Questions answered"), el("strong", {}, String(R.quizDone || 0)))),
-      el("p", { class: "note" }, "Your quiz score is on your results at the end."),
-      R.quizTyped ? el("p", { class: "note" }, "Plus " + R.quizTyped + " typed answer" + (R.quizTyped === 1 ? "" : "s") + ", marked after the competition closes. Any points will be added to your total then.") : "",
-      TEST ? testSummary() : el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "See your results" : "Next round")));
+      el("p", { class: "note" }, "Your score stays secret until the results are revealed on the homepage after the competition closes."),
+      TEST ? testSummary() : el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: intro }, last ? "Finish" : "Next round")));
     if (!TEST) panel.classList.add("xgreen");
   }
 
@@ -546,13 +545,12 @@
     catch (e) { return errorPanel(e.message); }
     R.finished = true; save();
     // only the quiz counts for the prizes, so the quiz score is the total
-    const boxes = [el("div", { class: "big" }, el("span", {}, "Your quiz score"), el("strong", {}, (res.total || 0).toLocaleString("en-GB")))];
+    const shown = res.place != null;   // the score and placing stay secret until the admin publishes the results
+    const boxes = shown ? [el("div", { class: "big" }, el("span", {}, "Your quiz score"), el("strong", {}, (res.total || 0).toLocaleString("en-GB")))] : [];
     const table = el("table", { class: "compact" }, el("caption", { class: "sr-only" }, "Top 20 scores"), el("thead", {}, el("tr")), el("tbody"));
-    const shown = res.place != null;   // placings stay hidden until the results are revealed
     render(el("p", { class: "eyebrow" }, "All done"), el("h1", {}, "Well played, " + (R.name || "you") + "!"),
-      el("p", {}, shown ? "You are number " + res.place + " on the leaderboard." : "The results will be revealed on the homepage once the competition closes."),
-      el("div", { class: "scores" }, boxes),
-      R.quizTyped ? el("p", { class: "note" }, "Your typed answers are marked after the competition closes; any points are added to your total then.") : "",
+      el("p", {}, shown ? "You are number " + res.place + " on the leaderboard." : "Your answers are in. Scores and winners are revealed on the homepage once the competition closes."),
+      boxes.length ? el("div", { class: "scores" }, boxes) : "",
       shown ? el("div", { class: "board" }, table) : "",
       el("p", { class: "note" }, "Sleigh Ride and Dispensary Dash are still there for fun: play them as many times as you like."),
       el("div", { class: "actions" }, el("a", { class: "btn", href: "index.html" }, "Back to the games"), shown ? el("a", { class: "btn ghost", href: "index.html#leaderboard" }, "See the leaderboard") : ""));
