@@ -63,10 +63,12 @@
     rows.forEach(r => {
       const tr = document.createElement("tr");
       if (highlight && r.player_name === highlight) tr.className = "me";
+      if (r.place >= 1 && r.place <= 3) tr.classList.add("winner");   // 1st, 2nd and 3rd: yellow with a "Winner!" badge
       const cells = [[r.place, "pos"], [r.player_name, ""]].concat(rounds.map(k => [r[ROUNDS[k].col], "num"]), [[r.total, "num tot"]]);
       cells.forEach(([v, cls]) => {
         const td = document.createElement("td"); if (cls) td.className = cls;
         td.textContent = typeof v === "number" ? v.toLocaleString("en-GB") : String(v == null ? "" : v);
+        if (cls === "" && r.place >= 1 && r.place <= 3) { const b = document.createElement("span"); b.className = "winbadge"; b.textContent = "Winner!"; td.append(" ", b); }
         tr.appendChild(td);
       });
       tbody.appendChild(tr);

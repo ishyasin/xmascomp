@@ -685,8 +685,12 @@ svg.town .win { fill: #ffd66b; animation: vflick 4s ease-in-out infinite; }
   /* once the code is accepted the intro has done its job: give the form the room */
   .village .card:has(#gEnter:not([hidden])) > .lead { display: none; }
   /* results revealed: the page is exactly one screen and the leaderboard scrolls inside its panel */
-  .village .world:has(#leaderboard:not([hidden])) { height: 100vh; height: 100dvh;
-    grid-template-areas: ". hero hero hero ." ". board present gifts ." ". board . gifts ." "foot foot foot foot foot"; }
+  /* results revealed: the leaderboard sits in the middle, under the red present box, and the page scrolls */
+  .village .world:has(#leaderboard:not([hidden])) { height: auto; overflow: visible;
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: ". hero hero hero ." ". . present gifts ." ". . board gifts ." "foot foot foot foot foot"; }
+  .village .world:has(#leaderboard:not([hidden])) .vboard { margin: 34px 0 150px; text-align: center; display: block; }
+  .village .world:has(#leaderboard:not([hidden])) .vboard .board { overflow: visible; text-align: left; }
   .village .world:has(#leaderboard:not([hidden])) .vrules { display: none; }
   .village #gEnter > * { grid-column: 1 / -1; } .village #gEnter > .field { grid-column: auto; }
   .village #gEnter .notice { font-size: 13px; padding: 9px 12px; }
@@ -871,8 +875,8 @@ body:has(.panel.xgreen) header.top, body.quizmode header.top { background: rgba(
 @media (prefers-reduced-motion: reduce) { .timer.gtimer.last { animation: none; } }
 
 /* After the competition: the website's retirement countdown, and the games free to play */
-.sunset { margin: 14px auto 6px; padding: 14px 16px 12px; border-radius: 14px; background: #1a2744; border: 2px solid #f3c14b; box-shadow: 0 6px 18px rgba(26, 39, 68, .25); text-align: center; max-width: 520px; }
-.gate .sunset .sunlbl, .village .gate .sunset .sunlbl { margin: 0 0 8px; color: #f3c14b; font-weight: 700; font-size: 15px; letter-spacing: .01em; }
+.sunset { margin: 0 auto 16px; padding: 14px 16px 12px; border-radius: 14px; background: #1a2744; border: 2px solid #f3c14b; box-shadow: 0 6px 18px rgba(26, 39, 68, .25); text-align: center; max-width: 520px; }
+.sunset .sunlbl, .village .sunset .sunlbl { margin: 0 0 8px; color: #f3c14b; font-weight: 700; font-size: 15px; letter-spacing: .01em; }
 .sunclock { display: flex; justify-content: center; gap: 10px; }
 .sunclock span { display: grid; min-width: 64px; padding: 8px 6px; border-radius: 10px; background: rgba(255, 255, 255, .1); }
 .sunclock b { font: 800 26px/1 Inter, "Segoe UI", sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
@@ -906,3 +910,9 @@ body.quizmode .mobnote { display: none; }   /* never covers a live question */
     background-size: 300px 320px; animation: qglitter 34s linear infinite; }
   @keyframes qglitter { from { background-position: 0 0; } to { background-position: 40px -640px; } }
 }
+
+/* Leaderboard: 1st, 2nd and 3rd highlighted in yellow with a "Winner!" badge */
+.board tr.winner td, .village .vboard .board tr.winner td { background: #ffe27a; color: #1a2744; font-weight: 700; border-color: #f3c14b; }
+.board tr.winner .pos, .village .vboard .board tr.winner .pos { color: #b3261e; }
+.board tr.winner .tot, .village .vboard .board tr.winner .tot { color: #1a2744; }
+.winbadge { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: #c62f3a; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .02em; vertical-align: 1px; white-space: nowrap; }

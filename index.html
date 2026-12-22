@@ -77,7 +77,10 @@
     <div class="present">
     <span class="bow" aria-hidden="true"><svg viewBox="0 0 110 60"><path d="M55 40 C30 0 0 10 10 30 C16 44 40 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><path d="M55 40 C80 0 110 10 100 30 C94 44 70 44 55 40Z" fill="#ffd66b" stroke="#e8b93f" stroke-width="2"/><circle cx="55" cy="40" r="10" fill="#f2c14e"/><path d="M50 48 L38 60 M60 48 L72 60" stroke="#ffd66b" stroke-width="7"/></svg></span>
       <div class="card">
-      <p class="lead">A festive challenge for everyone in pharmacy! What’s in store stays under wraps until you start. The whole challenge takes less than 15 minutes.</p>
+      <div class="sunset" id="sunset" hidden role="timer" aria-live="off">
+          <p class="sunlbl">This website will no longer be available in</p>
+          <div class="sunclock"><span><b id="sD">0</b><small>days</small></span><span><b id="sH">00</b><small>hours</small></span><span><b id="sM">00</b><small>mins</small></span><span><b id="sS">00</b><small>secs</small></span></div>
+      </div>
         <!-- Loading / not connected -->
       <div class="gate" id="gLoading" aria-live="polite"><p id="loadMsg">Loading the event…</p></div>
 
@@ -177,10 +180,6 @@
       <div class="gate" id="gDone" hidden>
         <h2>This year's event has finished</h2>
         <p id="doneText">Thank you for playing. The results will be revealed here soon.</p>
-        <div class="sunset" id="sunset" hidden role="timer" aria-live="off">
-          <p class="sunlbl">This website will no longer be available in</p>
-          <div class="sunclock"><span><b id="sD">0</b><small>days</small></span><span><b id="sH">00</b><small>hours</small></span><span><b id="sM">00</b><small>mins</small></span><span><b id="sS">00</b><small>secs</small></span></div>
-        </div>
         <p class="freeplay">The games are still open, no code needed:</p>
         <div class="playmenu two" id="doneTiles">
           <button type="button" class="tile fun" data-k="flight">
@@ -359,15 +358,15 @@
       }
     } else {
       if ($("gDone").hidden) { show("gDone"); if (ev.resultsPublic) XQ.loadBoard($("board"), $("boardMsg"), []); }
-      // countdown to the website retiring (it then becomes the ED&G page)
-      if (ev.sunsetAt) {
-        $("sunset").hidden = false;
-        let s = Math.max(0, Math.floor((ev.sunsetAt - now) / 1000));
-        $("sD").textContent = Math.floor(s / 86400); s %= 86400;
-        $("sH").textContent = pad(Math.floor(s / 3600)); s %= 3600;
-        $("sM").textContent = pad(Math.floor(s / 60)); $("sS").textContent = pad(s % 60);
-      } else { $("sunset").hidden = true; clearInterval(tick); }
     }
+    // countdown to the website retiring (it then becomes the ED&G page), shown at the top whatever stage the event is at
+    if (ev.sunsetAt) {
+      $("sunset").hidden = false;
+      let s = Math.max(0, Math.floor((ev.sunsetAt - now) / 1000));
+      $("sD").textContent = Math.floor(s / 86400); s %= 86400;
+      $("sH").textContent = pad(Math.floor(s / 3600)); s %= 3600;
+      $("sM").textContent = pad(Math.floor(s / 60)); $("sS").textContent = pad(s % 60);
+    } else $("sunset").hidden = true;
     if (ev.sunsetAt && now >= ev.sunsetAt) retire();
   }
   // The website's time is up: every page becomes the ED&G page (checked against the server's clock first).
