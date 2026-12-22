@@ -513,6 +513,18 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     if (res.error) throw new Error(res.error.message || "Something went wrong");
     return res.data;
   }
+  // Supabase returns at most 1,000 rows per request, so long lists (every typed answer, every entry) are fetched in pages until all are in.
+  async function rpcAll(name, args) {
+    const out = [], PAGE = 1000;
+    for (let from = 0; from < 200000; from += PAGE) {
+      let res;
+      try { res = await db.rpc(name, args || {}).range(from, from + PAGE - 1); } catch (e) { throw new Error("Can't reach the server. Check your connection."); }
+      if (res.error) throw new Error(res.error.message || "Something went wrong");
+      const d = res.data || []; out.push(...d);
+      if (d.length < PAGE) break;
+    }
+    return out;
+  }
   const fmt = t => t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   const pad = n => String(n).padStart(2, "0");
   const toInput = t => { const d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
@@ -744,7 +756,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   }
   async function loadEntries() {
     $("enMsg").textContent = "";
-    try { entries = await rpc("admin_list_entries") || []; stats(); renderEntries(); } catch (e) { $("enMsg").textContent = e.message; }
+    try { entries = await rpcAll("admin_list_entries"); stats(); renderEntries(); } catch (e) { $("enMsg").textContent = e.message; }
     $("enBlind").hidden = !(settings && !settings.scores_final && entries.length);
   }
   $("search").addEventListener("input", renderEntries);
@@ -1084,7 +1096,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   const touched = new Set(), keyOf = r => r.run_id + ":" + r.question_id;   // answers marked since the last refresh stay on screen, so a slip can be corrected
   async function loadMarking() {
     $("mMsg").textContent = ""; touched.clear();
-    try { typedRows = await rpc("admin_list_typed") || []; } catch (e) { $("mMsg").textContent = e.message; return; }
+    try { typedRows = await rpcAll("admin_list_typed"); } catch (e) { $("mMsg").textContent = e.message; return; }
     renderMarking();
     if (settings && settings.scores_final) await loadEntries();
     finUI();
