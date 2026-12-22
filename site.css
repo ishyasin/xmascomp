@@ -883,6 +883,8 @@ body:has(.panel.xgreen) header.top, body.quizmode header.top { background: rgba(
 .sunclock small { margin-top: 4px; font-size: 11px; color: #cfd8ea; text-transform: uppercase; letter-spacing: .06em; }
 .freeplay { margin: 14px 0 8px; color: #172033; font-weight: 700; }
 .playmenu.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.village .playmenu.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 700px) { .village .playmenu.three { grid-template-columns: 1fr; } }
 
 /* Phones and tablets: "best on a laptop or desktop" notice at the top of the page */
 .mobnote { position: relative; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f3c14b; color: #2b1d12; font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }

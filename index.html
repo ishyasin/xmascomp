@@ -129,6 +129,9 @@
           <button type="button" class="tile fun" data-k="grotto">
             <span class="tx"><strong>Dispensary Dash</strong><span class="badge">Just for fun</span><span class="sm">Not scored. Play as many times as you like.</span></span>
           </button>
+          <button type="button" class="tile fun" data-k="pigs">
+            <span class="tx"><strong>Moderately Annoyed Pigs</strong><span class="badge">Just for fun</span><span class="sm">Not scored. Play as many times as you like.</span></span>
+          </button>
         </div>
         <p class="msg" id="hubMsg" role="alert"></p>
       </div>
@@ -181,12 +184,15 @@
         <h2>This year's event has finished</h2>
         <p id="doneText">Thank you for playing. The results will be revealed here soon.</p>
         <p class="freeplay">The games are still open, no code needed:</p>
-        <div class="playmenu two" id="doneTiles">
+        <div class="playmenu three" id="doneTiles">
           <button type="button" class="tile fun" data-k="flight">
             <span class="tx"><strong>Sleigh Ride</strong><span class="badge">Just for fun</span><span class="sm">Play as many times as you like.</span></span>
           </button>
           <button type="button" class="tile fun" data-k="grotto">
             <span class="tx"><strong>Dispensary Dash</strong><span class="badge">Just for fun</span><span class="sm">Play as many times as you like.</span></span>
+          </button>
+          <button type="button" class="tile fun" data-k="pigs">
+            <span class="tx"><strong>Moderately Annoyed Pigs</strong><span class="badge">Just for fun</span><span class="sm">Play as many times as you like.</span></span>
           </button>
         </div>
         <p class="msg" id="doneMsg" role="alert"></p>
@@ -251,7 +257,8 @@
   // ---- The menu: the quiz (counts for the prizes, needs name and email, one go) and two games just for fun (no entry, play freely) ----
   const GAMES = {
     flight: { file: "games/reindeer-flight.js?v=2026-12-08-timed", global: "XmasSleigh" },
-    grotto: { file: "games/grotto-dash.js?v=2026-12-08-timed", global: "XmasGrotto" }
+    grotto: { file: "games/grotto-dash.js?v=2026-12-08-timed", global: "XmasGrotto" },
+    pigs: { file: "games/annoyed-pigs.js?v=2026-12-22", global: "XmasPigs" }
   };
   // the games ask for weekly boards and send scores this way; for-fun play saves nothing
   window.sb = { rpc: () => Promise.resolve({ data: [], error: null }) };
@@ -260,7 +267,7 @@
   function hub() {
     show("gHub"); card.classList.add("menu");
     const on = ev && ev.rounds ? ev.rounds : ["quiz", "flight", "grotto"];
-    document.querySelectorAll("#tiles .tile").forEach(t => { t.hidden = on.indexOf(t.dataset.k) < 0; });
+    document.querySelectorAll("#tiles .tile").forEach(t => { t.hidden = t.dataset.k !== "pigs" && on.indexOf(t.dataset.k) < 0; });   // Moderately Annoyed Pigs is always on
     const r = XQ.run.get(), q = document.querySelector('.tile[data-k="quiz"]');
     if (r && r.id && r.finished) { q.classList.add("done"); $("quizSm").textContent = "Done: your entry is in. See you on the leaderboard!"; }
     else if (r && r.id) $("quizSm").textContent = "You have a quiz in progress. Carry on where you left off.";
