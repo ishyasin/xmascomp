@@ -177,6 +177,20 @@
       <div class="gate" id="gDone" hidden>
         <h2>This year's event has finished</h2>
         <p id="doneText">Thank you for playing. The results will be revealed here soon.</p>
+        <div class="sunset" id="sunset" hidden role="timer" aria-live="off">
+          <p class="sunlbl">This website will no longer be available in</p>
+          <div class="sunclock"><span><b id="sD">0</b><small>days</small></span><span><b id="sH">00</b><small>hours</small></span><span><b id="sM">00</b><small>mins</small></span><span><b id="sS">00</b><small>secs</small></span></div>
+        </div>
+        <p class="freeplay">The games are still open, no code needed:</p>
+        <div class="playmenu two" id="doneTiles">
+          <button type="button" class="tile fun" data-k="flight">
+            <span class="tx"><strong>Sleigh Ride</strong><span class="badge">Just for fun</span><span class="sm">Play as many times as you like.</span></span>
+          </button>
+          <button type="button" class="tile fun" data-k="grotto">
+            <span class="tx"><strong>Dispensary Dash</strong><span class="badge">Just for fun</span><span class="sm">Play as many times as you like.</span></span>
+          </button>
+        </div>
+        <p class="msg" id="doneMsg" role="alert"></p>
       </div>
     </div>
     </div>
@@ -277,11 +291,14 @@
   }
   window.__xmasGameStart = k => { if (GAMES[k]) gStart(k); };
   window.__xmasGameEnded = () => { if (gId) gStop(); };
+  const isClosed = () => ev && ev.now() >= ev.endsAt;   // the competition is over: the games are free to play, no code
   async function playGame(k) {
-    // each game is opened only once the server confirms the competition is open and the code is right
-    if (!codeOk) { backToGate(); return; }
-    try { if (!(await serverCheck())) { backToGate("The access code has changed. Enter the new code."); return; } }
-    catch (e) { backToGate(e.message); return; }
+    // during the competition each game opens only once the server confirms it's open and the code is right; afterwards, freely
+    if (!isClosed()) {
+      if (!codeOk) { backToGate(); return; }
+      try { if (!(await serverCheck())) { backToGate("The access code has changed. Enter the new code."); return; } }
+      catch (e) { backToGate(e.message); return; }
+    }
     const g = GAMES[k]; $("hubMsg").textContent = "";
     if (window.__pdOpen) return;
     try { if (!window[g.global]) await loadScript(g.file); } catch (e) { $("hubMsg").textContent = e.message; return; }
@@ -342,13 +359,29 @@
       }
     } else {
       if ($("gDone").hidden) { show("gDone"); if (ev.resultsPublic) XQ.loadBoard($("board"), $("boardMsg"), []); }
-      clearInterval(tick);
+      // countdown to the website retiring (it then becomes the ED&G page)
+      if (ev.sunsetAt) {
+        $("sunset").hidden = false;
+        let s = Math.max(0, Math.floor((ev.sunsetAt - now) / 1000));
+        $("sD").textContent = Math.floor(s / 86400); s %= 86400;
+        $("sH").textContent = pad(Math.floor(s / 3600)); s %= 3600;
+        $("sM").textContent = pad(Math.floor(s / 60)); $("sS").textContent = pad(s % 60);
+      } else { $("sunset").hidden = true; clearInterval(tick); }
     }
+    if (ev.sunsetAt && now >= ev.sunsetAt) retire();
   }
+  // The website's time is up: every page becomes the ED&G page (checked against the server's clock first).
+  let retiring = false;
+  function retire() {
+    if (retiring) return; retiring = true;
+    XQ.getEvent().then(e => { ev = e; if (ev.sunsetAt && ev.now() >= ev.sunsetAt) location.replace("edandg.html"); else retiring = false; }).catch(() => { retiring = false; });
+  }
+  $("doneTiles").addEventListener("click", e => { const t = e.target.closest(".tile"); if (t) playGame(t.dataset.k); });
 
   async function init() {
     try {
       ev = await XQ.getEvent();
+      if (ev.sunsetAt && ev.now() >= ev.sunsetAt) { location.replace("edandg.html"); return; }   // the website has retired
     } catch (e) {
       $("loadMsg").textContent = e.message;
       XQ.renderBoardHead($("board").tHead.rows[0], []);

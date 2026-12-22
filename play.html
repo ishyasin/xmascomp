@@ -615,6 +615,7 @@
   (async function init() {
     if (TEST) { ev = { rounds: ["quiz"], roundSeconds: TEST.roundSeconds }; $("who").textContent = "Admin test · nothing is saved"; if (!TEST.questions.length) return render(el("h1", {}, "The Christmas Quiz"), el("p", {}, "No questions are in the quiz yet. Add some in the Quiz questions tab."), el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => TEST.close() }, "Close test"))); return intro(); }
     try { ev = await XQ.getEvent(); } catch (e) { return errorPanel(e.message); }
+    if (ev.sunsetAt && ev.now() >= ev.sunsetAt) { location.replace("edandg.html"); return; }   // the website has retired
     // An entry is the Christmas Quiz only; the games are played for fun from the homepage.
     if (ev.rounds.indexOf("quiz") < 0) return render(el("h1", {}, "The quiz isn't running"), el("p", {}, "There's no quiz in this event. The games are on the homepage."), el("div", { class: "actions" }, el("a", { class: "btn", href: "index.html" }, "Back to the games")));
     ev.rounds = ["quiz"];

@@ -270,6 +270,12 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
         <p class="msg" id="evMsg" role="alert"></p>
       </form>
         <div class="modcol">
+          <form class="box mod" id="sunForm" novalidate>
+            <h2>Website retires</h2><p class="modsub">After the competition closes the homepage counts down to this time ("This website will no longer be available in…"), then every page becomes the ED&amp;G page. The admin panel keeps working.</p>
+            <div class="field"><label for="fSunset">Retires at</label><input id="fSunset" type="datetime-local"><span class="hint" id="sunHint"></span></div>
+            <div class="inline"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="sun72">72 hours from now</button><button class="btn ghost" type="button" id="sunNever">Never</button></div>
+            <p class="okmsg" id="sunOk" role="status"></p><p class="msg" id="sunMsg" role="alert"></p>
+          </form>
           <form class="box mod" id="codeForm" novalidate>
             <h2>Getting in</h2><p class="modsub">Players type the access code on the homepage. The email check is on the Overview.</p>
             <div class="field">
@@ -624,6 +630,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     resultsUI(s); verifyUI(s);
     $("p1").value = s.prize_1 || ""; $("p2").value = s.prize_2 || ""; $("p3").value = s.prize_3 || "";
     $("fName").value = s.event_name; $("fStart").value = toInput(s.event_starts_at); $("fEnd").value = toInput(s.event_ends_at);
+    $("fSunset").value = s.sunset_at ? toInput(s.sunset_at) : ""; sunHint(s.sunset_at);
     $("fCode").value = s.access_code; qtInfo();
     const on = s.rounds || [];
     comps = on.map(k => ({ key: k, on: true })).concat(["flight", "grotto", "quiz"].filter(k => !on.includes(k)).map(k => ({ key: k, on: false })));
@@ -1223,6 +1230,21 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Drugs"); X.utils.book_append_sheet(wb, how, "How to fill in"); X.writeFile(wb, "dispensary-dash-drugs-" + new Date().toISOString().slice(0, 10) + ".xlsx");
     } catch (e) { $("ddMsg").textContent = e.message; }
   });
+
+  // ---------- Website retirement: when every page becomes the ED&G page ----------
+  function sunHint(at) {
+    $("sunHint").textContent = !at ? "Never: the website stays up." : (new Date(at) <= new Date() ? "Retired: every page shows the ED&G page now." : "The ED&G page takes over on " + fmt(at) + ".");
+  }
+  async function saveSunset(at) {
+    $("sunOk").textContent = ""; $("sunMsg").textContent = "";
+    if (at && new Date(at) <= new Date() && !confirm("That time has already passed, so the website will retire straight away and every page will show the ED&G page. Carry on?")) return;
+    try { const v = await rpc("admin_set_sunset", { p_at: at }); settings.sunset_at = v; $("fSunset").value = v ? toInput(v) : ""; sunHint(v);
+      $("sunOk").textContent = v ? "Saved. The website retires on " + fmt(v) + "." : "Saved. The website won't retire."; }
+    catch (e) { $("sunMsg").textContent = e.message; }
+  }
+  $("sunForm").addEventListener("submit", e => { e.preventDefault(); const v = $("fSunset").value; saveSunset(v ? fromInput(v) : null); });
+  $("sun72").addEventListener("click", () => saveSunset(new Date(Date.now() + 72 * 3600e3).toISOString()));
+  $("sunNever").addEventListener("click", () => saveSunset(null));
 
   // ---------- Final scores: finalise (locks marking, shows the admin the results), then publish ----------
   function finUI() {
