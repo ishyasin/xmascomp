@@ -307,13 +307,13 @@
     if (window.__pdOpen) return;
     try { if (!window[g.global]) await loadScript(g.file); } catch (e) { $("hubMsg").textContent = e.message; return; }
     if (window.XmasMusic) XmasMusic.stop();
-    // Sleigh Ride's tutorial is compulsory the first time only: on any replay (the game opened before, finished or not) it can be skipped
+    // Sleigh Ride's tutorial can always be skipped, by everyone
     let done = false; try { done = localStorage.getItem("xmasFlightTut") === "1" || localStorage.getItem("xmasFlightPlayed") === "1"; } catch (e) {}
     if (k === "flight") try { localStorage.setItem("xmasFlightPlayed", "1"); } catch (e) {}
     // Dispensary Dash uses the admin's uploaded drug list (or its built-in one if there isn't one or it can't be fetched in time)
     let drugs = null;
     if (k === "grotto") try { drugs = await Promise.race([XQ.rpc("get_dash_drugs"), new Promise(r => setTimeout(() => r(null), 4000))]); } catch (e) {}
-    window[g.global].open(k === "flight" ? { canSkip: done, onTutorialDone: () => { try { localStorage.setItem("xmasFlightTut", "1"); } catch (e) {} } } : { drugs });
+    window[g.global].open(k === "flight" ? { canSkip: true, onTutorialDone: () => { try { localStorage.setItem("xmasFlightTut", "1"); } catch (e) {} } } : { drugs });
   }
   $("tiles").addEventListener("click", e => {
     const t = e.target.closest(".tile"); if (!t) return;

@@ -91,6 +91,7 @@ const AU = (() => {
     crack(snowy) { noise(snowy ? .18 : .22, .18, snowy ? 4000 : 1800); },
     boom() { noise(.9, .5, 1400); tone(70, .7, "sine", .3, 30); },
     pop() { tone(1400, .08, "sine", .12, 2200); tone(1900, .1, "sine", .08, 2600, .07); },
+    laugh() { [0, .11, .22, .33, .5].forEach((at, i) => tone(2100 - i * 120 + (i % 2) * 260, .08, "sine", .09, 2600 - i * 150, at)); },   // a chirpy tee-hee-hee
     win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, "triangle", .12, 0, i * .12)); },
     lose() { [392, 330, 262].forEach((f, i) => tone(f, .3, "triangle", .1, 0, i * .16)); },
     stop() { try { if (ac) ac.close(); } catch (e) {} ac = null; nb = null; }
@@ -157,18 +158,29 @@ function buildScenery() {
   SL.queue = Array.from({ length: 6 }, (_, i) => { const p = pigModel(); p.scale.setScalar(.8); p.position.set((180 - i * 52) * K, PIG_R * .8 * K, .6); p.rotation.y = .35; scene.add(p); return p; });
 }
 function pigModel() {
-  const r = PIG_R * K, g = new T.Group(), pink = std(0xf7a8b8, { roughness: .55 }), dark = std(0x8a3a4c), white = std(0xffffff, { roughness: .3 }), black = std(0x111111, { roughness: .3 }), snout = std(0xf08a9e, { roughness: .5 });
+  const r = PIG_R * K, g = new T.Group(), face = { brows: [], eyes: [], pups: [] }, pink = std(0xf7a8b8, { roughness: .55 }), dark = std(0x8a3a4c), white = std(0xffffff, { roughness: .3 }), black = std(0x111111, { roughness: .3 }), snout = std(0xf08a9e, { roughness: .5 });
   const body = new T.Mesh(GEO.ball || (GEO.ball = new T.SphereGeometry(1, 32, 20)), pink); body.scale.setScalar(r); body.castShadow = true; g.add(body);
   [-1, 1].forEach(sd => {
     const ear = new T.Mesh(new T.ConeGeometry(r * .3, r * .45, 12), pink); ear.position.set(sd * r * .55, r * .82, 0); ear.rotation.z = -sd * .35; g.add(ear);
-    const eye = new T.Mesh(GEO.ball, white); eye.scale.setScalar(r * .2); eye.position.set(sd * r * .36, r * .2, r * .85); g.add(eye);
-    const pup = new T.Mesh(GEO.ball, black); pup.scale.setScalar(r * .1); pup.position.set(sd * r * .33, r * .14, r * 1.02); g.add(pup);
-    const brow = new T.Mesh(new T.BoxGeometry(r * .42, r * .09, r * .08), dark); brow.position.set(sd * r * .34, r * .47, r * .88); brow.rotation.z = sd * .42; g.add(brow);   // cross brows, sloping down to the middle
+    const eye = new T.Mesh(GEO.ball, white); eye.scale.setScalar(r * .2); eye.position.set(sd * r * .36, r * .2, r * .85); g.add(eye); face.eyes.push(eye);
+    const pup = new T.Mesh(GEO.ball, black); pup.scale.setScalar(r * .1); pup.position.set(sd * r * .33, r * .14, r * 1.02); g.add(pup); face.pups.push(pup);
+    const brow = new T.Mesh(new T.BoxGeometry(r * .42, r * .09, r * .08), dark); brow.position.set(sd * r * .34, r * .47, r * .88); brow.rotation.z = sd * .42; brow.userData.sd = sd; g.add(brow); face.brows.push(brow);   // cross brows, sloping down to the middle
     const nos = new T.Mesh(GEO.ball, dark); nos.scale.set(r * .06, r * .09, r * .04); nos.position.set(sd * r * .12, -r * .16, r * 1.18); g.add(nos);
   });
   const sn = new T.Mesh(new T.CylinderGeometry(r * .34, r * .36, r * .3, 20), snout); sn.rotation.x = Math.PI / 2; sn.position.set(0, -r * .16, r * 1.0); g.add(sn);
   const mouth = new T.Mesh(new T.TorusGeometry(r * .16, r * .03, 6, 12, Math.PI), dark); mouth.position.set(0, -r * .62, r * .8); g.add(mouth);   // a frown
+  const shout = new T.Mesh(GEO.ball, std(0x5a1626)); shout.scale.set(r * .2, r * .13, r * .08); shout.position.set(0, -r * .58, r * .84); shout.visible = false; g.add(shout);   // a furious open mouth, for flying
+  Object.assign(face, { frown: mouth, shout, skin: pink, r }); g.userData.face = face;
   return g;
+}
+// Launched pigs go from annoyed to furious: brows slammed down, eyes narrowed, mouth wide open, face flushed red.
+function angry(o, on) {
+  const f = o.userData.face; if (!f) return; const r = f.r;
+  f.brows.forEach(b => { const sd = b.userData.sd; b.rotation.z = sd * (on ? .85 : .42); b.position.y = r * (on ? .36 : .47); b.position.x = sd * r * (on ? .3 : .34); });
+  f.eyes.forEach(e => e.scale.set(r * .2, r * (on ? .12 : .2), r * .2));
+  f.pups.forEach(p => p.scale.setScalar(r * (on ? .075 : .1)));
+  f.frown.visible = !on; f.shout.visible = on;
+  f.skin.emissive = new T.Color(on ? 0xd0101c : 0x000000).convertSRGBToLinear(); f.skin.emissiveIntensity = on ? .55 : 0;
 }
 function robinModel() {
   const r = BIRD_R * K, g = new T.Group(), brown = std(0x7a5233, { roughness: .7 }), red = std(0xe0522a, { roughness: .6 }), cream = std(0xf3e8d4), beak = std(0xf2b631), white = std(0xffffff, { roughness: .3 }), black = std(0x111111);
@@ -282,7 +294,10 @@ function loadPig() {
   S.things.push(t); S.pig = t; S.aim = { x: 0, y: 0 }; hud(); queue();
 }
 function queue() { SL.queue.forEach((q, i) => { q.visible = i < S.pigsLeft; }); }
-function gone(t) { t.gone = true; M.Composite.remove(engine.world, t.body); drop(t.obj); }
+function gone(t) { t.gone = true; M.Composite.remove(engine.world, t.body); drop(t.obj); wakeAll(); }
+// Resting pieces "sleep" to keep stacks steady. Whenever something is knocked out, wake everything,
+// so anything that was resting on it feels gravity again and falls if it's no longer held up.
+function wakeAll() { if (engine) M.Composite.allBodies(engine.world).forEach(b => { if (!b.isStatic) M.Sleeping.set(b, false); }); }
 function popBird(t) {
   if (t.gone) return; gone(t); S.birds--; S.score += 500;
   burst(t.body.position.x, t.body.position.y, [0xe0522a, 0x7a5233, 0xf3e8d4], 16);
@@ -322,7 +337,17 @@ function explode(t) {
     M.Body.setAngularVelocity(o.body, o.body.angularVelocity + (Math.random() - .5) * .25 * k);
   }
 }
-function removePig(t) { if (t.gone) return; gone(t); burst(t.body.position.x, t.body.position.y, [0xf7a8b8, 0xffffff], 10); }
+function removePig(t) { if (t.gone) return; gone(t); burst(t.body.position.x, t.body.position.y, [0xf7a8b8, 0xffffff], 10); if (!t.hit && S.mode === "play" && S.birds > 0) mock(); }
+// A pig that touched nothing but snow: the robins hop about and jeer.
+const TAUNTS = ["Missed!", "Ha! Not even close!", "Cheep shot!", "Is that all you've got?", "Tweet tweet, try again!", "We're still here!", "Swing and a miss!", "Over here, piggy!", "Nice try!", "Too slow!"];
+function mock() {
+  const birds = S.things.filter(t => t.kind === "bird" && !t.gone); if (!birds.length) return;
+  birds.forEach((b, i) => setTimeout(() => { if (b.gone || !engine) return; M.Sleeping.set(b.body, false); M.Body.setVelocity(b.body, { x: 0, y: -5 - Math.random() * 2 }); }, i * 120));
+  const who = birds[Math.floor(Math.random() * birds.length)], p = toScreen(who.body.position.x, who.body.position.y - 70);
+  const el = document.createElement("div"); el.className = "migsay"; el.textContent = TAUNTS[Math.floor(Math.random() * TAUNTS.length)];
+  el.style.left = p.x + "%"; el.style.top = p.y + "%"; root.appendChild(el); setTimeout(() => el.remove(), 2200);
+  AU.laugh();
+}
 function onHit(ev) {
   if (S.t < 1.2) return;   // let the bird houses settle first
   for (const p of ev.pairs) {
@@ -330,6 +355,8 @@ function onHit(ev) {
     if (rv > 2.5) AU.thud(rv);
     for (const [me, other] of [[a, b], [b, a]]) {
       const t = S.things.find(x => x.body === me); if (!t || t.gone) continue;
+      if (t.kind === "pig" && other.label !== "ground") t.hit = true;   // it reached the bird house (so no jeering)
+      if (t.kind === "pig" && other.label === "ground") me.frictionAir = .045;   // pigs slow down in the snow rather than rolling for ever
       const hit = other.label === "pig" ? rv * 1.6 : rv;
       if (t.kind === "bird") { if (rv > (other.label === "pig" ? 1.6 : 3.4)) popBird(t); }
       else if (t.kind === "tnt") { if (hit > t.mat.hp) S.booms.push({ t, at: S.t + .05 }); }
@@ -385,7 +412,7 @@ function fire() {
   const dx = -S.aim.x, dy = -S.aim.y;
   if (Math.hypot(dx, dy) < 18) { setAim(0, 0); return; }   // barely pulled: put it back
   const t = S.pig; M.Body.setStatic(t.body, false); M.Sleeping.set(t.body, false); M.Body.setVelocity(t.body, { x: dx * .2, y: dy * .2 });   // wake it: a sleeping body would hang in mid-air M.Body.setAngularVelocity(t.body, -.05);
-  t.flying = true; S.pig = null; S.aim = { x: 0, y: 0 }; AU.launch(); hud();
+  t.flying = true; S.pig = null; S.aim = { x: 0, y: 0 }; angry(t.obj, true); AU.launch(); hud();
 }
 
 function step(dt) {
@@ -401,7 +428,8 @@ function step(dt) {
       t.life += dt; t.slow = sp < .3 ? t.slow + dt : 0; moving++; follow = b.position;
       if (t.slow > 1 || t.life > 9) removePig(t);
     }
-    if (!b.isStatic || t.kind === "pig") place(t.obj, b.position.x, b.position.y, b.angle);
+    if (t.kind === "pig" && t.flying && !t.hit) place(t.obj, b.position.x, b.position.y, -Math.atan2(-b.velocity.y, b.velocity.x) * .45);   // a flying pig faces forwards, leaning into its flight, until it hits something
+    else if (!b.isStatic || t.kind === "pig") place(t.obj, b.position.x, b.position.y, b.angle);
   }
   S.things = S.things.filter(t => !t.gone);
   const flying = S.things.some(t => t.kind === "pig" && t.flying);
@@ -504,6 +532,9 @@ const CSS = `#migRoot{position:fixed;inset:0;z-index:100000;background:linear-gr
 #migRoot .mighud .nm{align-self:end;font:700 24px/1 'Mountains of Christmas',Georgia,serif;color:#ffd25a;padding-bottom:2px}
 #migRoot .migf{position:absolute;z-index:2;transform:translate(-50%,-50%);font:800 28px 'Segoe UI',Arial,sans-serif;color:#ffd25a;text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;animation:migf 1.1s ease-out forwards}
 #migRoot .migf.sm{font-size:18px;color:#fff}#migRoot .migf.boom{font-size:52px;color:#ff7a1a;text-shadow:0 3px 0 #5a1008,0 0 18px rgba(255,160,40,.8)}
+#migRoot .migsay{position:absolute;z-index:2;transform:translate(-50%,-100%);padding:8px 14px;border-radius:16px;background:#fff;color:#13233f;font:800 17px 'Segoe UI',Arial,sans-serif;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;animation:migsay 2.2s ease-out forwards}
+#migRoot .migsay::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+@keyframes migsay{0%{opacity:0;margin-top:10px;transform:translate(-50%,-100%) scale(.6)}12%{opacity:1;margin-top:0;transform:translate(-50%,-100%) scale(1.08)}20%{transform:translate(-50%,-100%) scale(1)}85%{opacity:1}100%{opacity:0;margin-top:-16px}}
 @keyframes migf{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-70px}}
 #migRoot .migo{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:rgba(4,10,20,.72);pointer-events:none}
 #migRoot .migo[hidden]{display:none}
@@ -527,7 +558,7 @@ function open() {
   root.innerHTML = '<canvas class="migsky" aria-hidden="true"></canvas><canvas class="mig3d" aria-hidden="true"></canvas>'
     + '<div class="migbar"><span class="miglogo" aria-label="ED&amp;G\u2122"><span>ED<i>&amp;</i>G<sup>&trade;</sup></span></span><span class="migtitle">Moderately Annoyed Pigs</span><span class="migbtns"><button class="migx migsnd" type="button"></button><button class="migx migexit" type="button">Exit</button></span></div>'
     + '<div class="mighud" aria-hidden="true"><span>Level<b id="migL">1 of 10</b></span><span class="nm" id="migN"></span><span>Robins<b id="migB">0</b></span><span>Pigs<b id="migP">0</b></span><span class="sc">Score<b id="migS">0</b></span></div>'
-    + '<div class="migo" id="migEnd"><h3 id="migT">Moderately Annoyed Pigs</h3><p class="byedg" id="migBy">by <b>ED<span>&amp;</span>G</b><sup>&trade;</sup></p><p id="migPp">The robins have built bird houses, and the pigs are annoyed about it. Drag back to pull the pig in the slingshot, aim, and let go to knock every robin out.</p><div class="big" id="migBig"></div><p id="migX" hidden></p><p class="fun">Just for fun &middot; not scored</p><p class="hint" id="migH">Click to start</p></div>'
+    + '<div class="migo" id="migEnd"><h3 id="migT">Moderately Annoyed Pigs</h3><p class="byedg" id="migBy">by <b>ED<span>&amp;</span>G</b><sup>&trade;</sup></p><p id="migPp">The robins have built bird houses and the pigs are annoyed about it!! Drag back to pull the pig in the slingshot, aim and let go to knock every robin out.</p><div class="big" id="migBig"></div><p id="migX" hidden></p><p class="fun">Just for fun &middot; not scored</p><p class="hint" id="migH">Click to start</p></div>'
     + '<div class="migo" id="migNo" hidden><h3>Sorry</h3><p>This device or browser can&rsquo;t show this game. Try another browser, or play one of the other games instead.</p></div>'
     + '<div class="migkeys" aria-hidden="true"><span><kbd>Drag back</kbd>and let go to fling the pig</span><span><kbd>Esc</kbd>exit</span></div>';
   const prev = document.body.style.overflow; document.body.style.overflow = "hidden"; document.body.appendChild(root); root._prev = prev; root._st = st;
@@ -580,6 +611,9 @@ window.XmasPigs = {
   __level: n => { $("#migEnd").hidden = true; newRun(n, 0); },
 
 
+  __breakNth: n => { const b = S.things.filter(t => t.kind === "block")[n]; if (b) { b.mat.hp ? breakBlock(b) : gone(b); } },
+  __roofY: () => { const r = S.things.find(t => t.body.label === "roof"); return r ? Math.round(r.body.position.y) : null; },
+  __pigs: () => S && S.things.filter(t => t.kind === "pig").map(t => [Math.round(t.body.position.x), Math.round(t.body.position.y), +t.body.speed.toFixed(1), t.flying, !!t.hit, +t.slow.toFixed(1), +t.life.toFixed(1)]),
   __state: () => S && { mode: S.mode, overlay: S.overlay, birds: S.birds, pigs: S.pigsLeft, loaded: !!S.pig, level: S.level, score: S.score, blocks: S.things.filter(t => t.kind !== "bird" && t.kind !== "pig").length }
 };
 })();
