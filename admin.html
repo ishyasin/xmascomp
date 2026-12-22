@@ -325,8 +325,8 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
         <div class="board">
           <table id="entries">
             <caption class="sr-only">All entries</caption>
-            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Flight <small>(old)</small></th><th scope="col" class="num">Dash <small>(old)</small></th><th scope="col" class="num">Quiz</th><th scope="col" class="num">Total</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-            <tbody><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Entered</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Score</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
           </table>
         </div>
         <p class="msg" id="enMsg" role="alert"></p>
@@ -732,7 +732,10 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     const q = $("search").value.trim().toLowerCase(), tb = $("entries").tBodies[0]; tb.textContent = "";
     const rows = entries.filter(e => (!q || (e.player_name || "").toLowerCase().includes(q) || (e.email || "").toLowerCase().includes(q))
       && (enFilter === "all" || (enFilter === "done" ? !!e.finished_at : enFilter === "live" ? !e.finished_at : Number(e.flags) > 0)));
-    if (!rows.length) { const tr = document.createElement("tr"), c = td(entries.length ? "No entries match." : "No entries yet.", "empty"); c.colSpan = 10; tr.appendChild(c); tb.appendChild(tr); return; }
+    if (!rows.length) { const tr = document.createElement("tr"), c = td(entries.length ? "No entries match." : "No entries yet.", "empty"); c.colSpan = 8; tr.appendChild(c); tb.appendChild(tr); return; }
+    // place on the leaderboard: finished, not disqualified, highest score first (earlier start wins a tie)
+    const placed = entries.filter(x => x.finished_at && !x.hidden && x.total != null).sort((a, b) => b.total - a.total || new Date(a.started_at) - new Date(b.started_at));
+    const placeOf = new Map(placed.map((x, i) => [x.id, i + 1]));
     rows.forEach(e => {
       const tr = document.createElement("tr"); if (e.hidden) tr.className = "is-hidden";
       const name = td(e.player_name);
@@ -749,15 +752,15 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
       const fl = document.createElement("td"), nf = Number(e.flags) || 0;
       if (nf) { const fb = document.createElement("button"); fb.type = "button"; fb.className = "flag-btn"; fb.textContent = nf + (nf === 1 ? " flag" : " flags"); fb.setAttribute("aria-label", "Show " + nf + " flags for " + e.player_name); fb.addEventListener("click", () => showFlags(e)); fl.appendChild(fb); }
       else { fl.textContent = "None"; fl.style.color = "#a9b6cc"; }
-      tr.append(td(e.total == null ? "–" : String(entries.indexOf(e) + 1), "pos"), name, mail, when,
-        td(e.flight_score.toLocaleString("en-GB"), "num"), td(e.grotto_score.toLocaleString("en-GB"), "num"), td(e.quiz_score == null ? "–" : e.quiz_score.toLocaleString("en-GB"), "num"), td(e.total == null ? "–" : e.total.toLocaleString("en-GB"), "num tot"), fl, acts);
+      tr.append(td(placeOf.has(e.id) ? String(placeOf.get(e.id)) : "–", "pos"), name, mail, when,
+        td(e.quiz_correct == null ? "–" : e.quiz_correct + " of " + (e.quiz_answered || 0), "num"), td(e.total == null ? "–" : e.total.toLocaleString("en-GB"), "num tot"), fl, acts);
       tb.appendChild(tr);
     });
   }
   async function loadEntries() {
     $("enMsg").textContent = "";
     try { entries = await rpcAll("admin_list_entries"); stats(); renderEntries(); } catch (e) { $("enMsg").textContent = e.message; }
-    $("enBlind").hidden = !(settings && !settings.scores_final && entries.length);
+    $("enBlind").hidden = true;   // scores are always visible to admins
   }
   $("search").addEventListener("input", renderEntries);
   $("refresh").addEventListener("click", loadEntries);
@@ -1098,7 +1101,7 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
     $("mMsg").textContent = ""; touched.clear();
     try { typedRows = await rpcAll("admin_list_typed"); } catch (e) { $("mMsg").textContent = e.message; return; }
     renderMarking();
-    if (settings && settings.scores_final) await loadEntries();
+    await loadEntries();   // the results table shows provisional standings before the scores are final
     finUI();
   }
   const norm = t => String(t || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
@@ -1225,18 +1228,18 @@ body.adm { --navy: #ffffff; --night: #f6f8fb; --deep: #eef1f6; --line: #e2e7f0; 
   function finUI() {
     if (!settings) return;
     const fin = !!settings.scores_final, pub = !!settings.results_public, waiting = typedRows.filter(r => r.verdict === "pending").length, st = $("finState");
-    $("finBtn").hidden = fin; $("pubBtn").hidden = !fin; $("reopenBtn").hidden = !fin; $("finTableBox").hidden = !fin;
-    if (!fin) {
-      st.textContent = "Not final"; st.className = "state closed";
+    $("finBtn").hidden = fin; $("pubBtn").hidden = !fin; $("reopenBtn").hidden = !fin; $("finTableBox").hidden = false;
+    if (!fin) {   // provisional standings: visible to admins only, and they can still change as typed answers are marked
+      st.textContent = "Provisional"; st.className = "state closed";
       $("finBtn").disabled = !isClosed() || waiting > 0;
-      $("finNote").textContent = !isClosed() ? "Once the competition closes and every typed answer is marked, finalise the scores here. Until then quiz scores and placings stay hidden, even from you."
-        : waiting ? waiting + (waiting === 1 ? " typed answer is" : " typed answers are") + " still waiting to be marked. Mark them all, then finalise."
-        : "Everything's marked. Finalising locks the marking and shows you the results. Players see nothing until you publish.";
-      return;
+      $("finNote").textContent = "Provisional standings, only you can see them. " + (!isClosed() ? "The competition is still open, so they'll change as entries come in. Once it closes and every typed answer is marked, finalise the scores here."
+        : waiting ? waiting + (waiting === 1 ? " typed answer is" : " typed answers are") + " still waiting to be marked, which can change the order. Mark them all, then finalise."
+        : "Everything's marked. Finalising locks the marking; players see nothing until you publish.");
+    } else {
+      st.textContent = pub ? "Published" : "Final · not published"; st.className = "state " + (pub ? "open" : "soon");
+      $("pubBtn").textContent = pub ? "Unpublish" : "Publish results"; $("pubBtn").className = pub ? "btn ghost" : "btn go";
+      $("finNote").textContent = pub ? "The leaderboard and placings are live on the homepage." : "Only you can see these results. Check them, then publish to show the leaderboard and winners on the homepage.";
     }
-    st.textContent = pub ? "Published" : "Final · not published"; st.className = "state " + (pub ? "open" : "soon");
-    $("pubBtn").textContent = pub ? "Unpublish" : "Publish results"; $("pubBtn").className = pub ? "btn ghost" : "btn go";
-    $("finNote").textContent = pub ? "The leaderboard and placings are live on the homepage." : "Only you can see these results. Check them, then publish to show the leaderboard and winners on the homepage.";
     const tb = $("finTable").tBodies[0]; tb.textContent = "";
     const byScore = (a, b) => b.total - a.total || new Date(a.started_at) - new Date(b.started_at);
     const done = entries.filter(e => e.finished_at && e.total != null), placed = done.filter(e => !e.hidden).sort(byScore), out = done.filter(e => e.hidden).sort(byScore);
